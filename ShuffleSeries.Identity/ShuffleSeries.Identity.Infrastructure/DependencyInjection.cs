@@ -36,7 +36,7 @@ public static class DependencyInjection
             .AddWolverine(tags: ["messaging", "wolverine", "ready"]);
         services.AddSharedTokenBlacklist();
 
-        services.AddDbContext<IdentityDbContext>((sp, options) =>
+        services.AddDbContextPool<IdentityDbContext>((sp, options) =>
         {
             var auditableInterceptor = sp.GetRequiredService<AuditableEntityInterceptor>();
             var softDeleteInterceptor = sp.GetRequiredService<SoftDeleteInterceptor>();

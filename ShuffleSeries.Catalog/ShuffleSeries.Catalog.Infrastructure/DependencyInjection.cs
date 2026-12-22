@@ -29,7 +29,7 @@ public static class DependencyInjection
         // POSTGRESQL KONFİGÜRASYONU
         // ==========================================
         services.AddSharedInfrastructure();
-        services.AddDbContext<CatalogDbContext>((sp, options) =>
+        services.AddDbContextPool<CatalogDbContext>((sp, options) =>
         {
             var auditableInterceptor = sp.GetRequiredService<AuditableEntityInterceptor>();
             var softDeleteInterceptor = sp.GetRequiredService<SoftDeleteInterceptor>();

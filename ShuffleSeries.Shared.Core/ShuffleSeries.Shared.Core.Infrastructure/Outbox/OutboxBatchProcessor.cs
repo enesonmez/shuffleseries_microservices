@@ -14,7 +14,7 @@ namespace ShuffleSeries.Shared.Core.Infrastructure.Outbox;
 public static class OutboxBatchProcessor
 {
     public const int DefaultMaxRetries = 3;
-    public const int DefaultBatchSize = 20;
+    public const int DefaultBatchSize = 100;
     public const int DefaultRetentionDays = 7;
 
     private static long _lastPurgeTicks;

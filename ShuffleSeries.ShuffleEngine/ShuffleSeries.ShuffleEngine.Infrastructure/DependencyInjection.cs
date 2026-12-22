@@ -30,7 +30,7 @@ public static class DependencyInjection
     {
         services.AddSharedInfrastructure();
 
-        services.AddDbContext<ShuffleEngineDbContext>((sp, options) =>
+        services.AddDbContextPool<ShuffleEngineDbContext>((sp, options) =>
         {
             options.UseNpgsql(configuration.GetConnectionString("Database"))
                 .AddInterceptors(
