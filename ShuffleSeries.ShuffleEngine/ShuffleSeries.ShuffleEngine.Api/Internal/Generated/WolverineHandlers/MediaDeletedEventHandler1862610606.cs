@@ -29,7 +29,7 @@ namespace Internal.Generated.WolverineHandlers
             /*
             * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
             */
-            var ınboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var mediaDeletedEvent = (ShuffleSeries.Shared.Core.Domain.Events.MediaDeletedEvent)context.Envelope.Message;
 
@@ -39,7 +39,7 @@ namespace Internal.Generated.WolverineHandlers
                 ShuffleSeries.Shared.Core.Application.Middlewares.LoggingMiddleware.Before(((Microsoft.Extensions.Logging.ILogger)_loggerForMessage), context.Envelope);
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaDeletedEventHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaDeletedEventHandler");
-                var mediaDeletedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaDeletedEventHandler(ınboxIdempotencyService, _shufflePoolStore);
+                var mediaDeletedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaDeletedEventHandler(inboxIdempotencyService, _shufflePoolStore);
                 
                 // The actual message execution
                 await mediaDeletedEventHandler.Handle(mediaDeletedEvent, cancellation).ConfigureAwait(false);

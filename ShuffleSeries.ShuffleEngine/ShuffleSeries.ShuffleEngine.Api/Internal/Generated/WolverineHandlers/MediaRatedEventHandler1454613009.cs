@@ -36,7 +36,7 @@ namespace Internal.Generated.WolverineHandlers
             /*
             * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
             */
-            var ınboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var mediaRatedEvent = (ShuffleSeries.Shared.Core.Domain.Events.MediaRatedEvent)context.Envelope.Message;
 
@@ -46,7 +46,7 @@ namespace Internal.Generated.WolverineHandlers
                 ShuffleSeries.Shared.Core.Application.Middlewares.LoggingMiddleware.Before(((Microsoft.Extensions.Logging.ILogger)_loggerForMessage), context.Envelope);
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaRatedEventHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaRatedEventHandler");
-                var mediaRatedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaRatedEventHandler(ınboxIdempotencyService, _shufflePoolStore, catalogSyncGrpcClient, _userShuffleStateStore);
+                var mediaRatedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaRatedEventHandler(inboxIdempotencyService, _shufflePoolStore, catalogSyncGrpcClient, _userShuffleStateStore);
                 
                 // The actual message execution
                 await mediaRatedEventHandler.Handle(mediaRatedEvent, cancellation).ConfigureAwait(false);

@@ -34,7 +34,7 @@ namespace Internal.Generated.WolverineHandlers
             /*
             * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
             */
-            var ınboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var mediaCreatedEvent = (ShuffleSeries.Shared.Core.Domain.Events.MediaCreatedEvent)context.Envelope.Message;
 
@@ -44,7 +44,7 @@ namespace Internal.Generated.WolverineHandlers
                 ShuffleSeries.Shared.Core.Application.Middlewares.LoggingMiddleware.Before(((Microsoft.Extensions.Logging.ILogger)_loggerForMessage), context.Envelope);
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaCreatedEventHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Consumers.MediaCreatedEventHandler");
-                var mediaCreatedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaCreatedEventHandler(ınboxIdempotencyService, catalogSyncGrpcClient, _shufflePoolStore);
+                var mediaCreatedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.MediaCreatedEventHandler(inboxIdempotencyService, catalogSyncGrpcClient, _shufflePoolStore);
                 
                 // The actual message execution
                 await mediaCreatedEventHandler.Handle(mediaCreatedEvent, cancellation).ConfigureAwait(false);

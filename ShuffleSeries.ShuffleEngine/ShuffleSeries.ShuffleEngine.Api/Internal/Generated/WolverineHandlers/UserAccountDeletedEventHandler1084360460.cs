@@ -29,7 +29,7 @@ namespace Internal.Generated.WolverineHandlers
             /*
             * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
             */
-            var ınboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var userAccountDeletedEvent = (ShuffleSeries.Shared.Core.Domain.Events.UserAccountDeletedEvent)context.Envelope.Message;
 
@@ -39,7 +39,7 @@ namespace Internal.Generated.WolverineHandlers
                 ShuffleSeries.Shared.Core.Application.Middlewares.LoggingMiddleware.Before(((Microsoft.Extensions.Logging.ILogger)_loggerForMessage), context.Envelope);
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Consumers.UserAccountDeletedEventHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Consumers.UserAccountDeletedEventHandler");
-                var userAccountDeletedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.UserAccountDeletedEventHandler(ınboxIdempotencyService, _userShuffleStateStore);
+                var userAccountDeletedEventHandler = new ShuffleSeries.ShuffleEngine.Application.Consumers.UserAccountDeletedEventHandler(inboxIdempotencyService, _userShuffleStateStore);
                 
                 // The actual message execution
                 await userAccountDeletedEventHandler.Handle(userAccountDeletedEvent, cancellation).ConfigureAwait(false);

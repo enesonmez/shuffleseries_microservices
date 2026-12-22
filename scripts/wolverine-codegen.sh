@@ -13,6 +13,8 @@ export ConnectionStrings__Database="Host=localhost;Database=codegen"
 export MessageBroker__Username=codegen MessageBroker__Password=codegen
 # Neither Development (would run migrations) nor Production (static mode): same as the integration tests.
 export ASPNETCORE_ENVIRONMENT=Testing
+# Culture-independent output: under tr-TR the generated variable names get a dotless "ı" and differ from CI.
+export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 
 # Fail before anything is deleted when the SDK pinned in global.json is not installed.
 dotnet --version >/dev/null
