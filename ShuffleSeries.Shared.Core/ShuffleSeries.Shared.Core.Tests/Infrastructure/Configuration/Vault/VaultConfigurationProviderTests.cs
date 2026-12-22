@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Vault;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Configuration;
+namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Configuration.Vault;
 
 public class VaultConfigurationProviderTests
 {

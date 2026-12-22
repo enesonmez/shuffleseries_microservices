@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ShuffleSeries.Shared.Core.Web.Authentication;
 
-namespace ShuffleSeries.Shared.Core.Tests.Web;
+namespace ShuffleSeries.Shared.Core.Tests.Web.Authentication;
 
 public class AuthenticationExtensionsTests
 {

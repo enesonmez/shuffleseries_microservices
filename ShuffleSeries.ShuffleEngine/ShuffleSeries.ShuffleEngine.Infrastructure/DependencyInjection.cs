@@ -4,7 +4,6 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
@@ -40,7 +39,6 @@ public static class DependencyInjection
         });
 
         services.AddSharedDatabaseHealthCheck<ShuffleEngineDbContext>();
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ShuffleEngineDbContext>());
         services.AddScoped<IInboxIdempotencyService, EfInboxIdempotencyService>();
 
         // Redis In-Memory Pool & User State Stores

@@ -5,7 +5,6 @@ using ShuffleSeries.Shared.Core.Web.Authentication;
 using ShuffleSeries.Shared.Core.Web.Correlation;
 using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.Health;
-using ShuffleSeries.Shared.Core.Web.Localization;
 using ShuffleSeries.Shared.Core.Web.Logging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
@@ -49,7 +48,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 
 builder.Services.AddSharedCors(builder.Configuration);
 builder.Services.AddSharedExceptionHandling();
-builder.Services.AddSharedLocalization();
 
 var app = builder.Build();
 
@@ -71,7 +69,7 @@ app.MapShuffleAdminEndpoints();
 
 await app.RunAsync();
 
-#pragma warning disable ASP0027
+#pragma warning disable ASP0027 // Required for WebApplicationFactory<Program> in integration test projects
 public partial class Program
 {
     protected Program()

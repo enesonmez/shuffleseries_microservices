@@ -53,7 +53,7 @@ internal sealed class PasswordHasher : IPasswordHasher
 
             return CryptographicOperations.FixedTimeEquals(actualSubKey, expectedSubKey);
         }
-        catch
+        catch (Exception ex) when (ex is FormatException or ArgumentException)
         {
             return false;
         }

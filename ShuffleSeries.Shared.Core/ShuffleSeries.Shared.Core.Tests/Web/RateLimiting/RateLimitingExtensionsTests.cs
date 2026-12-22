@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using ShuffleSeries.Shared.Core.Web.RateLimiting;
 
-namespace ShuffleSeries.Shared.Core.Tests.Web;
+namespace ShuffleSeries.Shared.Core.Tests.Web.RateLimiting;
 
 public class RateLimitingExtensionsTests
 {

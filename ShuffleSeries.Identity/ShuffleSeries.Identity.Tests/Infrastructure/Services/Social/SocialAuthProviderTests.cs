@@ -9,7 +9,7 @@ using ShuffleSeries.Identity.Infrastructure.Configuration;
 using ShuffleSeries.Identity.Infrastructure.Services;
 using ShuffleSeries.Identity.Infrastructure.Services.Social;
 
-namespace ShuffleSeries.Identity.Tests.Infrastructure.Services;
+namespace ShuffleSeries.Identity.Tests.Infrastructure.Services.Social;
 
 public class SocialAuthProviderTests
 {

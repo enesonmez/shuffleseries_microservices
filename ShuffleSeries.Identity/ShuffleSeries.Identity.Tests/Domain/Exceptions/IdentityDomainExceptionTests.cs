@@ -111,13 +111,4 @@ public class IdentityDomainExceptionTests
         ex.Message.Should().Be("User is already a registered user.");
     }
 
-    [Fact]
-    public void UnidentifiedUserTokenException_ShouldHaveCorrectDefaults()
-    {
-        var ex = new UnidentifiedUserTokenException();
-
-        ex.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
-        ex.Code.Should().Be("UNAUTHORIZED");
-        ex.Message.Should().Be("User ID could not be identified from token.");
-    }
 }

@@ -19,14 +19,12 @@ public static class DependencyInjection
         return services;
     }
 
-    public static WolverineOptions AddShuffleEngineApplicationMessaging(this WolverineOptions opts)
+    public static void AddShuffleEngineApplicationMessaging(this WolverineOptions opts)
     {
         opts.UseFluentValidation();
         opts.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly);
         opts.RestoreV5Defaults();
         opts.Policies.AddMiddleware(typeof(PerformanceMiddleware));
         opts.Policies.AddMiddleware(typeof(LoggingMiddleware));
-
-        return opts;
     }
 }

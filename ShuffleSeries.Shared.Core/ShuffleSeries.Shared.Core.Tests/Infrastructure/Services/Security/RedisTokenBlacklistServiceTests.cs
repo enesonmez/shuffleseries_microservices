@@ -5,7 +5,7 @@ using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Services.Security;
 using StackExchange.Redis;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Security;
+namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Services.Security;
 
 public class RedisTokenBlacklistServiceTests
 {

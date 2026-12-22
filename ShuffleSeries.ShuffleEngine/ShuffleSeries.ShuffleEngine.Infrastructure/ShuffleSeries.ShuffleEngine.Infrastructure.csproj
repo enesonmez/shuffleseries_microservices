@@ -7,11 +7,8 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="ShuffleSeries.ShuffleEngine.Api" />
         <InternalsVisibleTo Include="ShuffleSeries.ShuffleEngine.Tests" />
         <InternalsVisibleTo Include="ShuffleSeries.ShuffleEngine.IntegrationTests" />
-        <InternalsVisibleTo Include="WolverineHandlers" />
-        <InternalsVisibleTo Include="Wolverine" />
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
     </ItemGroup>
 

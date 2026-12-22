@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using ShuffleSeries.Identity.Application;
 using Wolverine;
 
-namespace ShuffleSeries.Identity.Tests.Application.Messaging;
+namespace ShuffleSeries.Identity.Tests.Application;
 
 public class IdentityMessagingPipelineIntegrationTests
 {

@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 using ShuffleSeries.Catalog.Application;
 using Wolverine;
 
-namespace ShuffleSeries.Catalog.Tests.Application.Messaging;
+namespace ShuffleSeries.Catalog.Tests.Application;
 
 public class CatalogMessagingPipelineIntegrationTests
 {

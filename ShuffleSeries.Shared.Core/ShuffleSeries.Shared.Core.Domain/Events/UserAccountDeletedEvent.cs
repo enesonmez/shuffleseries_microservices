@@ -11,18 +11,12 @@ namespace ShuffleSeries.Shared.Core.Domain.Events;
 /// - Notification Service: APNs/FCM cihaz token'larını ve bildirim geçmişini silme.
 /// - History &amp; Analytics: Kullanıcı telemetrisini "unutulma hakkı" uyarınca anonimleştirme.
 /// </summary>
-public interface IUserAccountDeletedEvent : IIntegrationEvent
-{
-    Guid UserId { get; }
-    string? Email { get; }
-}
-
 public sealed record UserAccountDeletedEvent(
     Guid Id,
     Guid UserId,
     string? Email,
     DateTime OccurredOnUtc,
-    string? CorrelationId = null) : IUserAccountDeletedEvent
+    string? CorrelationId = null) : IIntegrationEvent
 {
     public string EventType => nameof(UserAccountDeletedEvent);
 }
