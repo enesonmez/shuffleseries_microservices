@@ -113,8 +113,6 @@ class ScaffoldEngine:
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
@@ -184,15 +182,13 @@ public interface I{s}Repository : IRepository
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="FluentValidation" Version="{PKG_VERSIONS['FluentValidation']}" />
-        <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="{PKG_VERSIONS['FluentValidation.DependencyInjectionExtensions']}" />
-        <PackageReference Include="WolverineFx" Version="{PKG_VERSIONS['WolverineFx']}" />
-        <PackageReference Include="WolverineFx.FluentValidation" Version="{PKG_VERSIONS['WolverineFx.FluentValidation']}" />
+        <PackageReference Include="FluentValidation" />
+        <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+        <PackageReference Include="WolverineFx" />
+        <PackageReference Include="WolverineFx.FluentValidation" />
     </ItemGroup>
 
     <ItemGroup>
@@ -301,8 +297,6 @@ public sealed class Create{s}ItemCommandHandler(I{s}Repository repository, IUnit
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
@@ -315,13 +309,13 @@ public sealed class Create{s}ItemCommandHandler(I{s}Repository repository, IUnit
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.EntityFrameworkCore" Version="{PKG_VERSIONS['Microsoft.EntityFrameworkCore']}" />
-        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="{PKG_VERSIONS['Npgsql.EntityFrameworkCore.PostgreSQL']}" />
-        <PackageReference Include="Quartz" Version="{PKG_VERSIONS['Quartz']}" />
-        <PackageReference Include="Quartz.Extensions.DependencyInjection" Version="{PKG_VERSIONS['Quartz.Extensions.DependencyInjection']}" />
-        <PackageReference Include="Quartz.Extensions.Hosting" Version="{PKG_VERSIONS['Quartz.Extensions.Hosting']}" />
-        <PackageReference Include="WolverineFx.RabbitMQ" Version="{PKG_VERSIONS['WolverineFx.RabbitMQ']}" />
-        <PackageReference Include="WolverineFx.HealthChecks" Version="{PKG_VERSIONS['WolverineFx.HealthChecks']}" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore" />
+        <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+        <PackageReference Include="Quartz" />
+        <PackageReference Include="Quartz.Extensions.DependencyInjection" />
+        <PackageReference Include="Quartz.Extensions.Hosting" />
+        <PackageReference Include="WolverineFx.RabbitMQ" />
+        <PackageReference Include="WolverineFx.HealthChecks" />
     </ItemGroup>
 
     <ItemGroup>
@@ -475,22 +469,20 @@ internal sealed class {s}Repository({s}DbContext context) : I{s}Repository
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <Nullable>enable</Nullable>
-        <ImplicitUsings>enable</ImplicitUsings>
         <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="{PKG_VERSIONS['Microsoft.AspNetCore.OpenApi']}" />
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="{PKG_VERSIONS['Microsoft.EntityFrameworkCore.Design']}">
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Scalar.AspNetCore" Version="{PKG_VERSIONS['Scalar.AspNetCore']}" />
-        <PackageReference Include="WolverineFx" Version="{PKG_VERSIONS['WolverineFx']}" />
-        <PackageReference Include="WolverineFx.FluentValidation" Version="{PKG_VERSIONS['WolverineFx.FluentValidation']}" />
-        <PackageReference Include="WolverineFx.RabbitMQ" Version="{PKG_VERSIONS['WolverineFx.RabbitMQ']}" />
-        <PackageReference Include="WolverineFx.RuntimeCompilation" Version="{PKG_VERSIONS['WolverineFx.RuntimeCompilation']}" />
+        <PackageReference Include="Scalar.AspNetCore" />
+        <PackageReference Include="WolverineFx" />
+        <PackageReference Include="WolverineFx.FluentValidation" />
+        <PackageReference Include="WolverineFx.RabbitMQ" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
     </ItemGroup>
 
     <ItemGroup>
@@ -729,19 +721,17 @@ Content-Type: application/json
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AwesomeAssertions" Version="{PKG_VERSIONS['AwesomeAssertions']}" />
-        <PackageReference Include="coverlet.collector" Version="{PKG_VERSIONS['coverlet.collector']}" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="{PKG_VERSIONS['Microsoft.NET.Test.Sdk']}" />
-        <PackageReference Include="Moq" Version="{PKG_VERSIONS['Moq']}" />
-        <PackageReference Include="WolverineFx.RuntimeCompilation" Version="{PKG_VERSIONS['WolverineFx.RuntimeCompilation']}" />
-        <PackageReference Include="xunit" Version="{PKG_VERSIONS['xunit']}" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="{PKG_VERSIONS['xunit.runner.visualstudio']}" />
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Moq" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
     </ItemGroup>
 
     <ItemGroup>
@@ -837,26 +827,24 @@ public class Create{s}ItemCommandValidatorTests
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="AwesomeAssertions" Version="{PKG_VERSIONS['AwesomeAssertions']}" />
-        <PackageReference Include="coverlet.collector" Version="{PKG_VERSIONS['coverlet.collector']}" />
-        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="{PKG_VERSIONS['Microsoft.AspNetCore.Mvc.Testing']}" />
-        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="{PKG_VERSIONS['Microsoft.NET.Test.Sdk']}" />
-        <PackageReference Include="Npgsql" Version="{PKG_VERSIONS['Npgsql']}" />
-        <PackageReference Include="Respawn" Version="{PKG_VERSIONS['Respawn']}" />
-        <PackageReference Include="Azure.Identity" Version="{PKG_VERSIONS['Azure.Identity']}" />
-        <PackageReference Include="SSH.NET" Version="{PKG_VERSIONS['SSH.NET']}" />
-        <PackageReference Include="System.Drawing.Common" Version="{PKG_VERSIONS['System.Drawing.Common']}" />
-        <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="{PKG_VERSIONS['System.IdentityModel.Tokens.Jwt']}" />
-        <PackageReference Include="Testcontainers.PostgreSql" Version="{PKG_VERSIONS['Testcontainers.PostgreSql']}" />
-        <PackageReference Include="Testcontainers.Redis" Version="{PKG_VERSIONS['Testcontainers.Redis']}" />
-        <PackageReference Include="xunit" Version="{PKG_VERSIONS['xunit']}" />
-        <PackageReference Include="xunit.runner.visualstudio" Version="{PKG_VERSIONS['xunit.runner.visualstudio']}" />
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Npgsql" />
+        <PackageReference Include="Respawn" />
+        <PackageReference Include="Azure.Identity" />
+        <PackageReference Include="SSH.NET" />
+        <PackageReference Include="System.Drawing.Common" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.Redis" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
     </ItemGroup>
 
     <ItemGroup>

@@ -2,15 +2,13 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-      <PackageReference Include="FluentValidation" Version="12.1.1" />
-      <PackageReference Include="WolverineFx" Version="6.62.0" />
-      <PackageReference Include="WolverineFx.FluentValidation" Version="6.62.0" />
-      <PackageReference Include="WolverineFx.RuntimeCompilation" Version="6.62.0" />
+      <PackageReference Include="FluentValidation" />
+      <PackageReference Include="WolverineFx" />
+      <PackageReference Include="WolverineFx.FluentValidation" />
+      <PackageReference Include="WolverineFx.RuntimeCompilation" />
     </ItemGroup>
 
     <ItemGroup>
