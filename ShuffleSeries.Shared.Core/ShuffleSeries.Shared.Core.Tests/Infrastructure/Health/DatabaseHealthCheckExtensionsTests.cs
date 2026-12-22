@@ -20,8 +20,7 @@ public class DatabaseHealthCheckExtensionsTests
     {
         // Arrange
         var services = new ServiceCollection();
-        services.AddDbContext<TestDbContext>(options =>
-            options.UseInMemoryDatabase("TestDb_Defaults"));
+        services.AddDbContext<TestDbContext>();
 
         // Act
         services.AddSharedDatabaseHealthCheck<TestDbContext>();
@@ -41,8 +40,7 @@ public class DatabaseHealthCheckExtensionsTests
     {
         // Arrange
         var services = new ServiceCollection();
-        services.AddDbContext<TestDbContext>(options =>
-            options.UseInMemoryDatabase("TestDb_Custom"));
+        services.AddDbContext<TestDbContext>();
 
         // Act
         services.AddSharedDatabaseHealthCheck<TestDbContext>(

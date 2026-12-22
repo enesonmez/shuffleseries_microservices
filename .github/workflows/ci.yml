@@ -44,7 +44,7 @@ jobs:
       - name: 🟣 Setup .NET 10 SDK
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '10.0.x'
+          global-json-file: global.json # same SDK (and analyzers) as local development
 
       - name: 📦 Cache NuGet Packages
         uses: actions/cache@v6
@@ -70,7 +70,7 @@ jobs:
             /d:sonar.host.url="${{ secrets.SONAR_HOST_URL || 'https://sonarcloud.io' }}" \
             /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml" \
             /d:sonar.cs.vstest.reportsPaths="**/TestResults/*.trx" \
-            /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.Tests/**,**/Migrations/**,**/docker/**" \
+            /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.Tests/**,**/Migrations/**,**/docker/**,**/e2e_tests/**,**/.agents/**,**/.claude/**" \
             /d:sonar.coverage.exclusions="**/Migrations/**,**/*ModelSnapshot.cs,**/Program.cs,**/Extensions/MigrationExtensions.cs,**/e2e_tests/**,**/scripts/**"
 
       - name: 🔄 Restore NuGet Dependencies

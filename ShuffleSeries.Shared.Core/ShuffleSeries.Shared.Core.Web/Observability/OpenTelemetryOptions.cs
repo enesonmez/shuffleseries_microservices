@@ -17,4 +17,9 @@ public sealed class OpenTelemetryOptions
     /// If null or empty, OTEL_EXPORTER_OTLP_ENDPOINT environment variable is checked.
     /// </summary>
     public string? OtlpEndpoint { get; set; }
+
+    /// <summary>
+    /// Fraction of root traces to record (0.0 - 1.0). Child spans follow the parent's decision. Default 0.1.
+    /// </summary>
+    public double TraceSampleRatio { get; set; } = 0.1;
 }

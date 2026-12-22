@@ -39,8 +39,8 @@ public class DatabaseMigrationExtensionsTests
     {
         var services = new ServiceCollection();
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace));
-        services.AddDbContext<DummyMigrationDbContext>(opts =>
-            opts.UseInMemoryDatabase(Guid.NewGuid().ToString()));
+        // Sağlayıcısız context: MigrateAsync her denemede InvalidOperationException fırlatır (kalıcı migration hatası simülasyonu).
+        services.AddDbContext<DummyMigrationDbContext>();
 
         await using var serviceProvider = services.BuildServiceProvider();
         var hostMock = new Mock<IHost>();

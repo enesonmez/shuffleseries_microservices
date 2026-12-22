@@ -10,13 +10,6 @@ internal sealed class SeriesRepository : MediaRepositoryBase<Series>, ISeriesRep
     {
     }
 
-    public async Task<Series?> GetByIdWithSeasonsAsync(Guid id, CancellationToken cancellationToken = default) =>
-        await Context.Series
-            .Include(x => x.Seasons)
-                .ThenInclude(s => s.Episodes)
-            .AsSplitQuery()
-            .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
-
     public async Task<Series?> GetByIdWithSeasonAsync(Guid id, int seasonNumber, CancellationToken cancellationToken = default) =>
         await Context.Series
             .Include(x => x.Seasons.Where(s => s.SeasonNumber == seasonNumber))

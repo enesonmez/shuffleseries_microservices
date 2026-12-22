@@ -100,6 +100,39 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
     }
 
     [Fact]
+    public async Task Login_AfterTenFailedAttemptsFromDifferentIps_ShouldLockAccountWith429_EvenForCorrectPassword()
+    {
+        // Arrange
+        const string email = "lockout@shuffleseries.com";
+        await Client.PostAsJsonAsync("api/auth/register", new RegisterCommand(email, "Password123!"));
+
+        async Task<HttpResponseMessage> LoginAsync(string password, int attempt)
+        {
+            // Her deneme farklı istemci IP'sinden: IP bazlı limiter devreye girmez, hesap bazlı sayaç girer.
+            var request = new HttpRequestMessage(HttpMethod.Post, "api/auth/login")
+            {
+                Content = JsonContent.Create(new LoginCommand(email, password))
+            };
+            request.Headers.Add("X-Forwarded-For", $"203.0.113.{attempt + 1}");
+            return await Client.SendAsync(request);
+        }
+
+        // Act
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            (await LoginAsync("WrongPassword123!", attempt)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        }
+
+        var locked = await LoginAsync("Password123!", 10);
+
+        // Assert
+        locked.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        locked.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+        using var problem = JsonDocument.Parse(await locked.Content.ReadAsStringAsync());
+        problem.RootElement.GetProperty("code").GetString().Should().Be("LOGIN_ATTEMPTS_EXCEEDED");
+    }
+
+    [Fact]
     public async Task RefreshToken_WithValidToken_ShouldRotateAndReturnNewTokens()
     {
         // Arrange: Register user

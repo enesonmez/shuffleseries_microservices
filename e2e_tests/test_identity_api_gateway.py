@@ -40,7 +40,7 @@ total_tests = 0
 passed_tests = 0
 failed_tests = 0
 
-JWT_SECRET = "SuperSecretSecretKeyForJwtAuthenticationTokens2026!!"
+from dev_tokens import JWT_SECRET  # root .env is the single source
 JWT_ISSUER = "ShuffleSeries.Identity"
 JWT_AUDIENCE = "ShuffleSeries.Microservices"
 
@@ -459,6 +459,22 @@ def run_all_tests():
         # Profile fetch after deletion -> 401 Unauthorized (User soft deleted / token blacklisted)
         test_case("DELETE", "Profile Fetch after Deletion -> 401 Unauthorized", "GET", "/api/auth/me", 401,
                   token=del_token)
+
+    # -------------------------------------------------------------
+    # Account lockout (per-account brute-force guard, independent of client IP)
+    # -------------------------------------------------------------
+    lock_email = f"lockout_{uuid.uuid4().hex[:8]}@shuffleseries.com"
+    for attempt in range(1, 11):
+        time.sleep(0.25)  # stay under the IP-based StrictLimiter (5 req/s) so only the account counter is exercised
+        test_case("LOCKOUT", f"Failed login {attempt}/10 -> 401 Unauthorized", "POST", "/api/auth/login", 401,
+                  body={"email": lock_email, "password": "WrongPassword999!"})
+    time.sleep(0.25)
+    test_case("LOCKOUT", "11th attempt -> 429 LOGIN_ATTEMPTS_EXCEEDED", "POST", "/api/auth/login", 429,
+              body={"email": lock_email, "password": "WrongPassword999!"},
+              validate_fn=lambda r, h: (
+                  isinstance(r, dict) and r.get("code") == "LOGIN_ATTEMPTS_EXCEEDED",
+                  "Expected ProblemDetails code LOGIN_ATTEMPTS_EXCEEDED"
+              ))
 
     # -------------------------------------------------------------
     # Summary

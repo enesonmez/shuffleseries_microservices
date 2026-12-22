@@ -178,7 +178,7 @@ internal sealed class JwtTokenService : ITokenService
 
             return (jwt.Id, jwt.ValidTo);
         }
-        catch
+        catch (Exception ex) when (ex is SecurityTokenException or ArgumentException)
         {
             return (null, null);
         }

@@ -50,7 +50,18 @@ internal sealed class RedisShufflePoolStore(
         IBatch Batch,
         List<Task> Tasks,
         string Prefix,
-        string MemberId);
+        string MemberId,
+        HashSet<string>? SharedKeysWithTtl = null)
+    {
+        // Havuz/indeks gibi paylaşılan anahtarlara parti başına tek EXPIRE: N öğe için N yinelenen komut gönderilmez.
+        public void ExpireShared(string key, TimeSpan ttl)
+        {
+            if (SharedKeysWithTtl is null || SharedKeysWithTtl.Add(key))
+            {
+                Tasks.Add(Batch.KeyExpireAsync(key, ttl));
+            }
+        }
+    }
 
     private string Prefix => redisOptions.Value.InstanceName ?? string.Empty;
 
@@ -82,10 +93,11 @@ internal sealed class RedisShufflePoolStore(
         // Pass 2: Single pipelined write batch updating hashes, ZSets, Safety Net, and Set indexes atomically
         var writeBatch = db.CreateBatch();
         var writeTasks = new List<Task>(items.Count * 8);
+        var sharedKeysWithTtl = new HashSet<string>(StringComparer.Ordinal);
 
         for (var i = 0; i < items.Count; i++)
         {
-            QueueSingleMediaUpsert(writeBatch, writeTasks, prefix, items[i], existingMetaList[i], occurredAtTicks);
+            QueueSingleMediaUpsert(writeBatch, writeTasks, prefix, items[i], existingMetaList[i], occurredAtTicks, sharedKeysWithTtl);
         }
 
         writeBatch.Execute();
@@ -101,7 +113,8 @@ internal sealed class RedisShufflePoolStore(
         string prefix,
         ShuffleMediaSnapshot item,
         RedisValue[] existing,
-        long occurredAtTicks)
+        long occurredAtTicks,
+        HashSet<string> sharedKeysWithTtl)
     {
         if (IsNewerVersionStored(existing[0], occurredAtTicks))
         {
@@ -111,7 +124,7 @@ internal sealed class RedisShufflePoolStore(
         var itemIdStr = item.Id.ToString();
         var ttl = ShuffleRedisKeys.WithJitter(ShuffleRedisKeys.BasePoolTtl);
         var mediaKey = ShuffleRedisKeys.MediaHash(prefix, item.Id);
-        var indexCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, itemIdStr);
+        var indexCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, itemIdStr, sharedKeysWithTtl);
 
         CleanStaleMediaMemberships(indexCtx, item, existing);
 
@@ -136,13 +149,13 @@ internal sealed class RedisShufflePoolStore(
 
         var poolKey = ShuffleRedisKeys.PoolZSet(prefix, item.Kind);
         writeTasks.Add(writeBatch.SortedSetAddAsync(poolKey, itemIdStr, item.BaseQualityScore));
-        writeTasks.Add(writeBatch.KeyExpireAsync(poolKey, ttl));
+        indexCtx.ExpireShared(poolKey, ttl);
 
         var safetyKey = ShuffleRedisKeys.SafetyNetZSet(prefix, item.Kind);
         if (item.IsSafetyNetEligible)
         {
             writeTasks.Add(writeBatch.SortedSetAddAsync(safetyKey, itemIdStr, item.BaseQualityScore));
-            writeTasks.Add(writeBatch.KeyExpireAsync(safetyKey, ttl));
+            indexCtx.ExpireShared(safetyKey, ttl);
         }
         else
         {
@@ -277,6 +290,7 @@ internal sealed class RedisShufflePoolStore(
 
         var writeBatch = db.CreateBatch();
         var writeTasks = new List<Task>(items.Count * 8);
+        var sharedKeysWithTtl = new HashSet<string>(StringComparer.Ordinal);
 
         for (var i = 0; i < items.Count; i++)
         {
@@ -291,7 +305,7 @@ internal sealed class RedisShufflePoolStore(
             var epIdStr = item.EpisodeId.ToString();
             var ttl = ShuffleRedisKeys.WithJitter(ShuffleRedisKeys.BasePoolTtl);
             var epKey = ShuffleRedisKeys.EpisodeHash(prefix, item.EpisodeId);
-            var indexCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, epIdStr);
+            var indexCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, epIdStr, sharedKeysWithTtl);
 
             if (existing[1].HasValue)
             {
@@ -321,13 +335,13 @@ internal sealed class RedisShufflePoolStore(
 
             var poolKey = ShuffleRedisKeys.PoolZSet(prefix, ShuffleMediaKind.StandaloneEpisode);
             writeTasks.Add(writeBatch.SortedSetAddAsync(poolKey, epIdStr, item.BaseQualityScore));
-            writeTasks.Add(writeBatch.KeyExpireAsync(poolKey, ttl));
+            indexCtx.ExpireShared(poolKey, ttl);
 
             var safetyKey = ShuffleRedisKeys.SafetyNetZSet(prefix, ShuffleMediaKind.StandaloneEpisode);
             if (item.IsSafetyNetEligible)
             {
                 writeTasks.Add(writeBatch.SortedSetAddAsync(safetyKey, epIdStr, item.BaseQualityScore));
-                writeTasks.Add(writeBatch.KeyExpireAsync(safetyKey, ttl));
+                indexCtx.ExpireShared(safetyKey, ttl);
             }
             else
             {
@@ -336,7 +350,7 @@ internal sealed class RedisShufflePoolStore(
 
             var seriesEpKey = ShuffleRedisKeys.SeriesEpisodesSet(prefix, item.SeriesId);
             writeTasks.Add(writeBatch.SetAddAsync(seriesEpKey, epIdStr));
-            writeTasks.Add(writeBatch.KeyExpireAsync(seriesEpKey, ttl));
+            indexCtx.ExpireShared(seriesEpKey, ttl);
 
             QueueIndexAdditions(indexCtx, ShuffleMediaKind.StandaloneEpisode, item.PlatformIds, ttl, ShuffleRedisKeys.PlatformIndexSet);
             QueueIndexAdditions(indexCtx, ShuffleMediaKind.StandaloneEpisode, item.MoodIds, ttl, ShuffleRedisKeys.MoodIndexSet);
@@ -767,7 +781,7 @@ internal sealed class RedisShufflePoolStore(
         {
             var setKey = keyFactory(ctx.Prefix, ids[i], kind);
             ctx.Tasks.Add(ctx.Batch.SetAddAsync(setKey, ctx.MemberId));
-            ctx.Tasks.Add(ctx.Batch.KeyExpireAsync(setKey, ttl));
+            ctx.ExpireShared(setKey, ttl);
         }
     }
 

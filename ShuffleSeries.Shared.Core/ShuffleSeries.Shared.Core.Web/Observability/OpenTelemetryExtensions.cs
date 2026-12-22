@@ -44,6 +44,7 @@ public static class OpenTelemetryExtensions
             .WithTracing(tracing =>
             {
                 tracing
+                    .SetSampler(new ParentBasedSampler(new TraceIdRatioBasedSampler(Math.Clamp(options.TraceSampleRatio, 0d, 1d))))
                     .AddAspNetCoreInstrumentation(httpOptions =>
                     {
                         httpOptions.RecordException = true;

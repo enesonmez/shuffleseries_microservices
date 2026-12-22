@@ -11,15 +11,15 @@ public sealed class DeleteAccountCommandHandler
     private readonly IUserRepository _userRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenService? _tokenService;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenService _tokenService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public DeleteAccountCommandHandler(
         IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null,
-        ITokenService? tokenService = null)
+        ITokenBlacklistService blacklistService,
+        ITokenService tokenService)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -28,7 +28,7 @@ public sealed class DeleteAccountCommandHandler
         _tokenService = tokenService;
     }
 
-    public async Task<bool> Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
+    public async Task Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
         if (user is null)
@@ -41,14 +41,7 @@ public sealed class DeleteAccountCommandHandler
         await _unitOfWork.SaveChangesAsync(cancellationToken);
         await _userRepository.ScrubRefreshTokenIpsByUserIdAsync(user.Id, cancellationToken);
 
-        if (_blacklistService is not null)
-        {
-            var ttl = _tokenService is not null && _tokenService.AccessTokenLifetime > TimeSpan.Zero
-                ? _tokenService.AccessTokenLifetime
-                : TimeSpan.FromHours(1);
-            await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
-        }
-
-        return true;
+        var ttl = _tokenService.AccessTokenLifetime;
+        await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
     }
 }

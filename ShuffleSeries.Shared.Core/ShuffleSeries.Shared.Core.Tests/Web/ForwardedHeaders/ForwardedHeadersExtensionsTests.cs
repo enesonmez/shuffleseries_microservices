@@ -25,7 +25,31 @@ public class ForwardedHeadersExtensionsTests
         options.ForwardLimit.Should().Be(1);
         options.ForwardedHeaders.Should().HaveFlag(Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor);
         options.ForwardedHeaders.Should().HaveFlag(Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto);
-        options.KnownIPNetworks.Should().NotBeEmpty();
+        options.KnownIPNetworks.Should().HaveCount(2, "only IPv4/IPv6 loopback is trusted by default");
+        options.KnownIPNetworks.Should().NotContain(n => n.Contains(IPAddress.Parse("10.1.2.3")) || n.Contains(IPAddress.Parse("172.18.0.5")) || n.Contains(IPAddress.Parse("192.168.1.20")));
+    }
+
+    [Fact]
+    public void AddSharedForwardedHeaders_ShouldTrustOnlyConfiguredNetworks_WhenKnownNetworksSet()
+    {
+        // Arrange
+        var services = new ServiceCollection();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ForwardedHeaders:KnownNetworks"] = "172.18.0.0/16, not-a-cidr"
+            })
+            .Build();
+
+        // Act
+        services.AddSharedForwardedHeaders(configuration);
+        using var sp = services.BuildServiceProvider();
+        var options = sp.GetRequiredService<IOptions<ForwardedHeadersOptions>>().Value;
+
+        // Assert
+        options.KnownIPNetworks.Should().Contain(n => n.Contains(IPAddress.Parse("172.18.0.5")));
+        options.KnownIPNetworks.Should().NotContain(n => n.Contains(IPAddress.Parse("10.1.2.3")));
+        options.KnownIPNetworks.Should().HaveCount(3);
     }
 
     [Fact]

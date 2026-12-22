@@ -14,7 +14,7 @@ services:
 
   # 2. SonarQube Server
   sonarqube:
-    image: sonarqube:community
+    image: sonarqube:26.6.0.123539-community
     container_name: shuffleseries_sonarqube
     depends_on:
       - sonarqube_db

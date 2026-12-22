@@ -9,20 +9,13 @@ namespace ShuffleSeries.Shared.Core.Domain.Events;
 /// - Ticket Economy: 14 günlük balayı bilet kotası tanımlama ve Streak/XP profilini ilklendirme.
 /// - Profile Service: Başlangıç kullanıcı profil kaydı ve varsayılan ayarların oluşturulması.
 /// </summary>
-public interface IUserRegisteredEvent : IIntegrationEvent
-{
-    Guid UserId { get; }
-    string Email { get; }
-    bool IsGuest { get; }
-}
-
 public sealed record UserRegisteredEvent(
     Guid Id,
     Guid UserId,
     string Email,
     bool IsGuest,
     DateTime OccurredOnUtc,
-    string? CorrelationId = null) : IUserRegisteredEvent
+    string? CorrelationId = null) : IIntegrationEvent
 {
     public string EventType => nameof(UserRegisteredEvent);
 }

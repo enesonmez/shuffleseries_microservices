@@ -58,7 +58,7 @@ public static class VaultExtensions
             Token = Environment.GetEnvironmentVariable("VAULT_TOKEN")
                     ?? Environment.GetEnvironmentVariable("VAULT_ROOT_TOKEN")
                     ?? vaultSection["Token"]
-                    ?? "root",
+                    ?? string.Empty,
 
             MountPoint = vaultSection["MountPoint"] ?? "secret",
 
@@ -66,6 +66,16 @@ public static class VaultExtensions
 
             Optional = !bool.TryParse(Environment.GetEnvironmentVariable("VAULT_OPTIONAL") ?? vaultSection["Optional"], out var optional) || optional
         };
+
+        if (options.Enabled && string.IsNullOrWhiteSpace(options.Token))
+        {
+            if (!options.Optional)
+            {
+                throw new InvalidOperationException("Vault is enabled and required, but no token is configured (VAULT_TOKEN or Vault:Token).");
+            }
+
+            return builder;
+        }
 
         // Konfigürasyondan belirtilen yolları al
         var configuredPaths = vaultSection.GetSection("Paths").Get<List<string>>() ?? [];

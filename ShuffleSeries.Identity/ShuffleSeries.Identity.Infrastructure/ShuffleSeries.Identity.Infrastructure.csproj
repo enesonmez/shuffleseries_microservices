@@ -2,8 +2,6 @@
 
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
@@ -13,17 +11,17 @@
 
     <ItemGroup>
       <!-- Transitive via Microsoft.IdentityModel.Tokens, which still asks for vulnerable 10.0.2 (GHSA-jhxf-6qff-p2jg) -->
-      <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
-      <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.4" />
-      <PackageReference Include="Microsoft.Extensions.Caching.Memory" Version="10.0.4" />
-      <PackageReference Include="Microsoft.Extensions.Http.Resilience" Version="10.11.0" />
-      <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.2" />
-      <PackageReference Include="Quartz" Version="3.19.1" />
-      <PackageReference Include="Quartz.Extensions.DependencyInjection" Version="3.19.1" />
-      <PackageReference Include="Quartz.Extensions.Hosting" Version="3.19.1" />
-      <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
-      <PackageReference Include="WolverineFx.HealthChecks" Version="6.62.0" />
-      <PackageReference Include="WolverineFx.RabbitMQ" Version="6.62.0" />
+      <PackageReference Include="Microsoft.Bcl.Cryptography" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+      <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+      <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+      <PackageReference Include="Quartz" />
+      <PackageReference Include="Quartz.Extensions.DependencyInjection" />
+      <PackageReference Include="Quartz.Extensions.Hosting" />
+      <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+      <PackageReference Include="WolverineFx.HealthChecks" />
+      <PackageReference Include="WolverineFx.RabbitMQ" />
     </ItemGroup>
 
     <ItemGroup>

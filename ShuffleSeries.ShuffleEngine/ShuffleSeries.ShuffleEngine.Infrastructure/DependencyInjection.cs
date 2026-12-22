@@ -4,8 +4,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
+using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
@@ -29,7 +29,7 @@ public static class DependencyInjection
     {
         services.AddSharedInfrastructure();
 
-        services.AddDbContext<ShuffleEngineDbContext>((sp, options) =>
+        services.AddDbContextPool<ShuffleEngineDbContext>((sp, options) =>
         {
             options.UseNpgsql(configuration.GetConnectionString("Database"))
                 .AddInterceptors(
@@ -39,7 +39,6 @@ public static class DependencyInjection
         });
 
         services.AddSharedDatabaseHealthCheck<ShuffleEngineDbContext>();
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ShuffleEngineDbContext>());
         services.AddScoped<IInboxIdempotencyService, EfInboxIdempotencyService>();
 
         // Redis In-Memory Pool & User State Stores
@@ -94,12 +93,7 @@ public static class DependencyInjection
 
     public static void AddShuffleEngineMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        var rabbitHost = configuration["MessageBroker:Host"] ?? "localhost";
-        var rabbitPort = configuration["MessageBroker:Port"] ?? "5672";
-        var rabbitUser = configuration["MessageBroker:Username"] ?? "guest";
-        var rabbitPass = configuration["MessageBroker:Password"] ?? "guest";
-
-        opts.UseRabbitMq(new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}"))
+        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
 
         // Poison Message Resilience: MaxRetries = 3 with exponential backoff -> Dead Letter Queue

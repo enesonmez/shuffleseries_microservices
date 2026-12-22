@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using ShuffleSeries.Shared.Core.Domain.Constants;
+using ShuffleSeries.Shared.Core.Web.Extensions;
 using ShuffleSeries.ShuffleEngine.Api.Contracts.Requests.CacheSync;
 using ShuffleSeries.ShuffleEngine.Application.Features.CacheSync.Commands.WarmShuffleCache;
 using ShuffleSeries.ShuffleEngine.Application.Features.CacheSync.Queries.GetShufflePoolStatus;
@@ -24,8 +25,7 @@ public static class ShuffleAdminEndpoints
             .WithName("GetShufflePoolStatus")
             .WithSummary("Gets live Redis Shuffle Engine pool and Safety Net statistics.")
             .Produces<ShufflePoolStatusResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesSecurityAndErrorProblems();
 
         group.MapPost("/warm-cache", async (
                 [FromBody] WarmShuffleCacheRequest? request,
@@ -43,8 +43,7 @@ public static class ShuffleAdminEndpoints
             .WithSummary("Triggers cold-start or forced Redis cache warming from Catalog gRPC.")
             .Produces<WarmShuffleCacheResponse>(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesSecurityAndErrorProblems()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 }

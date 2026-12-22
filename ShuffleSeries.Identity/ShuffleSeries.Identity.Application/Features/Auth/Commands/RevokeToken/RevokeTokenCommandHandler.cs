@@ -12,14 +12,14 @@ public sealed class RevokeTokenCommandHandler
     private readonly IUnitOfWork _unitOfWork;
     private readonly ITokenService _tokenService;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public RevokeTokenCommandHandler(
         IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         ITokenService tokenService,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null)
+        ITokenBlacklistService blacklistService)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -28,7 +28,7 @@ public sealed class RevokeTokenCommandHandler
         _blacklistService = blacklistService;
     }
 
-    public async Task<bool> Handle(RevokeTokenCommand request, CancellationToken cancellationToken)
+    public async Task Handle(RevokeTokenCommand request, CancellationToken cancellationToken)
     {
         var incomingHash = _tokenService.HashToken(request.RefreshToken);
         var user = await _userRepository.GetByRefreshTokenHashAsync(incomingHash, cancellationToken);
@@ -45,12 +45,10 @@ public sealed class RevokeTokenCommandHandler
         // Redis Token Blacklist integration for Access Token (OWASP API4)
         var (targetJti, targetTtl) = ResolveAccessTokenBlacklistTarget(request, user.Id, now);
 
-        if (!string.IsNullOrEmpty(targetJti) && _blacklistService is not null)
+        if (!string.IsNullOrEmpty(targetJti))
         {
             await _blacklistService.BlacklistTokenAsync(targetJti, targetTtl, "logout", cancellationToken);
         }
-
-        return true;
     }
 
     private (string? TargetJti, TimeSpan TargetTtl) ResolveAccessTokenBlacklistTarget(

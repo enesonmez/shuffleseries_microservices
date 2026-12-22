@@ -7,7 +7,7 @@ using ShuffleSeries.Shared.Core.Infrastructure.Persistence.Configurations;
 
 namespace ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
 
-public class ShuffleEngineDbContext(DbContextOptions<ShuffleEngineDbContext> options) : DbContext(options), IUnitOfWork
+public sealed class ShuffleEngineDbContext(DbContextOptions<ShuffleEngineDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();

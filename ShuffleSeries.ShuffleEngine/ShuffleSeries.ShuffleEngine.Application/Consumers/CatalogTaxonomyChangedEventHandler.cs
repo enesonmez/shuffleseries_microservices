@@ -5,8 +5,7 @@ namespace ShuffleSeries.ShuffleEngine.Application.Consumers;
 
 public sealed class CatalogTaxonomyChangedEventHandler(
     IInboxIdempotencyService inboxService,
-    IShufflePoolStore poolStore,
-    IShuffleCacheWarmingService warmingService)
+    IShufflePoolStore poolStore)
 {
     public async Task Handle(CatalogTaxonomyChangedEvent integrationEvent, CancellationToken cancellationToken)
     {
@@ -20,14 +19,13 @@ public sealed class CatalogTaxonomyChangedEventHandler(
                     return;
                 }
 
-                var isPlatformOrMood =
-                    string.Equals(integrationEvent.TaxonomyType, "Platform", StringComparison.OrdinalIgnoreCase) ||
-                    string.Equals(integrationEvent.TaxonomyType, "Mood", StringComparison.OrdinalIgnoreCase);
-
-                if (isPlatformOrMood &&
+                // Havuz anlık görüntüsü yalnız Platform verisini (ad, logo) gömer; Mood/Genre için sadece kimlik tutulur.
+                // Tam yeniden kurulum yerine ısınma işareti silinir: art arda gelen güncellemeler, periyodik
+                // EnsureShuffleCacheWarmJob tarafından tek bir yeniden kurulumda birleştirilir.
+                if (string.Equals(integrationEvent.TaxonomyType, "Platform", StringComparison.OrdinalIgnoreCase) &&
                     string.Equals(integrationEvent.Action, "Updated", StringComparison.OrdinalIgnoreCase))
                 {
-                    await warmingService.EnsureWarmedAsync(forceRebuild: true, ct);
+                    await poolStore.ClearWarmMarkerAsync(ct);
                 }
             },
             cancellationToken);

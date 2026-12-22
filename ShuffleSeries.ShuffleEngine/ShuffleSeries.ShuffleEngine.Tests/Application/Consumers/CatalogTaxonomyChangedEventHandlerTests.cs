@@ -23,22 +23,21 @@ public class CatalogTaxonomyChangedEventHandlerTests
             });
 
         var poolMock = new Mock<IShufflePoolStore>();
-        var warmMock = new Mock<IShuffleCacheWarmingService>();
-        var handler = new CatalogTaxonomyChangedEventHandler(inboxMock.Object, poolMock.Object, warmMock.Object);
+        var handler = new CatalogTaxonomyChangedEventHandler(inboxMock.Object, poolMock.Object);
 
         await handler.Handle(evt, CancellationToken.None);
 
         poolMock.Verify(x => x.RemoveTaxonomyIndexAsync("Mood", moodId, It.IsAny<CancellationToken>()), Times.Once);
-        warmMock.Verify(x => x.EnsureWarmedAsync(It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never);
+        poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
     [Theory]
-    [InlineData("Platform")]
-    [InlineData("Mood")]
-    public async Task Handle_WhenPlatformOrMoodUpdated_ShouldTriggerForceRebuild(string taxonomyType)
+    [InlineData("Platform", 1)]
+    [InlineData("Mood", 0)]
+    [InlineData("Genre", 0)]
+    public async Task Handle_WhenTaxonomyUpdated_ShouldOnlyInvalidateWarmMarkerForPlatform(string taxonomyType, int expectedInvalidations)
     {
-        var taxonomyId = Guid.NewGuid();
-        var evt = new CatalogTaxonomyChangedEvent(Guid.NewGuid(), taxonomyType, taxonomyId, "Updated", DateTime.UtcNow);
+        var evt = new CatalogTaxonomyChangedEvent(Guid.NewGuid(), taxonomyType, Guid.NewGuid(), "Updated", DateTime.UtcNow);
 
         var inboxMock = new Mock<IInboxIdempotencyService>();
         inboxMock
@@ -50,11 +49,11 @@ public class CatalogTaxonomyChangedEventHandlerTests
             });
 
         var poolMock = new Mock<IShufflePoolStore>();
-        var warmMock = new Mock<IShuffleCacheWarmingService>();
-        var handler = new CatalogTaxonomyChangedEventHandler(inboxMock.Object, poolMock.Object, warmMock.Object);
+        var handler = new CatalogTaxonomyChangedEventHandler(inboxMock.Object, poolMock.Object);
 
         await handler.Handle(evt, CancellationToken.None);
 
-        warmMock.Verify(x => x.EnsureWarmedAsync(true, It.IsAny<CancellationToken>()), Times.Once);
+        poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Exactly(expectedInvalidations));
+        poolMock.Verify(x => x.RemoveTaxonomyIndexAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

@@ -15,16 +15,19 @@ public class ChangePasswordCommandHandlerTests
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
     private readonly Mock<ITokenBlacklistService> _blacklistServiceMock = new();
+    private readonly Mock<ITokenService> _tokenServiceMock = new();
     private readonly ChangePasswordCommandHandler _handler;
 
     public ChangePasswordCommandHandlerTests()
     {
+        _tokenServiceMock.Setup(t => t.AccessTokenLifetime).Returns(TimeSpan.FromHours(1));
         _handler = new ChangePasswordCommandHandler(
             _userRepositoryMock.Object,
             _unitOfWorkMock.Object,
             _passwordHasherMock.Object,
             TimeProvider.System,
-            _blacklistServiceMock.Object);
+            _blacklistServiceMock.Object,
+            _tokenServiceMock.Object);
     }
 
     [Fact]
@@ -100,10 +103,9 @@ public class ChangePasswordCommandHandlerTests
         var command = new ChangePasswordCommand(user.Id, "OldPassword123!", "NewPassword123!");
 
         // Act
-        var result = await _handler.Handle(command, CancellationToken.None);
+        await _handler.Handle(command, CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         user.PasswordHash.Should().Be("new_hash");
         user.SecurityStamp.Should().NotBe(initialStamp);
         user.RefreshTokens.All(r => r.IsRevoked).Should().BeTrue();
@@ -137,10 +139,9 @@ public class ChangePasswordCommandHandlerTests
         var command = new ChangePasswordCommand(user.Id, "OldPassword123!", "NewPassword123!");
 
         // Act
-        var result = await handlerWithTokenService.Handle(command, CancellationToken.None);
+        await handlerWithTokenService.Handle(command, CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         _blacklistServiceMock.Verify(b => b.BlacklistUserTokensAsync(user.Id, TimeSpan.FromMinutes(90), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

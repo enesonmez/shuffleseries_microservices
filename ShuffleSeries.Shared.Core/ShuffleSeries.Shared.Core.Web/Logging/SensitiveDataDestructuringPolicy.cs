@@ -101,7 +101,7 @@ public sealed class SensitiveDataDestructuringPolicy : IDestructuringPolicy
         {
             rawValue = prop.PropertyInfo.GetValue(target);
         }
-        catch
+        catch (Exception ex) when (ex is TargetInvocationException or TargetParameterCountException or MethodAccessException)
         {
             rawValue = "<error reading property>";
         }
