@@ -470,6 +470,13 @@ This writes `http-client.private.env.json` (git-ignored). Pick the `dev` environ
    docker compose down -v
    ```
 
+### ✅ Run the CI Checks Locally (before opening a PR)
+```bash
+scripts/ci-local.sh            # format, NuGet audit, build, all tests
+scripts/ci-local.sh --docker   # also builds the four service images
+```
+The .NET SDK version is pinned in `global.json`, and CI reads the same file. If `dotnet` reports that the SDK is missing, install that version; this keeps analyzer results identical on your machine and in CI.
+
 ### 🔨 Build Solution
 ```bash
 dotnet build
