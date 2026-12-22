@@ -39,10 +39,8 @@ public class InsertOutboxMessagesInterceptorTests(PostgresFixture postgres)
         public TestOutboxDbContext(DbContextOptions<TestOutboxDbContext> options) : base(options) { }
     }
 
-    private TestOutboxDbContext CreateDbContext()
-    {
-        return postgres.CreateContext<TestOutboxDbContext>(o => new TestOutboxDbContext(o), b => b.AddInterceptors(new InsertOutboxMessagesInterceptor()));
-    }
+    private TestOutboxDbContext CreateDbContext() =>
+        postgres.CreateContext<TestOutboxDbContext>(o => new TestOutboxDbContext(o), b => b.AddInterceptors(new InsertOutboxMessagesInterceptor()));
 
     [Fact]
     public async Task SavingChangesAsync_WhenDomainEventsPresent_ShouldQueueOutboxMessages()

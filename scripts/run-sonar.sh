@@ -109,7 +109,7 @@ dotnet-sonarscanner begin \
     "${SCANNER_AUTH_ARGS[@]}" \
     /d:sonar.cs.opencover.reportsPaths="**/TestResults/**/coverage.opencover.xml" \
     /d:sonar.cs.vstest.reportsPaths="**/TestResults/*.trx" \
-    /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.Tests/**,**/Migrations/**,**/docker/**" \
+    /d:sonar.exclusions="**/bin/**,**/obj/**,**/*.Tests/**,**/Migrations/**,**/docker/**,**/e2e_tests/**,**/.agents/**,**/.claude/**" \
     /d:sonar.coverage.exclusions="**/Migrations/**,**/*ModelSnapshot.cs,**/Program.cs,**/Extensions/MigrationExtensions.cs,**/e2e_tests/**,**/scripts/**"
 
 # 11. Çözümü Derle

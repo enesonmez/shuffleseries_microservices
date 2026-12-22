@@ -41,10 +41,8 @@ public class SoftDeleteInfrastructureTests(PostgresFixture postgres)
         }
     }
 
-    private DummyDbContext CreateDbContext()
-    {
-        return postgres.CreateContext<DummyDbContext>(o => new DummyDbContext(o), b => b.AddInterceptors(new SoftDeleteInterceptor()));
-    }
+    private DummyDbContext CreateDbContext() =>
+        postgres.CreateContext<DummyDbContext>(o => new DummyDbContext(o), b => b.AddInterceptors(new SoftDeleteInterceptor()));
 
     [Fact]
     public async Task Remove_Should_ConvertToSoftDelete_AndPopulateAuditFields()

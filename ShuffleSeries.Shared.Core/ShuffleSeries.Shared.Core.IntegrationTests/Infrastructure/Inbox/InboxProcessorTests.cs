@@ -18,10 +18,8 @@ public class InboxProcessorTests(PostgresFixture postgres)
             modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
     }
 
-    private TestInboxDbContext CreateContext()
-    {
-        return postgres.CreateContext<TestInboxDbContext>(o => new TestInboxDbContext(o));
-    }
+    private TestInboxDbContext CreateContext() =>
+        postgres.CreateContext<TestInboxDbContext>(o => new TestInboxDbContext(o));
 
     [Fact]
     public async Task ExecuteIdempotentAsync_WhenNewEvent_ShouldInvokeActionAndMarkProcessed_AndSkipSecondCall()

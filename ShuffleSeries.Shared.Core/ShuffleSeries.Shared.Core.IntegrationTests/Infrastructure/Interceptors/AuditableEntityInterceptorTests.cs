@@ -40,10 +40,8 @@ public class AuditableEntityInterceptorTests(PostgresFixture postgres)
         public AuditableTestDbContext(DbContextOptions<AuditableTestDbContext> options) : base(options) { }
     }
 
-    private AuditableTestDbContext CreateDbContext(TimeProvider timeProvider)
-    {
-        return postgres.CreateContext<AuditableTestDbContext>(o => new AuditableTestDbContext(o), b => b.AddInterceptors(new AuditableEntityInterceptor(timeProvider)));
-    }
+    private AuditableTestDbContext CreateDbContext(TimeProvider timeProvider) =>
+        postgres.CreateContext<AuditableTestDbContext>(o => new AuditableTestDbContext(o), b => b.AddInterceptors(new AuditableEntityInterceptor(timeProvider)));
 
     [Fact]
     public async Task SavingChangesAsync_WhenEntityAdded_ShouldSetCreatedAtUtcUsingTimeProvider()
