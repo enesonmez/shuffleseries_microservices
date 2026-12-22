@@ -38,6 +38,8 @@ ShuffleSeries.{ServiceName}/
 * **Folder Structure:**
   * `Common/Interfaces/` - Abstractions consumed by use cases (e.g., cache, external auth).
   * `Common/Models/` - Cross-feature / service-interface internal models ONLY (never feature endpoint responses).
+  * `Common/{Constants,Extensions,Services,Validators}/` - Optional cross-feature helpers (only when used by 2+ features).
+  * `Consumers/` - Wolverine handlers for integration events from other bounded contexts (`public sealed class`, name ends with `Handler`, idempotent via Inbox).
   * `Features/{Feature}/Commands/{Operation}/` - `*Command.cs`, `*CommandHandler.cs`, `*CommandValidator.cs`.
   * `Features/{Feature}/Queries/{Operation}/` - `*Query.cs`, `*QueryHandler.cs`, `*QueryValidator.cs`.
   * `Features/{Feature}/Responses/` - Feature/endpoint response DTOs (`public sealed record`, 1-class-1-file).
@@ -53,11 +55,12 @@ ShuffleSeries.{ServiceName}/
 * **Purpose:** External concerns, persistence, message broker, distributed cache, and background jobs.
 * **Folder Structure:**
   * `BackgroundJobs/` - Quartz jobs implementing `IJob` (`public sealed class`, `[DisallowConcurrentExecution]`, DI-injected `TimeProvider` and `ILogger<T>`).
-  * `Persistence/Configurations/` - EF Core `IEntityTypeConfiguration<T>` classes (`internal sealed class`, including `OutboxMessageConfiguration` with partial index `IX_OutboxMessages_Pending`).
+  * `Persistence/Configurations/` - EF Core `IEntityTypeConfiguration<T>` classes (`internal sealed class`). The shared `OutboxMessageConfiguration` / `InboxMessageConfiguration` (partial index `IX_OutboxMessages_Pending`) live in `ShuffleSeries.Shared.Core.Infrastructure/Persistence/Configurations` and are applied, not copied.
   * `Persistence/Repositories/` - `internal sealed class` repository implementations ending with `Repository`, guarding `Update(entity)` with `if (_context.Entry(entity).State == EntityState.Detached)`.
   * `Persistence/{ServiceName}DbContext.cs` - EF Core `DbContext`.
   * `Persistence/{ServiceName}DbSeeder.cs` - `public static class` idempotent data seeder (`ClearDomainEvents()` on seeded entities).
   * `Services/` - External service implementations (pure BCL / `IHttpClientFactory`).
+  * `Configuration/`, `Constants/`, `Protos/` - Optional: options classes, infrastructure constants (e.g. Redis key builders), consumed gRPC contracts.
   * `DependencyInjection.cs` - Extension methods `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` and `Add{ServiceName}MessagingTransport(this WolverineOptions opts, IConfiguration configuration)`.
 * **Strict Rules:**
   * Zero dependencies on `Api` AND zero dependencies on `Microsoft.AspNetCore.*` (pure class library without `<FrameworkReference Include="Microsoft.AspNetCore.App" />` or `Microsoft.EntityFrameworkCore.Design`).
@@ -72,7 +75,7 @@ ShuffleSeries.{ServiceName}/
   * `Properties/launchSettings.json` - Allocated unique `http` and `https` profiles.
   * `Program.cs` - Standard bootstrap and shared middleware pipeline.
   * `appsettings.json` & `appsettings.Development.json` (Development contains `LogLevel` overrides only).
-  * `Dockerfile` - Multi-stage container definition copying all 4 service `.csproj`s and all 5 `Shared.Core` `.csproj`s before `dotnet restore`.
+  * `Dockerfile` - Two-stage build from the repository root: copies `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` and only the referenced `.csproj`s before `dotnet restore` (BuildKit NuGet cache mount), publishes with `--no-restore -p:SatelliteResourceLanguages=en`, and runs on `aspnet:10.0-noble-chiseled-extra` as non-root. No test projects are copied.
   * `{ServiceName}.Api.http` - End-to-end HTTP request collections.
 * **Strict Rules:**
   * Endpoints MUST NOT inject `DbContext`, Repositories, or Handlers directly; MUST use `IMessageBus` (Wolverine).

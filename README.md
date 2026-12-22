@@ -307,6 +307,8 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 - **Fail-Open Read / Fail-Closed Write Strategy**: Redis blacklist read outages fail-open with diagnostic warning alerts (`_logger.LogWarning`) to prevent catastrophic cascading outages on edge ingress traffic, preserving 99.99% availability. In contrast, revocation writes (`POST /api/auth/revoke`, password changes, deletions) fail-closed by re-throwing on Redis exceptions to guarantee untrusted revoked sessions are never silently acknowledged.
 - **Perimeter Defense at API Gateway Edge**: Token validation hook (`JwtBearerEvents.OnTokenValidated`) inspects the Redis blacklist directly at the gateway, returning RFC 7807 `401 Unauthorized` (`AUTH_TOKEN_REVOKED`) before malicious or stale requests can consume downstream microservice CPU, memory, or database connections.
 - **Strict IP Partitioning for Brute-Force Rate Limiting (`RateLimitingExtensions`)**: Auth rate limiters partition strictly by client IP (`$"ip:{RemoteIpAddress}"`) rather than authenticated user identity, effectively closing guest-token brute-force credential stuffing vectors.
+- **🔐 Per-Account Login Lockout (`ILoginAttemptLimiter`)**: IP limits alone do not stop an attacker who rotates IP addresses. Identity also counts failed logins per account in Redis (10 failures in 15 minutes) and then answers `429 LOGIN_ATTEMPTS_EXCEEDED`, for existing and unknown accounts alike, so the lock never reveals whether an account exists.
+- **🛡️ Explicit Proxy Trust (`ForwardedHeaders:KnownNetworks`)**: `X-Forwarded-For` is accepted from loopback only by default. Real proxy or ingress networks must be listed in configuration, so a client inside a private network cannot fake its IP to bypass rate limits.
 
 ### 12. Transactional Outbox & Identity Event Choreography (`Shared.Core.Domain.Events` & `Identity.Infrastructure`)
 - **Dual-Write Prevention & Transactional Outbox**: All entity state mutations and event dispatches are committed within a single PostgreSQL ACID transaction via `InsertOutboxMessagesInterceptor`. A resilient Quartz background job (`ProcessOutboxMessagesJob`) powered by `OutboxBatchProcessor` polls and publishes integration events to RabbitMQ.
@@ -380,6 +382,8 @@ flowchart LR
 - **One Rule Set for Every AI Agent (`CLAUDE.md` & `.claude/`)**: `CLAUDE.md` imports `AGENTS.md`, and `.claude/{rules,skills,commands}` are symlinks to `.agents/{rules,skills,workflows}`. Edit files only under `.agents/`; Claude Code picks up the change automatically.
 - **Universal Architecture Test Base (`MicroserviceArchitectureTestBase`)**: Reusable `NetArchTest.Rules` fitness function base class enforcing **28+ automated invariants** per service (**74 total architecture tests** across Catalog, Identity, Shared.Core, and ApiGateway): layer dependency boundaries, cross-bounded-context isolation (`ForbiddenBoundedContextPrefixes`), zero `Microsoft.AspNetCore` references in `Infrastructure`, `public sealed` Wolverine CQRS handlers & commands/queries, `internal sealed` repositories & EF Core configurations, command-validator pairings, readonly aggregate root collections, async `CancellationToken` parameters, and Quartz concurrency controls.
 - **Deterministic Microservice Scaffolding Engine (`scripts/scaffold_service.py`)**: Production-ready Python CLI generating full 6-project Onion + Test suites in 2 seconds, pre-configured with `<InternalsVisibleTo>`, WolverineFx, FluentValidation, EF Core `IX_OutboxMessages_Pending` partial index, Redis & RabbitMQ health checks, OpenAPI, symmetric multi-layer `Dockerfile`, `launchSettings` ports, solution registration, and immediate `MicroserviceArchitectureTestBase` derivation.
+- **📦 Central Package Versions (`Directory.Packages.props`)**: every NuGet version lives in one file, so services cannot drift apart. Project files only name the packages they use.
+- **🐘 Real-Database Tests Only**: no test uses the EF Core InMemory provider. Anything that touches the database runs against real PostgreSQL in Testcontainers, including the Outbox (`FOR UPDATE SKIP LOCKED`) and Inbox (`INSERT ... ON CONFLICT`) SQL paths.
 
 ---
 
@@ -390,16 +394,22 @@ flowchart LR
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Compose v2+)
 
 ### 🐳 Local Infrastructure Setup (Docker Compose)
-All backing infrastructure services (PostgreSQL, MongoDB, Redis, Elasticsearch, RabbitMQ) are orchestrated via a single, production-grade `docker-compose.yml`. Microservice development runs directly via IDE (Rider / Visual Studio / VS Code) against these backing services.
+All backing infrastructure services (PostgreSQL, Redis, RabbitMQ, Vault) are orchestrated via a single `docker-compose.yml`. MongoDB and Elasticsearch are not used by any service yet, so they sit behind opt-in profiles and do not start by default. Microservice development runs directly via IDE (Rider / Visual Studio / VS Code) against these backing services.
 
 1. **Configure Environment Variables:**
    ```bash
    cp .env.example .env
    ```
+   Then set a random `JWT_SECRET` in `.env` (it is required and has no default):
+   ```bash
+   openssl rand -base64 48
+   ```
 
 2. **Start All Infrastructure Services:**
    ```bash
    docker compose up -d
+   # Optional, only when you work on History or Search:
+   docker compose --profile history --profile search up -d
    ```
 
 3. **Verify Service Health:**
@@ -410,11 +420,13 @@ All backing infrastructure services (PostgreSQL, MongoDB, Redis, Elasticsearch, 
 | Service | Container Name | Host Port | Management UI / API | Default Credentials | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **🐘 PostgreSQL** | `shuffleseries_postgres` | `5432` | `localhost:5432` | `admin` / `SuperSecretSecurePassword2026!!` | Relational store (Catalog, Identity, Outbox) |
-| **🍃 MongoDB** | `shuffleseries_mongodb` | `27017` | `localhost:27017` | `admin` / `SuperSecretMongoPassword2026!!` | NoSQL document store (History & Analytics) |
+| **🍃 MongoDB** | `shuffleseries_mongodb` | `27017` | `localhost:27017` | `admin` / `SuperSecretMongoPassword2026!!` | NoSQL document store (History & Analytics), profile `history` |
 | **⚡ Redis** | `shuffleseries_redis` | `6379` | `localhost:6379` | Auth: `SuperSecretRedisPassword2026!!` | In-memory cache, Shuffle store & Blacklist |
-| **🔎 Elasticsearch** | `shuffleseries_elasticsearch` | `9200`, `9300` | `http://localhost:9200` | Single-node (Security disabled locally) | Search engine, autocomplete & indexing |
+| **🔎 Elasticsearch** | `shuffleseries_elasticsearch` | `9200` | `http://localhost:9200` | Single-node (Security disabled locally) | Search engine, autocomplete & indexing, profile `search` |
 | **📨 RabbitMQ** | `shuffleseries_rabbitmq` | `5672`, `15672` | `http://localhost:15672` | `guest_123` / `guest_123` | Message broker & Web Management console |
 | **🔐 HashiCorp Vault** | `shuffleseries_vault` | `8200` | `http://localhost:8200` | Token: `root` | Centralized secrets engine & configuration store |
+
+> 🔒 Every published port is bound to `127.0.0.1` only, so nothing in the local stack is reachable from other machines on your network.
 
 ### 🚢 Running Full Application Stack in Docker (`docker-compose.apps.yml`)
 To run both the backing infrastructure and application microservices (`Catalog.Api` and `ApiGateway`) fully containerized (e.g. for E2E testing or staging):
@@ -432,6 +444,24 @@ To stop the application containers:
 ```bash
 docker compose -f docker-compose.apps.yml down
 ```
+
+#### 📦 Container images and resource limits
+| Topic | What the images do |
+| :--- | :--- |
+| **Base image** | `aspnet:10.0-noble-chiseled-extra`: no shell, no package manager, runs as non-root, ICU and time zones included |
+| **Same rules as CI** | The build copies `Directory.Build.props`, `Directory.Packages.props` and `.editorconfig`, so the NuGet audit gate and analyzers also run inside the image build |
+| **Size** | About 310 MB per image (was about 450 MB) |
+| **Runtime hardening** | Read-only root file system, `/tmp` in memory, all Linux capabilities dropped, `no-new-privileges` |
+| **Limits** | Services: 1 CPU / 512 MB. Gateway: 1 CPU / 256 MB. Change them with `APP_CPU_LIMIT`, `APP_MEMORY_LIMIT`, `GATEWAY_CPU_LIMIT`, `GATEWAY_MEMORY_LIMIT` in `.env` |
+
+The images have no shell, so `docker exec ... sh` does not work. Use `docker logs <container>` and the `/health/*` endpoints instead.
+
+#### 🔑 Tokens for the `.http` collections
+No tokens are stored in the repository. Create short-lived ones (8 hours) signed with your own `JWT_SECRET`:
+```bash
+python3 e2e_tests/dev_tokens.py
+```
+This writes `http-client.private.env.json` (git-ignored). Pick the `dev` environment in your IDE's HTTP client to use `{{AdminToken}}`, `{{PremiumToken}}`, `{{StandardToken}}` and `{{GuestToken}}`.
 
 4. **Stop Services:**
    ```bash

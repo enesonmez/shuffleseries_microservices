@@ -1,11 +1,39 @@
+# Ortak konteyner sertleştirme ve kaynak sınırları (tüm uygulama servisleri).
+# - read_only + tmpfs: kök dosya sistemi yazılamaz; .NET'in geçici dosyaları için yalnız /tmp bellekte tutulur.
+#   (Dosyaya loglama açılacaksa logs/ için ayrı bir volume bağlanmalıdır.)
+# - cap_drop / no-new-privileges: konteyner içinden yetki yükseltme kapatılır.
+# - Sınırlar cgroup üzerinden .NET'e bildirilir: GC yığın boyutunu ve iş parçacığı sayısını buna göre ayarlar.
+x-app-hardening: &app-hardening
+  restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+
+x-service-limits: &service-limits
+  resources:
+    limits:
+      cpus: "${APP_CPU_LIMIT:-1.0}"
+      memory: ${APP_MEMORY_LIMIT:-512M}
+
+x-gateway-limits: &gateway-limits
+  resources:
+    limits:
+      cpus: "${GATEWAY_CPU_LIMIT:-1.0}"
+      memory: ${GATEWAY_MEMORY_LIMIT:-256M}
+
 services:
   # 1. Catalog Mikroservisi (Content Catalog - Movies, Series, Episodes)
   catalog-api:
     build:
       context: .
       dockerfile: ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *service-limits
     container_name: shuffleseries_catalog_api
-    restart: unless-stopped
     ports:
       - "127.0.0.1:5010:8080"
       - "127.0.0.1:5012:8081"
@@ -41,8 +69,9 @@ services:
     build:
       context: .
       dockerfile: ShuffleSeries.Identity/ShuffleSeries.Identity.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *service-limits
     container_name: shuffleseries_identity_api
-    restart: unless-stopped
     ports:
       - "127.0.0.1:5011:8080"
     environment:
@@ -74,8 +103,9 @@ services:
     build:
       context: .
       dockerfile: ShuffleSeries.ShuffleEngine/ShuffleSeries.ShuffleEngine.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *service-limits
     container_name: shuffleseries_shuffleengine_api
-    restart: unless-stopped
     ports:
       - "127.0.0.1:5013:8080"
     environment:
@@ -109,8 +139,9 @@ services:
     build:
       context: .
       dockerfile: ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *gateway-limits
     container_name: shuffleseries_api_gateway
-    restart: unless-stopped
     ports:
       - "127.0.0.1:5001:8080"
     environment:
