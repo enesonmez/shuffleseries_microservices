@@ -26,19 +26,22 @@ if ! docker info >/dev/null 2>&1; then
     exit 1
 fi
 
-step "1/5 Kod formatı (dotnet format --verify-no-changes)"
+step "1/6 Kod formatı (dotnet format --verify-no-changes)"
 dotnet format --verify-no-changes
 
-step "2/5 Restore (NU1901-NU1904 zafiyetleri hata sayılır)"
+step "2/6 Restore (NU1901-NU1904 zafiyetleri hata sayılır)"
 dotnet restore
 
-step "3/5 Zafiyetli paket listesi"
+step "3/6 Zafiyetli paket listesi"
 dotnet list package --vulnerable --include-transitive
 
-step "4/5 Build (Release)"
+step "4/6 Build (Release)"
 dotnet build --no-restore --configuration Release
 
-step "5/5 Birim, mimari ve entegrasyon testleri"
+step "5/6 Wolverine ön-üretilmiş kod güncelliği"
+scripts/wolverine-codegen.sh --check
+
+step "6/6 Birim, mimari ve entegrasyon testleri"
 dotnet test --no-build --configuration Release
 
 if [ "${1:-}" = "--docker" ]; then

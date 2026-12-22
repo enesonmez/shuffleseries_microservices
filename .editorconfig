@@ -127,3 +127,6 @@ generated_code = true
 dotnet_diagnostic.IDE0005.severity = none
 dotnet_diagnostic.IDE1006.severity = none
 
+# Wolverine pre-generated handlers (scripts/wolverine-codegen.sh): never hand-edited or reformatted
+[**/Internal/Generated/**]
+generated_code = true

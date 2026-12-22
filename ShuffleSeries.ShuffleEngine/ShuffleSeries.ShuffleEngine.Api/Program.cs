@@ -1,3 +1,4 @@
+using JasperFx;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Vault;
 using ShuffleSeries.Shared.Core.Infrastructure.Extensions;
 using ShuffleSeries.Shared.Core.Web;
@@ -6,6 +7,7 @@ using ShuffleSeries.Shared.Core.Web.Correlation;
 using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.Health;
 using ShuffleSeries.Shared.Core.Web.Logging;
+using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
 using ShuffleSeries.ShuffleEngine.Api.Endpoints;
@@ -25,7 +27,11 @@ builder.Host.UseWolverine(opts =>
 });
 builder.Host.ConfigureServices((context, services) =>
 {
-    services.ConfigureWolverine(opts => opts.AddShuffleEngineMessagingTransport(context.Configuration));
+    services.ConfigureWolverine(opts =>
+    {
+        opts.AddShuffleEngineMessagingTransport(context.Configuration);
+        opts.UseSharedPreGeneratedCode(context);
+    });
 });
 
 builder.Services.AddSharedCorrelation();
@@ -67,7 +73,8 @@ if (app.Environment.IsDevelopment())
 
 app.MapShuffleAdminEndpoints();
 
-await app.RunAsync();
+// JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated
+return await app.RunJasperFxCommands(args);
 
 #pragma warning disable ASP0027 // Required for WebApplicationFactory<Program> in integration test projects
 public partial class Program

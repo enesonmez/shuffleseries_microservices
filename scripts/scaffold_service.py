@@ -86,6 +86,7 @@ class ScaffoldEngine:
             self.register_architecture_tests()
             print(f"\n✅ ShuffleSeries.{self.service_name} başarıyla üretildi ve çözüme eklendi!")
             print(f"👉 Doğrulamak için: dotnet build && dotnet test --filter FullyQualifiedName~{self.service_name}")
+            print("👉 Wolverine ön-üretilmiş kodu için: scripts/wolverine-codegen.sh (çıktıyı commit'le)")
         else:
             print("\n✅ DRY-RUN tamamlandı. Tüm şablonlar ve bağımlılıklar geçerli.")
 
@@ -482,6 +483,11 @@ internal sealed class {s}Repository({s}DbContext context) : I{s}Repository
         <PackageReference Include="WolverineFx" />
         <PackageReference Include="WolverineFx.FluentValidation" />
         <PackageReference Include="WolverineFx.RabbitMQ" />
+    </ItemGroup>
+
+    <!-- Roslyn is needed only to compile Wolverine handlers at runtime (local runs, "codegen write").
+         Release output, hence the container image, runs the code committed under Internal/Generated. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
         <PackageReference Include="WolverineFx.RuntimeCompilation" />
     </ItemGroup>
 
@@ -532,7 +538,8 @@ public static class {s}Endpoints
     {s_close()}
 {s_close()}
 """
-        manifest[f"{prefix}/{prefix}.Api/Program.cs"] = f"""using Wolverine;
+        manifest[f"{prefix}/{prefix}.Api/Program.cs"] = f"""using JasperFx;
+using Wolverine;
 using {prefix}.Api.Endpoints;
 using {prefix}.Application;
 using {prefix}.Infrastructure;
@@ -546,6 +553,7 @@ using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.Health;
 using ShuffleSeries.Shared.Core.Web.Localization;
 using ShuffleSeries.Shared.Core.Web.Logging;
+using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
 
@@ -560,7 +568,11 @@ builder.Host.UseWolverine(opts =>
 }});
 builder.Host.ConfigureServices((context, services) =>
 {{
-    services.ConfigureWolverine(opts => opts.Add{s}MessagingTransport(context.Configuration));
+    services.ConfigureWolverine(opts =>
+    {{
+        opts.Add{s}MessagingTransport(context.Configuration);
+        opts.UseSharedPreGeneratedCode(context);
+    }});
 }});
 
 builder.Services.AddSharedCorrelation();
@@ -601,7 +613,8 @@ if (app.Environment.IsDevelopment())
 
 app.Map{s}Endpoints();
 
-await app.RunAsync();
+// JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated
+return await app.RunJasperFxCommands(args);
 
 #pragma warning disable ASP0027
 public partial class Program
@@ -683,8 +696,9 @@ COPY ["{prefix}/{prefix}.Application/{prefix}.Application.csproj", "{prefix}/{pr
 COPY ["{prefix}/{prefix}.Domain/{prefix}.Domain.csproj", "{prefix}/{prefix}.Domain/"]
 COPY ["{prefix}/{prefix}.Infrastructure/{prefix}.Infrastructure.csproj", "{prefix}/{prefix}.Infrastructure/"]
 COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Infrastructure/ShuffleSeries.Shared.Core.Infrastructure.csproj", "ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Infrastructure/"]
+# Restore under the publish configuration: WolverineFx.RuntimeCompilation (Roslyn) is a Debug-only reference.
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \\
-    dotnet restore "{prefix}/{prefix}.Api/{prefix}.Api.csproj"
+    dotnet restore "{prefix}/{prefix}.Api/{prefix}.Api.csproj" -p:Configuration=$BUILD_CONFIGURATION
 
 # Only the projects this service is built from (no test projects) -> test edits do not invalidate the layer.
 COPY ["{prefix}/{prefix}.Api/", "{prefix}/{prefix}.Api/"]
@@ -857,6 +871,7 @@ public class Create{s}ItemCommandValidatorTests
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
         <PackageReference Include="Testcontainers.PostgreSql" />
         <PackageReference Include="Testcontainers.Redis" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
         <PackageReference Include="xunit" />
         <PackageReference Include="xunit.runner.visualstudio" />
     </ItemGroup>
