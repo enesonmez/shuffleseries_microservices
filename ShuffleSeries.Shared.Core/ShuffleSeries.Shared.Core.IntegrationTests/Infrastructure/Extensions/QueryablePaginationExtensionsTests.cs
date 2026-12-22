@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Shared.Core.Application.Requests;
 using ShuffleSeries.Shared.Core.Infrastructure.Extensions;
 

@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Infrastructure.Persistence;
 using ShuffleSeries.Identity.Infrastructure.Persistence.Repositories;

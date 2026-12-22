@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
