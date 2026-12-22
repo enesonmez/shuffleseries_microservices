@@ -1,3 +1,4 @@
+using JasperFx;
 using ShuffleSeries.Catalog.Api.Endpoints;
 using ShuffleSeries.Catalog.Api.Grpc;
 using ShuffleSeries.Catalog.Application;
@@ -12,6 +13,7 @@ using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.Health;
 using ShuffleSeries.Shared.Core.Web.Localization;
 using ShuffleSeries.Shared.Core.Web.Logging;
+using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
 using Wolverine;
@@ -30,7 +32,11 @@ builder.Host.UseWolverine(opts =>
 });
 builder.Host.ConfigureServices((context, services) =>
 {
-    services.ConfigureWolverine(opts => opts.AddCatalogMessagingTransport(context.Configuration));
+    services.ConfigureWolverine(opts =>
+    {
+        opts.AddCatalogMessagingTransport(context.Configuration);
+        opts.UseSharedPreGeneratedCode(context);
+    });
 });
 
 // Add Distributed Correlation ID Tracking
@@ -101,7 +107,8 @@ app.MapMediaAssociationEndpoints();
 app.MapAdminMediaEndpoints();
 app.MapGrpcService<CatalogGrpcService>();
 
-await app.RunAsync();
+// JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated
+return await app.RunJasperFxCommands(args);
 
 #pragma warning disable ASP0027 // Required for WebApplicationFactory<Program> in integration test projects
 public partial class Program

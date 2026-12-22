@@ -82,6 +82,9 @@ jobs:
       - name: 🔨 Build Solution (Release Mode)
         run: dotnet build --no-restore --configuration Release
 
+      - name: 🧬 Verify Wolverine Pre-Generated Code Is Up To Date
+        run: scripts/wolverine-codegen.sh --check
+
       - name: 🐳 Pre-pull Testcontainer Images (Prevent Pull Delays)
         run: |
           docker pull postgres:16-alpine &

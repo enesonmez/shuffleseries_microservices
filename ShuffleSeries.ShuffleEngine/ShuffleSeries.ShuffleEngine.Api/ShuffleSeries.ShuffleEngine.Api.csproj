@@ -15,6 +15,11 @@
         <PackageReference Include="WolverineFx" />
         <PackageReference Include="WolverineFx.FluentValidation" />
         <PackageReference Include="WolverineFx.RabbitMQ" />
+    </ItemGroup>
+
+    <!-- Roslyn is needed only to compile Wolverine handlers at runtime (local runs, "codegen write").
+         Release output, hence the container image, runs the code committed under Internal/Generated. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
         <PackageReference Include="WolverineFx.RuntimeCompilation" />
     </ItemGroup>
 

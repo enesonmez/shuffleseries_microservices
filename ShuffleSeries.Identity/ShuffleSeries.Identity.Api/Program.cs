@@ -1,3 +1,4 @@
+using JasperFx;
 using ShuffleSeries.Identity.Api.Endpoints;
 using ShuffleSeries.Identity.Application;
 using ShuffleSeries.Identity.Infrastructure;
@@ -11,6 +12,7 @@ using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.ForwardedHeaders;
 using ShuffleSeries.Shared.Core.Web.Health;
 using ShuffleSeries.Shared.Core.Web.Logging;
+using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
 using Wolverine;
@@ -29,7 +31,11 @@ builder.Host.UseWolverine(opts =>
 });
 builder.Host.ConfigureServices((context, services) =>
 {
-    services.ConfigureWolverine(opts => opts.AddIdentityMessagingTransport(context.Configuration));
+    services.ConfigureWolverine(opts =>
+    {
+        opts.AddIdentityMessagingTransport(context.Configuration);
+        opts.UseSharedPreGeneratedCode(context);
+    });
 });
 
 // Add Distributed Correlation ID Tracking
@@ -88,7 +94,8 @@ if (app.Environment.IsDevelopment())
 
 app.MapAuthEndpoints();
 
-await app.RunAsync();
+// JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated
+return await app.RunJasperFxCommands(args);
 
 #pragma warning disable ASP0027 // Required for WebApplicationFactory<Program> in integration test projects
 public partial class Program
