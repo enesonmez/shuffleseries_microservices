@@ -4,23 +4,19 @@ using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 using ShuffleSeries.Catalog.Infrastructure.Persistence.Repositories;
 
-namespace ShuffleSeries.Catalog.Tests.Infrastructure.Persistence.Repositories;
+namespace ShuffleSeries.Catalog.IntegrationTests.Infrastructure.Persistence.Repositories;
 
-public class MediaRepositoryTests
+public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegrationTestBase(factory)
 {
-    private static CatalogDbContext CreateInMemoryContext()
-    {
-        var options = new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
 
-        return new CatalogDbContext(options);
-    }
+    private CatalogDbContext CreateContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task GetBulkForShuffleAsync_Should_FilterByMediaType_And_ExcludeSoftDeleted()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
 
         var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
         var mood = Mood.Create("beyin-yakanlar", "#8B5CF6", "brain", 1);
@@ -69,7 +65,7 @@ public class MediaRepositoryTests
     [Fact]
     public async Task GetBulkForShuffleAsync_Should_ExcludeSoftDeletedTaxonomies_From_LoadedAssociations()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
 
         var activePlatform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
         var deletedPlatform = Platform.Create("OldPlatform", "old-platform", "https://example.com/o.svg", "https://example.com/oi.svg", "https://old.com");
@@ -112,7 +108,7 @@ public class MediaRepositoryTests
     [Fact]
     public async Task GetBulkForShuffleAsync_Should_PaginateDeterministically_OrderedById()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
 
         var movie1 = Movie.Create(11, "tt0000011", 2020, 100, "https://example.com/11.jpg");
         var movie2 = Movie.Create(12, "tt0000012", 2021, 105, "https://example.com/12.jpg");
@@ -140,7 +136,7 @@ public class MediaRepositoryTests
     [Fact]
     public async Task GetBulkForShuffleAsync_Should_ReturnEmpty_When_NoMediaMatchesFilter()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
         var repository = new MediaRepository(context);
 
         var (items, totalCount) = await repository.GetBulkForShuffleAsync(MediaType.Movie, 1, 10, CancellationToken.None);

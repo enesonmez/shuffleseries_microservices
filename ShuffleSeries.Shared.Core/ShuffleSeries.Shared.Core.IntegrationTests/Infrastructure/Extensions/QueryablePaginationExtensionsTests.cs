@@ -2,9 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Shared.Core.Application.Requests;
 using ShuffleSeries.Shared.Core.Infrastructure.Extensions;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Extensions;
+namespace ShuffleSeries.Shared.Core.IntegrationTests.Infrastructure.Extensions;
 
-public class QueryablePaginationExtensionsTests
+[Collection(PostgresCollection.Name)]
+public class QueryablePaginationExtensionsTests(PostgresFixture postgres)
 {
     [Fact]
     public void ApplyPagination_WithValidPaginationRequest_AppliesCorrectSkipAndTake()
@@ -67,11 +68,7 @@ public class QueryablePaginationExtensionsTests
     [Fact]
     public async Task ToPaginatedListAsync_ShouldReturnPaginatedList()
     {
-        var options = new Microsoft.EntityFrameworkCore.DbContextOptionsBuilder<DummyPaginationDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        await using var db = new DummyPaginationDbContext(options);
+        await using var db = postgres.CreateContext<DummyPaginationDbContext>(o => new DummyPaginationDbContext(o));
         db.Entities.AddRange(Enumerable.Range(1, 25).Select(i => new DummyEntity { Id = i }));
         await db.SaveChangesAsync();
 

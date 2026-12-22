@@ -38,37 +38,20 @@ public static class OutboxBatchProcessor
         var effectiveOptions = options ?? OutboxBatchOptions.Default;
         var outboxSet = dbContext.Set<OutboxMessage>();
 
-        await using var transaction = dbContext.Database.IsRelational()
-            ? await dbContext.Database.BeginTransactionAsync(cancellationToken)
-            : null;
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        List<OutboxMessage> messages;
-        if (dbContext.Database.IsRelational())
-        {
-            messages = await outboxSet
-                .FromSqlInterpolated($@"
-                    SELECT * FROM ""OutboxMessages""
-                    WHERE ""ProcessedOnUtc"" IS NULL AND ""RetryCount"" < {effectiveOptions.MaxRetries}
-                    ORDER BY ""OccurredOnUtc""
-                    LIMIT {effectiveOptions.BatchSize}
-                    FOR UPDATE SKIP LOCKED")
-                .ToListAsync(cancellationToken);
-        }
-        else
-        {
-            messages = await outboxSet
-                .Where(m => m.ProcessedOnUtc == null && m.RetryCount < effectiveOptions.MaxRetries)
-                .OrderBy(m => m.OccurredOnUtc)
-                .Take(effectiveOptions.BatchSize)
-                .ToListAsync(cancellationToken);
-        }
+        var messages = await outboxSet
+            .FromSqlInterpolated($@"
+                SELECT * FROM ""OutboxMessages""
+                WHERE ""ProcessedOnUtc"" IS NULL AND ""RetryCount"" < {effectiveOptions.MaxRetries}
+                ORDER BY ""OccurredOnUtc""
+                LIMIT {effectiveOptions.BatchSize}
+                FOR UPDATE SKIP LOCKED")
+            .ToListAsync(cancellationToken);
 
         if (messages.Count == 0)
         {
-            if (transaction is not null)
-            {
-                await transaction.CommitAsync(cancellationToken);
-            }
+            await transaction.CommitAsync(cancellationToken);
 
             await TryPurgeProcessedMessagesAsync(dbContext, timeProvider, effectiveOptions.RetentionDays, logger, cancellationToken);
             return;
@@ -81,10 +64,7 @@ public static class OutboxBatchProcessor
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+        await transaction.CommitAsync(cancellationToken);
 
         await TryPurgeProcessedMessagesAsync(dbContext, timeProvider, effectiveOptions.RetentionDays, logger, cancellationToken);
     }
@@ -186,7 +166,7 @@ public static class OutboxBatchProcessor
         ILogger logger,
         CancellationToken cancellationToken)
     {
-        if (!dbContext.Database.IsRelational() || retentionDays <= 0)
+        if (retentionDays <= 0)
         {
             return;
         }

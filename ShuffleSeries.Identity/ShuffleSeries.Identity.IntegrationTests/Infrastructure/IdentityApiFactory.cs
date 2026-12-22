@@ -51,6 +51,10 @@ public class IdentityApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public IConnectionMultiplexer Redis => _redisConnection;
 
+    // Interceptor'sız, doğrudan konteynere bağlı context: depo ve arka plan işi testleri DI kapsamından bağımsız çalışır.
+    public IdentityDbContext CreateDbContext() =>
+        new(new DbContextOptionsBuilder<IdentityDbContext>().UseNpgsql(_dbContainer.GetConnectionString()).Options);
+
     public async Task InitializeAsync()
     {
         // 1. Gerçek PostgreSQL, Redis ve RabbitMQ container'larını paralel başlat

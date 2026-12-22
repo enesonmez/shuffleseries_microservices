@@ -2,9 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Interceptors;
+namespace ShuffleSeries.Shared.Core.IntegrationTests.Infrastructure.Interceptors;
 
-public class AuditableEntityInterceptorTests
+[Collection(PostgresCollection.Name)]
+public class AuditableEntityInterceptorTests(PostgresFixture postgres)
 {
     private sealed class TestTimeProvider(DateTimeOffset utcNow) : TimeProvider
     {
@@ -39,14 +40,9 @@ public class AuditableEntityInterceptorTests
         public AuditableTestDbContext(DbContextOptions<AuditableTestDbContext> options) : base(options) { }
     }
 
-    private static AuditableTestDbContext CreateDbContext(TimeProvider timeProvider)
+    private AuditableTestDbContext CreateDbContext(TimeProvider timeProvider)
     {
-        var options = new DbContextOptionsBuilder<AuditableTestDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .AddInterceptors(new AuditableEntityInterceptor(timeProvider))
-            .Options;
-
-        return new AuditableTestDbContext(options);
+        return postgres.CreateContext<AuditableTestDbContext>(o => new AuditableTestDbContext(o), b => b.AddInterceptors(new AuditableEntityInterceptor(timeProvider)));
     }
 
     [Fact]

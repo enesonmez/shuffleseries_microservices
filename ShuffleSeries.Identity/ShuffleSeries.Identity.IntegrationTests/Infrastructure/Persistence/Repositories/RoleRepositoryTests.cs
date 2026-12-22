@@ -3,23 +3,19 @@ using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Infrastructure.Persistence;
 using ShuffleSeries.Identity.Infrastructure.Persistence.Repositories;
 
-namespace ShuffleSeries.Identity.Tests.Infrastructure.Persistence.Repositories;
+namespace ShuffleSeries.Identity.IntegrationTests.Infrastructure.Persistence.Repositories;
 
-public class RoleRepositoryTests
+public class RoleRepositoryTests(IdentityApiFactory factory) : IdentityIntegrationTestBase(factory)
 {
-    private static IdentityDbContext CreateInMemoryContext()
-    {
-        var options = new DbContextOptionsBuilder<IdentityDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
 
-        return new IdentityDbContext(options);
-    }
+    private IdentityDbContext CreateContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task RepositoryOperations_ShouldHandleAddQueryUpdateAndDelete()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
         var sut = new RoleRepository(context);
 
         var permission = Permission.Create("catalog:movies:read", "Catalog", "Read movies");

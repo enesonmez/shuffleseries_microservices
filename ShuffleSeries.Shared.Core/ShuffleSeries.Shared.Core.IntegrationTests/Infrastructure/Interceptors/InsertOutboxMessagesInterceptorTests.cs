@@ -3,9 +3,10 @@ using ShuffleSeries.Shared.Core.Domain.Outbox;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Interceptors;
+namespace ShuffleSeries.Shared.Core.IntegrationTests.Infrastructure.Interceptors;
 
-public class InsertOutboxMessagesInterceptorTests
+[Collection(PostgresCollection.Name)]
+public class InsertOutboxMessagesInterceptorTests(PostgresFixture postgres)
 {
     private record SampleDomainEvent(string EventName) : IDomainEvent;
 
@@ -38,14 +39,9 @@ public class InsertOutboxMessagesInterceptorTests
         public TestOutboxDbContext(DbContextOptions<TestOutboxDbContext> options) : base(options) { }
     }
 
-    private static TestOutboxDbContext CreateDbContext()
+    private TestOutboxDbContext CreateDbContext()
     {
-        var options = new DbContextOptionsBuilder<TestOutboxDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .AddInterceptors(new InsertOutboxMessagesInterceptor())
-            .Options;
-
-        return new TestOutboxDbContext(options);
+        return postgres.CreateContext<TestOutboxDbContext>(o => new TestOutboxDbContext(o), b => b.AddInterceptors(new InsertOutboxMessagesInterceptor()));
     }
 
     [Fact]

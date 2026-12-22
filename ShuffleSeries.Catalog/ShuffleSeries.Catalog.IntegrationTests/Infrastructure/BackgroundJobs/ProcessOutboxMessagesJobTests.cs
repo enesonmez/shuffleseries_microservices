@@ -11,26 +11,22 @@ using ShuffleSeries.Shared.Core.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Outbox;
 using Wolverine;
 
-namespace ShuffleSeries.Catalog.Tests.Infrastructure.BackgroundJobs;
+namespace ShuffleSeries.Catalog.IntegrationTests.Infrastructure.BackgroundJobs;
 
-public class ProcessOutboxMessagesJobTests
+public class ProcessOutboxMessagesJobTests(CatalogApiFactory factory) : CatalogIntegrationTestBase(factory)
 {
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
+
     private static ProcessOutboxMessagesJob CreateJob(CatalogDbContext dbContext, IMessageBus messageBus) =>
         new(dbContext, messageBus, TimeProvider.System, NullLogger<ProcessOutboxMessagesJob>.Instance);
 
-    private static CatalogDbContext CreateInMemoryDbContext()
-    {
-        var options = new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
-
-        return new CatalogDbContext(options);
-    }
+    private CatalogDbContext CreateDbContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task Execute_WhenNoMessages_ShouldDoNothing()
     {
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
@@ -45,7 +41,7 @@ public class ProcessOutboxMessagesJobTests
     [Fact]
     public async Task Execute_WhenValidMessage_ShouldPublishAndMarkProcessed()
     {
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
@@ -77,7 +73,7 @@ public class ProcessOutboxMessagesJobTests
     [Fact]
     public async Task Execute_WhenUnknownEventType_ShouldRecordError()
     {
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
@@ -105,7 +101,7 @@ public class ProcessOutboxMessagesJobTests
     [Fact]
     public async Task Execute_WhenPublishThrows_ShouldRecordExceptionMessageInError()
     {
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
@@ -139,7 +135,7 @@ public class ProcessOutboxMessagesJobTests
     [Fact]
     public async Task Execute_WhenMessageExceedsMaxRetries_ShouldSkipPoisonMessage()
     {
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);

@@ -10,24 +10,20 @@ using ShuffleSeries.Shared.Core.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Outbox;
 using Wolverine;
 
-namespace ShuffleSeries.Identity.Tests.Infrastructure.BackgroundJobs;
+namespace ShuffleSeries.Identity.IntegrationTests.Infrastructure.BackgroundJobs;
 
-public class ProcessOutboxMessagesJobTests
+public class ProcessOutboxMessagesJobTests(IdentityApiFactory factory) : IdentityIntegrationTestBase(factory)
 {
-    private static IdentityDbContext CreateInMemoryDbContext()
-    {
-        var options = new DbContextOptionsBuilder<IdentityDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .Options;
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
 
-        return new IdentityDbContext(options);
-    }
+    private IdentityDbContext CreateDbContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task Execute_WhenNoMessages_ShouldDoNothingAndNotPublish()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -46,7 +42,7 @@ public class ProcessOutboxMessagesJobTests
     public async Task Execute_WhenUserRegisteredDomainEvent_ShouldPublishUserRegisteredIntegrationEventAndMarkProcessed()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -94,7 +90,7 @@ public class ProcessOutboxMessagesJobTests
     public async Task Execute_WhenUserAccountDeletedDomainEvent_ShouldPublishUserAccountDeletedIntegrationEventAndMarkProcessed()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -141,7 +137,7 @@ public class ProcessOutboxMessagesJobTests
     public async Task Execute_WhenUnknownEventType_ShouldIncrementRetryCountAndSetError()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -174,10 +170,10 @@ public class ProcessOutboxMessagesJobTests
     }
 
     [Fact]
-    public async Task Execute_WhenContentInvalidJson_ShouldIncrementRetryCountAndSetError()
+    public async Task Execute_WhenContentCannotBeDeserialized_ShouldIncrementRetryCountAndSetError()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -187,7 +183,8 @@ public class ProcessOutboxMessagesJobTests
         {
             Id = Guid.NewGuid(),
             Type = nameof(UserRegisteredDomainEvent),
-            Content = "invalid-not-json-content",
+            // jsonb kolonu geçersiz JSON'u zaten reddeder; gerçekçi bozulma, geçerli ama yanlış biçimli JSON'dur.
+            Content = "[1, 2, 3]",
             OccurredOnUtc = DateTime.UtcNow,
             RetryCount = 0
         };
@@ -213,7 +210,7 @@ public class ProcessOutboxMessagesJobTests
     public async Task Execute_WhenPublishThrowsException_ShouldIncrementRetryCountAndSetError()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();
@@ -251,7 +248,7 @@ public class ProcessOutboxMessagesJobTests
     public async Task Execute_WhenMessageRetryCountIsAtMaxRetries_ShouldSkipPoisonMessage()
     {
         // Arrange
-        await using var dbContext = CreateInMemoryDbContext();
+        await using var dbContext = CreateDbContext();
         var mockPublish = new Mock<IMessageBus>();
         var mockContext = new Mock<IJobExecutionContext>();
         var mockLogger = new Mock<ILogger<ProcessOutboxMessagesJob>>();

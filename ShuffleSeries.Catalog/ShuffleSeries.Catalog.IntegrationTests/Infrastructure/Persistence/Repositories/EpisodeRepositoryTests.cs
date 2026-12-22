@@ -4,23 +4,19 @@ using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 using ShuffleSeries.Catalog.Infrastructure.Persistence.Repositories;
 
-namespace ShuffleSeries.Catalog.Tests.Infrastructure.Persistence.Repositories;
+namespace ShuffleSeries.Catalog.IntegrationTests.Infrastructure.Persistence.Repositories;
 
-public class EpisodeRepositoryTests
+public class EpisodeRepositoryTests(CatalogApiFactory factory) : CatalogIntegrationTestBase(factory)
 {
-    private static CatalogDbContext CreateInMemoryContext()
-    {
-        var options = new DbContextOptionsBuilder<CatalogDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
 
-        return new CatalogDbContext(options);
-    }
+    private CatalogDbContext CreateContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task GetStandaloneEpisodesWithSeriesContextAsync_Should_ReturnActiveStandaloneWithContext_And_ExcludeGhostEpisodes()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
 
         var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
         var mood = Mood.Create("beyin-yakanlar", "#8B5CF6", "brain", 1);
@@ -75,7 +71,7 @@ public class EpisodeRepositoryTests
     [Fact]
     public async Task GetStandaloneEpisodesWithSeriesContextAsync_Should_PaginateAndFilterBySeriesCleanly()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
 
         var activeSeries = Series.Create(42010, "tt2085060", 2015, SeriesType.EpisodicAnthology, "https://example.com/bm2.jpg");
         var ep1 = activeSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 30, imdbRating: 9.0);
@@ -109,7 +105,7 @@ public class EpisodeRepositoryTests
     [Fact]
     public async Task GetStandaloneEpisodesWithSeriesContextAsync_Should_ReturnEmpty_When_NoStandaloneEpisodesExist()
     {
-        await using var context = CreateInMemoryContext();
+        await using var context = CreateContext();
         var repository = new EpisodeRepository(context);
 
         var (results, totalCount) = await repository.GetStandaloneEpisodesWithSeriesContextAsync(1, 10, null, CancellationToken.None);

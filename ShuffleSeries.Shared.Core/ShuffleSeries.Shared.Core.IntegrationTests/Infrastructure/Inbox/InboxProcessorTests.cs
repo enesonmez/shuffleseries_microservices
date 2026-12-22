@@ -5,9 +5,10 @@ using ShuffleSeries.Shared.Core.Domain.Inbox;
 using ShuffleSeries.Shared.Core.Infrastructure.Inbox;
 using ShuffleSeries.Shared.Core.Infrastructure.Persistence.Configurations;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Inbox;
+namespace ShuffleSeries.Shared.Core.IntegrationTests.Infrastructure.Inbox;
 
-public class InboxProcessorTests
+[Collection(PostgresCollection.Name)]
+public class InboxProcessorTests(PostgresFixture postgres)
 {
     private sealed class TestInboxDbContext(DbContextOptions<TestInboxDbContext> options) : DbContext(options)
     {
@@ -17,13 +18,9 @@ public class InboxProcessorTests
             modelBuilder.ApplyConfiguration(new InboxMessageConfiguration());
     }
 
-    private static TestInboxDbContext CreateContext()
+    private TestInboxDbContext CreateContext()
     {
-        var options = new DbContextOptionsBuilder<TestInboxDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
-
-        return new TestInboxDbContext(options);
+        return postgres.CreateContext<TestInboxDbContext>(o => new TestInboxDbContext(o));
     }
 
     [Fact]
@@ -59,7 +56,7 @@ public class InboxProcessorTests
         secondProcessed.Should().BeFalse();
         callCount.Should().Be(1);
 
-        var stored = await context.InboxMessages.SingleAsync(x => x.Id == evt.Id);
+        var stored = await context.InboxMessages.AsNoTracking().SingleAsync(x => x.Id == evt.Id);
         stored.IsProcessed.Should().BeTrue();
         stored.Error.Should().BeNull();
     }
@@ -80,7 +77,7 @@ public class InboxProcessorTests
         await act.Should().ThrowAsync<InvalidOperationException>()
             .WithMessage("*Transient Redis timeout*");
 
-        var failedRecord = await context.InboxMessages.SingleAsync(x => x.Id == evt.Id);
+        var failedRecord = await context.InboxMessages.AsNoTracking().SingleAsync(x => x.Id == evt.Id);
         failedRecord.IsProcessed.Should().BeFalse();
         failedRecord.Error.Should().Contain("Transient Redis timeout");
 
@@ -92,13 +89,13 @@ public class InboxProcessorTests
             _ => Task.CompletedTask);
 
         retrySucceeded.Should().BeTrue();
-        var recoveredRecord = await context.InboxMessages.SingleAsync(x => x.Id == evt.Id);
+        var recoveredRecord = await context.InboxMessages.AsNoTracking().SingleAsync(x => x.Id == evt.Id);
         recoveredRecord.IsProcessed.Should().BeTrue();
         recoveredRecord.Error.Should().BeNull();
     }
 
     [Fact]
-    public async Task PurgeProcessedMessagesAsync_OnNonRelationalProvider_ShouldReturnSafely()
+    public async Task PurgeProcessedMessagesAsync_WhenNothingIsOldEnough_ShouldReturnSafely()
     {
         await using var context = CreateContext();
         var act = async () => await InboxProcessor.PurgeProcessedMessagesAsync(

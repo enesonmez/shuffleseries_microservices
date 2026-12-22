@@ -1,25 +1,20 @@
 using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Identity.Infrastructure.Persistence;
 
-namespace ShuffleSeries.Identity.Tests.Infrastructure.Persistence;
+namespace ShuffleSeries.Identity.IntegrationTests.Infrastructure.Persistence;
 
-public class IdentityDbSeederTests
+public class IdentityDbSeederTests(IdentityApiFactory factory) : IdentityIntegrationTestBase(factory)
 {
-    private static IdentityDbContext CreateInMemoryContext(string dbName)
-    {
-        var options = new DbContextOptionsBuilder<IdentityDbContext>()
-            .UseInMemoryDatabase(databaseName: dbName)
-            .Options;
+    // Boş veritabanı: bu testler kendi verisini kurar, tohum (seed) verisine dayanmaz.
+    public override Task InitializeAsync() => Factory.ResetStateAsync();
 
-        return new IdentityDbContext(options);
-    }
+    private IdentityDbContext CreateContext() => Factory.CreateDbContext();
 
     [Fact]
     public async Task SeedAsync_ShouldSeedAllGranularCatalogPermissions_AndAssignToRoles()
     {
         // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using var context = CreateInMemoryContext(dbName);
+        await using var context = CreateContext();
 
         // Act
         await IdentityDbSeeder.SeedAsync(context);
@@ -114,8 +109,7 @@ public class IdentityDbSeederTests
     public async Task SeedAsync_WhenRunMultipleTimes_ShouldBeIdempotent()
     {
         // Arrange
-        var dbName = Guid.NewGuid().ToString();
-        await using var context = CreateInMemoryContext(dbName);
+        await using var context = CreateContext();
 
         // Act - Run 1
         await IdentityDbSeeder.SeedAsync(context);

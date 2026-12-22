@@ -4,9 +4,10 @@ using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Extensions;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 
-namespace ShuffleSeries.Shared.Core.Tests.Infrastructure.Interceptors;
+namespace ShuffleSeries.Shared.Core.IntegrationTests.Infrastructure.Interceptors;
 
-public class SoftDeleteInfrastructureTests
+[Collection(PostgresCollection.Name)]
+public class SoftDeleteInfrastructureTests(PostgresFixture postgres)
 {
     private sealed class DummySoftDeletableEntity : BaseEntity
     {
@@ -40,14 +41,9 @@ public class SoftDeleteInfrastructureTests
         }
     }
 
-    private static DummyDbContext CreateDbContext()
+    private DummyDbContext CreateDbContext()
     {
-        var options = new DbContextOptionsBuilder<DummyDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .AddInterceptors(new SoftDeleteInterceptor())
-            .Options;
-
-        return new DummyDbContext(options);
+        return postgres.CreateContext<DummyDbContext>(o => new DummyDbContext(o), b => b.AddInterceptors(new SoftDeleteInterceptor()));
     }
 
     [Fact]
@@ -238,12 +234,7 @@ public class SoftDeleteInfrastructureTests
         var customTime = new DateTimeOffset(2026, 1, 15, 8, 30, 0, TimeSpan.Zero);
         var timeProvider = new CustomTestTimeProvider(customTime);
 
-        var options = new DbContextOptionsBuilder<DummyDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .AddInterceptors(new SoftDeleteInterceptor(timeProvider))
-            .Options;
-
-        await using var context = new DummyDbContext(options);
+        await using var context = postgres.CreateContext<DummyDbContext>(o => new DummyDbContext(o), b => b.AddInterceptors(new SoftDeleteInterceptor(timeProvider)));
         var entity = new DummySoftDeletableEntity(Guid.NewGuid(), "TimeProvider Test Show");
         context.SoftDeletables.Add(entity);
         await context.SaveChangesAsync();
@@ -264,12 +255,7 @@ public class SoftDeleteInfrastructureTests
         var customTime = new DateTimeOffset(2026, 1, 15, 8, 30, 0, TimeSpan.Zero);
         var timeProvider = new CustomTestTimeProvider(customTime);
 
-        var options = new DbContextOptionsBuilder<DummyDbContext>()
-            .UseInMemoryDatabase(databaseName: Guid.NewGuid().ToString())
-            .AddInterceptors(new SoftDeleteInterceptor(timeProvider))
-            .Options;
-
-        await using var context = new DummyDbContext(options);
+        await using var context = postgres.CreateContext<DummyDbContext>(o => new DummyDbContext(o), b => b.AddInterceptors(new SoftDeleteInterceptor(timeProvider)));
         var entity = new DummySoftDeletableEntity(Guid.NewGuid(), "Pre-deleted Show");
         context.SoftDeletables.Add(entity);
         await context.SaveChangesAsync();

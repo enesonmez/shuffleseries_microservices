@@ -50,9 +50,7 @@ public static class InboxProcessor
             handlerAction,
             effectiveOptions);
 
-        return dbContext.Database.IsRelational()
-            ? await ExecuteRelationalIdempotentAsync(invocation, cancellationToken)
-            : await ExecuteNonRelationalIdempotentAsync(invocation, cancellationToken);
+        return await ExecuteIdempotentCoreAsync(invocation, cancellationToken);
     }
 
     private readonly record struct InboxInvocation<TEvent>(
@@ -66,7 +64,7 @@ public static class InboxProcessor
         InboxOptions Options)
         where TEvent : IIntegrationEvent;
 
-    private static async Task<bool> ExecuteRelationalIdempotentAsync<TEvent>(
+    private static async Task<bool> ExecuteIdempotentCoreAsync<TEvent>(
         InboxInvocation<TEvent> invocation,
         CancellationToken cancellationToken)
         where TEvent : IIntegrationEvent
@@ -155,72 +153,6 @@ public static class InboxProcessor
         return true;
     }
 
-    private static async Task<bool> ExecuteNonRelationalIdempotentAsync<TEvent>(
-        InboxInvocation<TEvent> invocation,
-        CancellationToken cancellationToken)
-        where TEvent : IIntegrationEvent
-    {
-        var dbContext = invocation.DbContext;
-        var integrationEvent = invocation.IntegrationEvent;
-        var logger = invocation.Logger;
-
-        var existing = await dbContext.Set<InboxMessage>()
-            .IgnoreQueryFilters()
-            .FirstOrDefaultAsync(x => x.Id == integrationEvent.Id, cancellationToken);
-
-        if (existing is null)
-        {
-            existing = new InboxMessage(
-                integrationEvent.Id,
-                integrationEvent.EventType,
-                invocation.PayloadJson,
-                integrationEvent.OccurredOnUtc,
-                integrationEvent.CorrelationId,
-                invocation.NowUtc);
-            await dbContext.Set<InboxMessage>().AddAsync(existing, cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        if (existing.IsProcessed)
-        {
-            if (logger.IsEnabled(LogLevel.Information))
-            {
-                logger.LogInformation(
-                    "Duplicate integration event {EventId} ({EventType}) skipped via Inbox idempotency guard.",
-                    integrationEvent.Id,
-                    integrationEvent.EventType);
-            }
-
-            return false;
-        }
-
-        try
-        {
-            await invocation.HandlerAction(cancellationToken);
-
-            existing.MarkAsProcessed(invocation.TimeProvider.GetUtcNow().UtcDateTime);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            existing.MarkAsFailed(ex.Message);
-            await dbContext.SaveChangesAsync(CancellationToken.None);
-
-            if (logger.IsEnabled(LogLevel.Error))
-            {
-                logger.LogError(
-                    ex,
-                    "Failed processing integration event {EventId} ({EventType}); recorded error in Inbox for retry.",
-                    integrationEvent.Id,
-                    integrationEvent.EventType);
-            }
-
-            ExceptionDispatchInfo.Capture(ex).Throw();
-            return false;
-        }
-    }
-
     private static async Task RecordFailureSafelyAsync(
         DbContext dbContext,
         Guid eventId,
@@ -285,7 +217,7 @@ public static class InboxProcessor
         ILogger logger,
         CancellationToken cancellationToken = default)
     {
-        if (!dbContext.Database.IsRelational() || retentionDays <= 0)
+        if (retentionDays <= 0)
         {
             return;
         }
