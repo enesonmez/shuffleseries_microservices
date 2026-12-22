@@ -11,6 +11,7 @@ using ShuffleSeries.Catalog.Infrastructure.Services;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
+using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
@@ -88,12 +89,7 @@ public static class DependencyInjection
 
     public static void AddCatalogMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        var rabbitHost = configuration["MessageBroker:Host"] ?? "localhost";
-        var rabbitPort = configuration["MessageBroker:Port"] ?? "5672";
-        var rabbitUser = configuration["MessageBroker:Username"] ?? "guest";
-        var rabbitPass = configuration["MessageBroker:Password"] ?? "guest";
-
-        opts.UseRabbitMq(new Uri($"amqp://{rabbitUser}:{rabbitPass}@{rabbitHost}:{rabbitPort}"))
+        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
 
         // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)

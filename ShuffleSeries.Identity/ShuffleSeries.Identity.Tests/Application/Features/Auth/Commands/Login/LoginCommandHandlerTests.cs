@@ -12,6 +12,7 @@ public class LoginCommandHandlerTests
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
     private readonly Mock<IAuthResponseService> _authResponseServiceMock = new();
+    private readonly Mock<ILoginAttemptLimiter> _loginAttemptLimiterMock = new();
     private readonly LoginCommandHandler _handler;
 
     private const string DummyPasswordHash = "AQIDBAUGBwgJCgsMDQ4PEA==:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
@@ -21,7 +22,58 @@ public class LoginCommandHandlerTests
         _handler = new LoginCommandHandler(
             _userRepositoryMock.Object,
             _passwordHasherMock.Object,
-            _authResponseServiceMock.Object);
+            _authResponseServiceMock.Object,
+            _loginAttemptLimiterMock.Object);
+    }
+
+    [Fact]
+    public async Task Handle_WhenAccountLocked_ShouldThrowLoginAttemptsExceeded_WithoutTouchingUserStore()
+    {
+        // Arrange
+        _loginAttemptLimiterMock.Setup(l => l.IsLockedAsync("user@test.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        // Act
+        var act = async () => await _handler.Handle(new LoginCommand(" User@Test.com ", "Password123!"), CancellationToken.None);
+
+        // Assert
+        var ex = await act.Should().ThrowAsync<LoginAttemptsExceededException>();
+        ex.Which.Code.Should().Be("LOGIN_ATTEMPTS_EXCEEDED");
+        _userRepositoryMock.Verify(r => r.GetByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+        _passwordHasherMock.Verify(p => p.VerifyPassword(It.IsAny<string>(), It.IsAny<string>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_WhenPasswordIncorrect_ShouldRegisterFailure_AndNotResetCounter()
+    {
+        // Arrange
+        var user = User.CreateStandard("user@test.com", "valid_hash");
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync("user@test.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _passwordHasherMock.Setup(p => p.VerifyPassword("WrongPassword123!", "valid_hash")).Returns(false);
+
+        // Act
+        var act = async () => await _handler.Handle(new LoginCommand("user@test.com", "WrongPassword123!"), CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidCredentialsException>();
+        _loginAttemptLimiterMock.Verify(l => l.RegisterFailureAsync("user@test.com", It.IsAny<CancellationToken>()), Times.Once);
+        _loginAttemptLimiterMock.Verify(l => l.ResetAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_WhenUserUnknown_ShouldAlsoRegisterFailure_SoLockoutDoesNotRevealAccountExistence()
+    {
+        // Arrange
+        _userRepositoryMock.Setup(r => r.GetByEmailAsync("ghost@test.com", It.IsAny<CancellationToken>()))
+            .ReturnsAsync((User?)null);
+
+        // Act
+        var act = async () => await _handler.Handle(new LoginCommand("ghost@test.com", "Password123!"), CancellationToken.None);
+
+        // Assert
+        await act.Should().ThrowAsync<InvalidCredentialsException>();
+        _loginAttemptLimiterMock.Verify(l => l.RegisterFailureAsync("ghost@test.com", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -118,6 +170,7 @@ public class LoginCommandHandlerTests
         response.Email.Should().Be("user@test.com");
         response.AccessToken.Should().Be("access_jwt_token");
         response.RefreshToken.Should().Be("raw_refresh_token");
+        _loginAttemptLimiterMock.Verify(l => l.ResetAsync("user@test.com", It.IsAny<CancellationToken>()), Times.Once);
         _authResponseServiceMock.Verify(a => a.CreateAuthResponseAsync(user, "127.0.0.1", It.IsAny<CancellationToken>()), Times.Once);
     }
 }

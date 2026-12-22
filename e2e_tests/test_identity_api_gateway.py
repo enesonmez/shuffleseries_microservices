@@ -40,7 +40,7 @@ total_tests = 0
 passed_tests = 0
 failed_tests = 0
 
-JWT_SECRET = "SuperSecretSecretKeyForJwtAuthenticationTokens2026!!"
+from dev_tokens import JWT_SECRET  # root .env is the single source
 JWT_ISSUER = "ShuffleSeries.Identity"
 JWT_AUDIENCE = "ShuffleSeries.Microservices"
 

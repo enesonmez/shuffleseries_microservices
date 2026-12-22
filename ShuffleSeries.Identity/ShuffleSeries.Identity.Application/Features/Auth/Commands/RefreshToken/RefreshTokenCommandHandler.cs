@@ -15,7 +15,7 @@ public sealed class RefreshTokenCommandHandler
     private readonly ITokenService _tokenService;
     private readonly IPermissionResolver _permissionResolver;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public RefreshTokenCommandHandler(
         IUserRepository userRepository,
@@ -23,7 +23,7 @@ public sealed class RefreshTokenCommandHandler
         ITokenService tokenService,
         IPermissionResolver permissionResolver,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null)
+        ITokenBlacklistService blacklistService)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -57,13 +57,8 @@ public sealed class RefreshTokenCommandHandler
             user.RevokeAllRefreshTokens(revokedAtUtc: now);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            if (_blacklistService is not null)
-            {
-                var ttl = _tokenService.AccessTokenLifetime > TimeSpan.Zero
-                    ? _tokenService.AccessTokenLifetime
-                    : TimeSpan.FromHours(1);
-                await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
-            }
+            var ttl = _tokenService.AccessTokenLifetime;
+            await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
 
             throw new TokenCompromisedException();
         }

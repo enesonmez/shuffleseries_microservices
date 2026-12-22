@@ -1,4 +1,5 @@
 using Moq;
+using ShuffleSeries.Identity.Application.Common.Interfaces;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.DeleteAccount;
 using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Domain.Exceptions;
@@ -13,15 +14,18 @@ public class DeleteAccountCommandHandlerTests
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<ITokenBlacklistService> _blacklistServiceMock = new();
+    private readonly Mock<ITokenService> _tokenServiceMock = new();
     private readonly DeleteAccountCommandHandler _handler;
 
     public DeleteAccountCommandHandlerTests()
     {
+        _tokenServiceMock.Setup(t => t.AccessTokenLifetime).Returns(TimeSpan.FromHours(1));
         _handler = new DeleteAccountCommandHandler(
             _userRepositoryMock.Object,
             _unitOfWorkMock.Object,
             TimeProvider.System,
-            _blacklistServiceMock.Object);
+            _blacklistServiceMock.Object,
+            _tokenServiceMock.Object);
     }
 
     [Fact]
@@ -50,10 +54,9 @@ public class DeleteAccountCommandHandlerTests
             .ReturnsAsync(user);
 
         // Act
-        var result = await _handler.Handle(new DeleteAccountCommand(user.Id), CancellationToken.None);
+        await _handler.Handle(new DeleteAccountCommand(user.Id), CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         user.IsDeleted.Should().BeTrue();
         user.RefreshTokens.All(r => r.IsRevoked).Should().BeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

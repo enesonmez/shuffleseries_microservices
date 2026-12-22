@@ -15,7 +15,7 @@ public sealed class ConvertGuestCommandHandler
     private readonly IAuthResponseService _authResponseService;
     private readonly ITokenService _tokenService;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public ConvertGuestCommandHandler(
         IUserRepository userRepository,
@@ -24,7 +24,7 @@ public sealed class ConvertGuestCommandHandler
         IAuthResponseService authResponseService,
         ITokenService tokenService,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null)
+        ITokenBlacklistService blacklistService)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
@@ -72,11 +72,9 @@ public sealed class ConvertGuestCommandHandler
             user.AssignRole(standardRole.Id);
         }
 
-        if (!string.IsNullOrEmpty(request.CurrentJwtId) && _blacklistService is not null)
+        if (!string.IsNullOrEmpty(request.CurrentJwtId))
         {
-            var ttl = _tokenService.AccessTokenLifetime > TimeSpan.Zero
-                ? _tokenService.AccessTokenLifetime
-                : TimeSpan.FromHours(1);
+            var ttl = _tokenService.AccessTokenLifetime;
             await _blacklistService.BlacklistTokenAsync(request.CurrentJwtId, ttl, "guest-converted", cancellationToken);
         }
 

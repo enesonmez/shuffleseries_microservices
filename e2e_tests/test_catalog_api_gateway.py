@@ -40,7 +40,7 @@ from grpc_client import (
 GATEWAY_BASE_URL = "http://localhost:5001"
 CATALOG_GRPC_HOST = os.environ.get("CATALOG_GRPC_HOST", "127.0.0.1")
 CATALOG_GRPC_PORT = int(os.environ.get("CATALOG_GRPC_PORT", "5012"))
-JWT_SECRET = "SuperSecretSecretKeyForJwtAuthenticationTokens2026!!"
+from dev_tokens import JWT_SECRET  # root .env is the single source
 JWT_ISSUER = "ShuffleSeries.Identity"
 JWT_AUDIENCE = "ShuffleSeries.Microservices"
 

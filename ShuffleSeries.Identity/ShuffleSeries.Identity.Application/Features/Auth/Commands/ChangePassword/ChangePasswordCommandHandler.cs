@@ -12,16 +12,16 @@ public sealed class ChangePasswordCommandHandler
     private readonly IUnitOfWork _unitOfWork;
     private readonly IPasswordHasher _passwordHasher;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenService? _tokenService;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenService _tokenService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public ChangePasswordCommandHandler(
         IUserRepository userRepository,
         IUnitOfWork unitOfWork,
         IPasswordHasher passwordHasher,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null,
-        ITokenService? tokenService = null)
+        ITokenBlacklistService blacklistService,
+        ITokenService tokenService)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -31,7 +31,7 @@ public sealed class ChangePasswordCommandHandler
         _tokenService = tokenService;
     }
 
-    public async Task<bool> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
+    public async Task Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
         if (user is null)
@@ -50,14 +50,7 @@ public sealed class ChangePasswordCommandHandler
 
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-        if (_blacklistService is not null)
-        {
-            var ttl = _tokenService is not null && _tokenService.AccessTokenLifetime > TimeSpan.Zero
-                ? _tokenService.AccessTokenLifetime
-                : TimeSpan.FromHours(1);
-            await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
-        }
-
-        return true;
+        var ttl = _tokenService.AccessTokenLifetime;
+        await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, cancellationToken);
     }
 }

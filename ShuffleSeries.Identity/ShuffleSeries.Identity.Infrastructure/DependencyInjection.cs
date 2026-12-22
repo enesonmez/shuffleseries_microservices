@@ -13,6 +13,7 @@ using ShuffleSeries.Identity.Infrastructure.Services.Social;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
+using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
@@ -97,6 +98,7 @@ public static class DependencyInjection
         // Application Services
         services.AddScoped<IPermissionResolver, PermissionResolver>();
         services.AddSingleton<IPasswordHasher, PasswordHasher>();
+        services.AddSingleton<ILoginAttemptLimiter, RedisLoginAttemptLimiter>();
         services.AddScoped<ITokenService, JwtTokenService>();
 
         // External Social Auth Providers (Strategy / Provider Pattern)
@@ -116,12 +118,7 @@ public static class DependencyInjection
 
     public static void AddIdentityMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        var host = configuration["MessageBroker:Host"] ?? "localhost";
-        var port = configuration["MessageBroker:Port"] ?? "5672";
-        var user = configuration["MessageBroker:Username"] ?? "guest";
-        var pass = configuration["MessageBroker:Password"] ?? "guest";
-
-        opts.UseRabbitMq(new Uri($"amqp://{user}:{pass}@{host}:{port}"))
+        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
 
         // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)

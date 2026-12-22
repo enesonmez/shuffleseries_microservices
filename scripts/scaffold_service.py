@@ -627,7 +627,9 @@ public partial class Program
       "launchBrowser": false,
       "applicationUrl": "http://localhost:{self.port_http}",
       "environmentVariables": {{
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "VAULT_ADDR": "http://localhost:8200",
+        "VAULT_TOKEN": "root"
       }}
     }},
     "https": {{
@@ -636,7 +638,9 @@ public partial class Program
       "launchBrowser": false,
       "applicationUrl": "https://localhost:{self.port_https};http://localhost:{self.port_http}",
       "environmentVariables": {{
-        "ASPNETCORE_ENVIRONMENT": "Development"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "VAULT_ADDR": "http://localhost:8200",
+        "VAULT_TOKEN": "root"
       }}
     }}
   }}

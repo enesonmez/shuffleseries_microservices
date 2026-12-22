@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using RabbitMQ.Client;
+using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 
 namespace ShuffleSeries.Shared.Core.Infrastructure.Health;
 
@@ -14,35 +15,20 @@ public sealed class RabbitMqHealthCheck : IHealthCheck, IAsyncDisposable, IDispo
 {
     private readonly IConnectionFactory? _connectionFactory;
     private readonly SemaphoreSlim _connectionLock = new(1, 1);
-    private readonly string _host;
-    private readonly int _port;
-    private readonly string _username;
-    private readonly string _password;
-    private readonly string _virtualHost;
-    private readonly TimeSpan _timeout;
+    private readonly IConfiguration? _configuration;
+    private readonly TimeSpan _timeout = TimeSpan.FromSeconds(5);
     private IConnection? _connection;
 
     public RabbitMqHealthCheck(IConnectionFactory connectionFactory)
     {
         _connectionFactory = connectionFactory ?? throw new ArgumentNullException(nameof(connectionFactory));
-        _host = "custom-factory";
-        _port = 5672;
-        _username = string.Empty;
-        _password = string.Empty;
-        _virtualHost = "/";
-        _timeout = TimeSpan.FromSeconds(5);
     }
 
     public RabbitMqHealthCheck(IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(configuration);
 
-        _host = configuration["MessageBroker:Host"] ?? "localhost";
-        _port = int.TryParse(configuration["MessageBroker:Port"], out var p) ? p : 5672;
-        _username = configuration["MessageBroker:Username"] ?? "guest";
-        _password = configuration["MessageBroker:Password"] ?? "guest";
-        _virtualHost = configuration["MessageBroker:VirtualHost"] ?? "/";
-        _timeout = TimeSpan.FromSeconds(5);
+        _configuration = configuration;
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(
@@ -74,9 +60,9 @@ public sealed class RabbitMqHealthCheck : IHealthCheck, IAsyncDisposable, IDispo
 
             var data = new Dictionary<string, object>
             {
-                ["host"] = _host,
-                ["port"] = _port,
-                ["virtualHost"] = _virtualHost,
+                ["host"] = Host,
+                ["port"] = Port,
+                ["virtualHost"] = _configuration?["MessageBroker:VirtualHost"] ?? "/",
                 ["latencyMs"] = latencyMs
             };
 
@@ -89,9 +75,20 @@ public sealed class RabbitMqHealthCheck : IHealthCheck, IAsyncDisposable, IDispo
             stopwatch.Stop();
             return new HealthCheckResult(
                 context.Registration.FailureStatus,
-                description: $"RabbitMQ broker sağlık kontrolü sırasında hata oluştu ({_host}:{_port}).",
+                description: $"RabbitMQ broker sağlık kontrolü sırasında hata oluştu ({Host}:{Port}).",
                 exception: ex);
         }
+    }
+
+    private string Host => _configuration?["MessageBroker:Host"] ?? "custom-factory";
+
+    private string Port => _configuration?["MessageBroker:Port"] ?? "5672";
+
+    private ConnectionFactory CreateFactory()
+    {
+        var factory = new ConnectionFactory { RequestedConnectionTimeout = _timeout };
+        factory.ConfigureFrom(_configuration!);
+        return factory;
     }
 
     private async Task<IConnection> GetOrCreateConnectionAsync(CancellationToken cancellationToken)
@@ -115,15 +112,7 @@ public sealed class RabbitMqHealthCheck : IHealthCheck, IAsyncDisposable, IDispo
                 _connection = null;
             }
 
-            var factory = _connectionFactory ?? new ConnectionFactory
-            {
-                HostName = _host,
-                Port = _port,
-                UserName = _username,
-                Password = _password,
-                VirtualHost = _virtualHost,
-                RequestedConnectionTimeout = _timeout
-            };
+            var factory = _connectionFactory ?? CreateFactory();
 
             _connection = await factory.CreateConnectionAsync(cancellationToken).ConfigureAwait(false);
             return _connection;

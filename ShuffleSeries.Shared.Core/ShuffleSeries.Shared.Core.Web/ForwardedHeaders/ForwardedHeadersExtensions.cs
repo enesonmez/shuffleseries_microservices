@@ -27,28 +27,34 @@ public static class ForwardedHeadersExtensions
             options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
 
-            // Güvenli iç ağlar (Loopback + Private RFC 1918 & RFC 4193 CIDR'ları)
+            // Varsayılan yalnız loopback: özel ağlardaki her eş X-Forwarded-For ile IP taklidi yapabileceğinden
+            // güvenilen vekil ağları ortam konfigürasyonundan (ForwardedHeaders:KnownNetworks, CIDR) gelir.
             options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.Loopback, 8));
             options.KnownIPNetworks.Add(new System.Net.IPNetwork(IPAddress.IPv6Loopback, 128));
-            options.KnownIPNetworks.Add(new System.Net.IPNetwork(new IPAddress([10, 0, 0, 0]), 8));
-            options.KnownIPNetworks.Add(new System.Net.IPNetwork(new IPAddress([172, 16, 0, 0]), 12));
-            options.KnownIPNetworks.Add(new System.Net.IPNetwork(new IPAddress([192, 168, 0, 0]), 16));
+
+            foreach (var cidr in ReadList(configuration, "ForwardedHeaders:KnownNetworks"))
+            {
+                if (System.Net.IPNetwork.TryParse(cidr, out var network))
+                {
+                    options.KnownIPNetworks.Add(network);
+                }
+            }
 
             // Konfigürasyondan ek vekil sunucu / ağ IP'si varsa ekle (Dizi veya virgülle ayrılmış string desteği)
-            var customProxies = configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>()
-                ?? configuration["ForwardedHeaders:KnownProxies"]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-            if (customProxies is { Length: > 0 })
+            foreach (var proxy in ReadList(configuration, "ForwardedHeaders:KnownProxies"))
             {
-                foreach (var proxy in customProxies)
+                if (IPAddress.TryParse(proxy, out var ip))
                 {
-                    if (IPAddress.TryParse(proxy, out var ip))
-                    {
-                        options.KnownProxies.Add(ip);
-                    }
+                    options.KnownProxies.Add(ip);
                 }
             }
         });
 
         return services;
     }
+
+    private static string[] ReadList(IConfiguration configuration, string key) =>
+        configuration.GetSection(key).Get<string[]>()
+        ?? configuration[key]?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        ?? [];
 }

@@ -15,7 +15,7 @@ public sealed class VaultConfigurationOptions
     /// <summary>
     /// Vault API erişim token'ı.
     /// </summary>
-    public string Token { get; set; } = "root";
+    public string Token { get; set; } = string.Empty;
 
     /// <summary>
     /// KV secret engine mount noktası (varsayılan: secret).

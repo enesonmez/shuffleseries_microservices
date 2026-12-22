@@ -20,6 +20,7 @@ public class RefreshTokenCommandHandlerTests
 
     public RefreshTokenCommandHandlerTests()
     {
+        _tokenServiceMock.Setup(t => t.AccessTokenLifetime).Returns(TimeSpan.FromHours(1));
         _handler = new RefreshTokenCommandHandler(
             _userRepositoryMock.Object,
             _unitOfWorkMock.Object,

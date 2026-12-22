@@ -10,7 +10,7 @@ services:
       - "127.0.0.1:5010:8080"
       - "127.0.0.1:5012:8081"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - Kestrel__Endpoints__Http__Url=http://0.0.0.0:8080
       - Kestrel__Endpoints__Http__Protocols=Http1
       - Kestrel__Endpoints__Grpc__Url=http://0.0.0.0:8081
@@ -46,7 +46,7 @@ services:
     ports:
       - "127.0.0.1:5011:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080
       - Vault__Address=http://vault:8200
       - Vault__Token=${VAULT_ROOT_TOKEN:-root}
@@ -79,7 +79,7 @@ services:
     ports:
       - "127.0.0.1:5013:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080
       - Vault__Address=http://vault:8200
       - Vault__Token=${VAULT_ROOT_TOKEN:-root}
@@ -112,9 +112,9 @@ services:
     container_name: shuffleseries_api_gateway
     restart: unless-stopped
     ports:
-      - "5001:8080"
+      - "127.0.0.1:5001:8080"
     environment:
-      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080
       - Vault__Address=http://vault:8200
       - Vault__Token=${VAULT_ROOT_TOKEN:-root}

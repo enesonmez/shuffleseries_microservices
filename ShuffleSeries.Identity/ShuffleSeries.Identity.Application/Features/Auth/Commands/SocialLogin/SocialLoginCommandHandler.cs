@@ -18,7 +18,7 @@ public sealed class SocialLoginCommandHandler
     private readonly IAuthResponseService _authResponseService;
     private readonly ITokenService _tokenService;
     private readonly TimeProvider _timeProvider;
-    private readonly ITokenBlacklistService? _blacklistService;
+    private readonly ITokenBlacklistService _blacklistService;
 
     public SocialLoginCommandHandler(
         IUserRepository userRepository,
@@ -27,7 +27,7 @@ public sealed class SocialLoginCommandHandler
         IAuthResponseService authResponseService,
         ITokenService tokenService,
         TimeProvider timeProvider,
-        ITokenBlacklistService? blacklistService = null)
+        ITokenBlacklistService blacklistService)
     {
         _userRepository = userRepository;
         _roleRepository = roleRepository;
@@ -53,11 +53,9 @@ public sealed class SocialLoginCommandHandler
 
         var authResponse = await _authResponseService.CreateAuthResponseAsync(user, request.IpAddress, cancellationToken);
 
-        if (shouldRevokePriorTokens && _blacklistService is not null)
+        if (shouldRevokePriorTokens)
         {
-            var ttl = _tokenService.AccessTokenLifetime > TimeSpan.Zero
-                ? _tokenService.AccessTokenLifetime
-                : TimeSpan.FromHours(1);
+            var ttl = _tokenService.AccessTokenLifetime;
             await _blacklistService.BlacklistUserTokensAsync(user.Id, ttl, preLinkRevokedCutoff, cancellationToken);
         }
 

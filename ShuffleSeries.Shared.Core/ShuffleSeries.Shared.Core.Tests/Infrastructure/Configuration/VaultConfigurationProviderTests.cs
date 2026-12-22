@@ -248,6 +248,34 @@ public class VaultConfigurationProviderTests
         configuration["CatalogKey"].Should().Be("CatalogSecret");
     }
 
+    [Theory]
+    [InlineData("true", false)]
+    [InlineData("false", true)]
+    public void AddVault_WhenEnabledWithoutToken_ShouldSkipIfOptional_AndThrowIfRequired(string optional, bool shouldThrow)
+    {
+        // Arrange: no hardcoded fallback token exists any more
+        var builder = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Vault:Enabled"] = "true",
+            ["Vault:Optional"] = optional
+        });
+        var sourcesBefore = builder.Sources.Count;
+
+        // Act
+        var act = () => builder.AddVault("catalog");
+
+        // Assert
+        if (shouldThrow)
+        {
+            act.Should().Throw<InvalidOperationException>().WithMessage("*no token*");
+        }
+        else
+        {
+            act.Should().NotThrow();
+            builder.Sources.Count.Should().Be(sourcesBefore);
+        }
+    }
+
     [Fact]
     public void AddVault_WithNullServiceName_ShouldOnlyAddSharedPath()
     {

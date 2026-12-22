@@ -18,7 +18,7 @@ import urllib.request
 import urllib.error
 
 GATEWAY_BASE_URL = os.environ.get("GATEWAY_BASE_URL", "http://localhost:5001")
-JWT_SECRET = os.environ.get("JWT_SECRET", "SuperSecretSecretKeyForJwtAuthenticationTokens2026!!")
+from dev_tokens import JWT_SECRET  # root .env is the single source
 JWT_ISSUER = "ShuffleSeries.Identity"
 JWT_AUDIENCE = "ShuffleSeries.Microservices"
 

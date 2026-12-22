@@ -12,6 +12,7 @@ CHECKLIST.md
 .vscode/
 
 .env
+http-client.private.env.json
 .sonarqube/
 .dotnet_home/
 .local/

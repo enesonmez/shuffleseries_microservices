@@ -147,6 +147,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         StatusCodes.Status404NotFound => "https://tools.ietf.org/html/rfc7231#section-6.5.4",
         StatusCodes.Status409Conflict => "https://tools.ietf.org/html/rfc7231#section-6.5.8",
         StatusCodes.Status422UnprocessableEntity => "https://tools.ietf.org/html/rfc4918#section-11.2",
+        StatusCodes.Status429TooManyRequests => "https://tools.ietf.org/html/rfc6585#section-4",
         _ => "https://tools.ietf.org/html/rfc7231#section-6.6.1"
     };
 
@@ -158,6 +159,7 @@ public sealed class GlobalExceptionHandler : IExceptionHandler
         StatusCodes.Status404NotFound => "Not Found",
         StatusCodes.Status409Conflict => "Conflict",
         StatusCodes.Status422UnprocessableEntity => "Business Rule Violation",
+        StatusCodes.Status429TooManyRequests => "Too Many Requests",
         _ => "Internal Server Error"
     };
 }

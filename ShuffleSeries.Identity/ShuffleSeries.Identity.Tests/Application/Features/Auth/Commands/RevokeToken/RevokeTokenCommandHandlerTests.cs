@@ -61,10 +61,9 @@ public class RevokeTokenCommandHandlerTests
             .ReturnsAsync(user);
 
         // Act
-        var result = await _handler.Handle(new RevokeTokenCommand(rawToken), CancellationToken.None);
+        await _handler.Handle(new RevokeTokenCommand(rawToken), CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         user.RefreshTokens.First().IsRevoked.Should().BeTrue();
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
         _blacklistServiceMock.Verify(b => b.BlacklistTokenAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -86,10 +85,9 @@ public class RevokeTokenCommandHandlerTests
             .ReturnsAsync(user);
 
         // Act
-        var result = await _handler.Handle(new RevokeTokenCommand(rawToken, JwtId: jwtId), CancellationToken.None);
+        await _handler.Handle(new RevokeTokenCommand(rawToken, JwtId: jwtId), CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         _blacklistServiceMock.Verify(b => b.BlacklistTokenAsync(jwtId, It.IsAny<TimeSpan>(), "logout", It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -113,10 +111,9 @@ public class RevokeTokenCommandHandlerTests
             .Returns((extractedJti, expiry));
 
         // Act
-        var result = await _handler.Handle(new RevokeTokenCommand(rawToken, AccessToken: accessToken), CancellationToken.None);
+        await _handler.Handle(new RevokeTokenCommand(rawToken, AccessToken: accessToken), CancellationToken.None);
 
         // Assert
-        result.Should().BeTrue();
         _blacklistServiceMock.Verify(b => b.BlacklistTokenAsync(
             extractedJti,
             It.Is<TimeSpan>(ttl => ttl > TimeSpan.FromMinutes(15) && ttl <= TimeSpan.FromMinutes(21)),
