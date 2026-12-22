@@ -42,6 +42,8 @@ docs/
 scripts/
 README.md
 AGENTS.md
+CLAUDE.md
+.claude/
 docker-compose*.yml
 
 # Operating System files
