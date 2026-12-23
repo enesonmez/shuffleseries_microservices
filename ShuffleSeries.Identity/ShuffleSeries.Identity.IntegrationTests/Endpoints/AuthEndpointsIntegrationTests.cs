@@ -8,12 +8,14 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShuffleSeries.Identity.Api.Contracts.Requests.Auth;
+using ShuffleSeries.Identity.Application.Common.Interfaces;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.Login;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.Register;
 using ShuffleSeries.Identity.Application.Features.Auth.Responses;
 using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Domain.Events;
+using ShuffleSeries.Identity.Domain.Repositories;
 using ShuffleSeries.Identity.Infrastructure.BackgroundJobs;
 using ShuffleSeries.Identity.IntegrationTests.Infrastructure;
 using ShuffleSeries.Shared.Core.Application.Security;
@@ -374,6 +376,32 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
             latestToken.Should().NotBeNull();
             latestToken!.CreatedByIp.Should().Be("203.0.113.195");
         });
+    }
+
+    [Fact]
+    public async Task RefreshToken_WhenLoginWasInFlightDuringPasswordChange_ShouldReturn401()
+    {
+        // Arrange
+        const string email = "inflight@shuffleseries.com";
+        (await Client.PostAsJsonAsync("api/auth/register", new RegisterCommand(email, "Password123!"))).EnsureSuccessStatusCode();
+
+        using var loginScope = Factory.Services.CreateScope();
+        var loginUser = await loginScope.ServiceProvider.GetRequiredService<IUserRepository>().GetByEmailAsync(email);
+
+        // Act: şifre değişikliği, giriş kullanıcıyı okuduktan sonra ama token'ı yazmadan önce tamamlanır
+        await ExecuteDbContextAsync(async context =>
+        {
+            var user = await context.Users.Include(u => u.RefreshTokens).SingleAsync(u => u.Email == email);
+            user.UpdatePassword("new_hash", DateTime.UtcNow);
+            await context.SaveChangesAsync();
+        });
+        var inFlight = await loginScope.ServiceProvider.GetRequiredService<IAuthResponseService>()
+            .CreateAuthResponseAsync(loginUser!, "203.0.113.10");
+
+        var response = await Client.PostAsJsonAsync("api/auth/refresh", new RefreshTokenCommand(inFlight.RefreshToken));
+
+        // Assert
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
     [Fact]

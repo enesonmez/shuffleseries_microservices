@@ -17,7 +17,8 @@ internal abstract class BaseJwtSocialAuthProvider : ISocialAuthProvider, IDispos
 {
     private const string JwksHttpClientName = "OidcJwks";
 
-    private readonly JwtSecurityTokenHandler _handler = new();
+    // Varsayılan eşleme "sub"/"email" claim'lerini SOAP URI'lerine çevirir ve aşağıdaki FindFirst aramaları boş döner.
+    private readonly JwtSecurityTokenHandler _handler = new() { MapInboundClaims = false };
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ExternalAuthOptions _options;
     private readonly TimeProvider _timeProvider;

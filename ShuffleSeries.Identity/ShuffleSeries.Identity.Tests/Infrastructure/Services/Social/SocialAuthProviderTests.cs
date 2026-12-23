@@ -1,7 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
 using Moq;
 using ShuffleSeries.Identity.Application.Common.Interfaces;
 using ShuffleSeries.Identity.Application.Common.Models;
@@ -337,6 +340,44 @@ public class SocialAuthProviderTests
         var result = await provider.ValidateTokenAsync("some.jwt.token");
 
         result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ValidateTokenAsync_WhenSignatureIsValid_ShouldReturnPrincipalFromRawClaims()
+    {
+        using var rsa = RSA.Create(2048);
+        var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        var publicKey = JsonWebKeyConverter.ConvertFromRSASecurityKey(new RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = key.KeyId });
+        var jwks = JsonSerializer.Serialize(new { keys = new[] { new { kty = publicKey.Kty, kid = publicKey.Kid, n = publicKey.N, e = publicKey.E, use = "sig" } } });
+        using var client = new HttpClient(new StubHandler(jwks));
+        var strictOptions = Options.Create(new ExternalAuthOptions
+        {
+            ValidateSignatures = true,
+            Google = new GoogleAuthOptions { ClientId = "test-google-client" }
+        });
+        using var provider = new GoogleAuthProvider(new TestHttpClientFactory(client), strictOptions, environment: CreateEnvironment("Production"));
+        var jwt = new JwtSecurityToken(
+            issuer: "https://accounts.google.com",
+            audience: "test-google-client",
+            claims:
+            [
+                new Claim("sub", "google_signed_1"),
+                new Claim("email", "signed@gmail.com"),
+                new Claim("email_verified", "true"),
+                new Claim("name", "Signed User")
+            ],
+            expires: DateTime.UtcNow.AddMinutes(5),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.RsaSha256));
+
+        var result = await provider.ValidateTokenAsync(new JwtSecurityTokenHandler().WriteToken(jwt));
+
+        result.Should().Be(new ExternalUserPrincipal("Google", "google_signed_1", "signed@gmail.com", "Signed User"));
+    }
+
+    private sealed class StubHandler(string body) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage { Content = new StringContent(body) });
     }
 
     [Theory]

@@ -134,6 +134,29 @@ public class RefreshTokenCommandHandlerTests
         await act.Should().ThrowAsync<RefreshTokenExpiredException>();
     }
 
+    [Fact]
+    public async Task Handle_WhenSecurityStampChangedAfterIssue_ShouldRejectOnlyPresentedToken()
+    {
+        _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7));
+        _user.TouchSecurityStamp();
+        _user.AddRefreshToken("current_session", DateTime.UtcNow.AddDays(7));
+
+        Func<Task> act = Refresh;
+
+        await act.Should().ThrowAsync<InvalidRefreshTokenException>();
+        _user.RefreshTokens.Should().AllSatisfy(rt => rt.IsRevoked.Should().BeFalse());
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSuccessorHasStaleSecurityStamp_ShouldRevokeAllSessions_EvenWithinGrace()
+    {
+        GivenRotatedToken(TimeSpan.FromSeconds(5));
+        _user.TouchSecurityStamp();
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
     private void GivenRotatedToken(TimeSpan rotatedAgo)
     {
         _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7)).Revoke(SuccessorHash, DateTime.UtcNow - rotatedAgo);

@@ -8,6 +8,7 @@ public class RefreshToken : BaseEntity
     public User User { get; private set; } = null!;
 
     public string TokenHash { get; private set; } = string.Empty;
+    public string SecurityStamp { get; private set; } = string.Empty;
     public DateTime ExpiresAtUtc { get; private set; }
     public DateTime? RevokedAtUtc { get; private set; }
     public string? ReplacedByTokenHash { get; private set; }
@@ -21,12 +22,13 @@ public class RefreshToken : BaseEntity
 
     private RefreshToken() { }
 
-    internal RefreshToken(Guid userId, string tokenHash, DateTime expiresAtUtc, string? createdByIp = null) : base(Guid.Empty)
+    internal RefreshToken(Guid userId, string tokenHash, string securityStamp, DateTime expiresAtUtc, string? createdByIp = null) : base(Guid.Empty)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(tokenHash);
 
         UserId = userId;
         TokenHash = tokenHash;
+        SecurityStamp = securityStamp;
         ExpiresAtUtc = expiresAtUtc;
         CreatedByIp = createdByIp;
     }
