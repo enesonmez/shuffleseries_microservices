@@ -81,7 +81,9 @@ public class LoggingMiddlewareTests
 
         var act = () => LoggingMiddleware.OnException(ex, envelope, logger);
 
-        act.Should().Throw<FluentValidation.ValidationException>();
+        var thrown = act.Should().Throw<FluentValidation.ValidationException>().Which;
+        thrown.ToString().Should().NotContain(command.SensitivePassword);
+        thrown.Errors.Should().BeEquivalentTo(ex.Errors);
 
         logger.Entries.Should().ContainSingle(e =>
             e.Level == LogLevel.Warning &&

@@ -421,8 +421,9 @@ def run_all_gateway_tests():
     time.sleep(1.2)
 
     burst_statuses = []
-    print(f"       {CYAN}Firing burst of 8 rapid requests to StrictLimiter-protected endpoint (/api/auth/login)...{RESET}")
-    for i in range(8):
+    print(f"       {CYAN}Firing burst of 11 rapid requests to StrictLimiter-protected endpoint (/api/auth/login)...{RESET}")
+    # A burst can straddle two fixed windows, and those admit up to 2 x 5 requests, so only the 11th must be rejected.
+    for i in range(11):
         status, _, _ = make_request("POST", "/api/auth/login", body={})
         burst_statuses.append(status)
 

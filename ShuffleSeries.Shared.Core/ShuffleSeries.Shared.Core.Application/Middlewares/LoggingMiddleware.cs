@@ -31,11 +31,13 @@ public static class LoggingMiddleware
 
     public static void OnException(Exception ex, Envelope envelope, ILogger logger)
     {
-        var errorMessage = ex is FluentValidation.ValidationException
-            ? "One or more validation errors occurred."
-            : ex.Message;
+        // Wolverine puts the whole command, passwords included, into this message and then logs the exception itself.
+        if (ex is FluentValidation.ValidationException validationException)
+        {
+            ex = new FluentValidation.ValidationException("One or more validation errors occurred.", validationException.Errors);
+        }
 
-        LogRequestFailure(logger, envelope, errorMessage);
+        LogRequestFailure(logger, envelope, ex.Message);
 
         // Rethrow preserving original stack trace so ASP.NET Core GlobalExceptionHandler or retry policies handle it
         ExceptionDispatchInfo.Capture(ex).Throw();
