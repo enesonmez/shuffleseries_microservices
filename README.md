@@ -429,7 +429,7 @@ All backing infrastructure services (PostgreSQL, Redis, RabbitMQ, Vault) are orc
 | **📨 RabbitMQ** | `shuffleseries_rabbitmq` | `5672`, `15672` | `http://localhost:15672` | `guest_123` / `guest_123` | Message broker & Web Management console |
 | **🔐 HashiCorp Vault** | `shuffleseries_vault` | `8200` | `http://localhost:8200` | Token: `root` | Centralized secrets engine & configuration store |
 
-> 🔒 Every published port is bound to `127.0.0.1` only, so nothing in the local stack is reachable from other machines on your network.
+> 🔒 Every published port is bound to `127.0.0.1` by default, so nothing in the local stack is reachable from other machines on your network. Only the API Gateway can be opened, and only if you ask for it: see [Reaching the Gateway from a phone](#-reaching-the-gateway-from-a-phone-on-the-same-wi-fi).
 
 ### 🚢 Running Full Application Stack in Docker (`docker-compose.apps.yml`)
 To run both the backing infrastructure and application microservices (`Catalog.Api` and `ApiGateway`) fully containerized (e.g. for E2E testing or staging):
@@ -472,6 +472,25 @@ This writes `http-client.private.env.json` (git-ignored). Pick the `dev` environ
    # To also wipe persistent data volumes:
    docker compose down -v
    ```
+
+### 📱 Reaching the Gateway from a Phone on the Same Wi-Fi
+A real phone cannot reach `127.0.0.1` on your Mac. `GATEWAY_BIND_ADDRESS` opens the Gateway (port `5001`), and nothing else, on the address you choose.
+
+1. Find the Wi-Fi address of your Mac (Wi-Fi is usually `en0`):
+   ```bash
+   ipconfig getifaddr en0
+   ```
+2. Write it in `.env`, for example `GATEWAY_BIND_ADDRESS=192.168.1.20`.
+3. Recreate only the Gateway container:
+   ```bash
+   docker compose -f docker-compose.yml -f docker-compose.apps.yml up -d --no-deps api-gateway
+   ```
+   The phone now reaches the Gateway at `http://192.168.1.20:5001`.
+4. **When you finish**, set `GATEWAY_BIND_ADDRESS=127.0.0.1` again (or delete the line) and repeat step 3.
+
+> ⚠️ While it is open, everyone on that Wi-Fi can call the Gateway, and the traffic is plain HTTP. Use it only on a network you trust.
+>
+> While it is open, `http://localhost:5001` does not answer, so the E2E tests fail. Use the Wi-Fi address on the Mac too. If the Mac gets a new Wi-Fi address, repeat the steps: Docker cannot start the Gateway on an address the Mac no longer has.
 
 ### ✅ Run the CI Checks Locally (before opening a PR)
 ```bash

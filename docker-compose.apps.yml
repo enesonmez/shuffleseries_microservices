@@ -143,7 +143,7 @@ services:
     deploy: *gateway-limits
     container_name: shuffleseries_api_gateway
     ports:
-      - "127.0.0.1:5001:8080"
+      - "${GATEWAY_BIND_ADDRESS:-127.0.0.1}:5001:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
       - ASPNETCORE_URLS=http://+:8080
