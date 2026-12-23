@@ -151,7 +151,7 @@ public class User : AggregateRoot
 
     public RefreshToken AddRefreshToken(string tokenHash, DateTime expiresAtUtc, string? createdByIp = null)
     {
-        var refreshToken = new RefreshToken(Id, tokenHash, expiresAtUtc, createdByIp);
+        var refreshToken = new RefreshToken(Id, tokenHash, SecurityStamp, expiresAtUtc, createdByIp);
         _refreshTokens.Add(refreshToken);
         return refreshToken;
     }
@@ -164,12 +164,12 @@ public class User : AggregateRoot
 
     /// <summary>
     /// True when <paramref name="token"/> was rotated into <paramref name="successorHash"/> moments ago and that successor
-    /// is still unused: the client lost the response. Any other replay of a revoked token is treated as theft.
+    /// is still unused and issued under the current security stamp: the client lost the response. Any other replay of a revoked token is treated as theft.
     /// </summary>
     public bool IsLostRotationRetry(RefreshToken token, string successorHash, DateTime utcNow, TimeSpan gracePeriod) =>
         token.ReplacedByTokenHash == successorHash
         && utcNow - token.RevokedAtUtc < gracePeriod
-        && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.IsActiveAt(utcNow));
+        && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.IsActiveAt(utcNow) && rt.SecurityStamp == SecurityStamp);
 
     public void RevokeAllRefreshTokens(DateTime revokedAtUtc)
     {

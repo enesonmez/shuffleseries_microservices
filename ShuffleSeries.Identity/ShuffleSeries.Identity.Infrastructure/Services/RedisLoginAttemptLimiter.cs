@@ -78,7 +78,8 @@ internal sealed class RedisLoginAttemptLimiter : ILoginAttemptLimiter
         }
     }
 
-    // E-posta (kişisel veri) anahtarda açık metin tutulmaz.
+    // E-posta (kişisel veri) anahtarda açık metin tutulmaz. Hesap araması gibi ToUpperInvariant kullanılır:
+    // aksi halde "ſ" ile yazılan e-posta aynı hesaba ayrı bir sayaçla ulaşır.
     private RedisKey FormatKey(string normalizedEmail) =>
-        $"{_options.InstanceName}{KeyPrefix}{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedEmail)))}";
+        $"{_options.InstanceName}{KeyPrefix}{Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedEmail.Trim().ToUpperInvariant())))}";
 }

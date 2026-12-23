@@ -88,6 +88,7 @@ erDiagram
         uuid Id PK
         uuid UserId FK "Cascade on delete"
         string TokenHash UK "SHA-256 hash of plain token"
+        string SecurityStamp "User stamp at issue time"
         timestamp ExpiresAtUtc "Indexed for cleanup"
         string ReplacedByTokenHash "RTR reuse detection tracking"
         string CreatedByIp
@@ -180,6 +181,7 @@ OWASP API4 kurallarına tam uyumlu **Refresh Token Rotation (RTR)** mekanizması
 | `Id` | `uuid` | Hayır | **Primary Key** |
 | `UserId` | `uuid` | Hayır | `Users(Id)` ile ilişkili **Foreign Key** (`ON DELETE CASCADE`). B-Tree indeksli. |
 | `TokenHash` | `varchar(256)`| Hayır | Plain token'ın SHA-256 hash'i. Veritabanı sızıntılarına karşı plaintext saklanmaz. **Unique Index**. |
+| `SecurityStamp` | `varchar(64)` | Hayır | Token üretildiği andaki `Users.SecurityStamp`. `/refresh` sırasında kullanıcının güncel damgasıyla eşleşmezse token reddedilir. |
 | `ExpiresAtUtc` | `timestamp with time zone` | Hayır | Token son geçerlilik tarihi. Süresi dolan token'ları toplu temizlemek için B-Tree indeksli. |
 | `ReplacedByTokenHash` | `varchar(256)` | Evet | Bu token yenilendiğinde üretilen yeni token'ın hash'i. **Partial Index:** `WHERE "ReplacedByTokenHash" IS NOT NULL`. Token hırsızlığı/tekrar kullanım (reuse detection) tespitinde ve kaybolan yanıtın kısa pencere içinde tekrarlanmasında kullanılır. |
 | `CreatedByIp` | `varchar(64)` | Evet | Token'ı talep eden istemci IP adresi |

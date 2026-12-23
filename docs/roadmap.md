@@ -87,6 +87,8 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Her iki dönüştürmede misafirken verilen tüm erişim ve refresh token'larının iptali.
   * Refresh token tekrar penceresi (varsayılan 30 sn, ayarlanabilir): yanıtı kaybolan istemciye aynı halef token'ın dönmesi; pencere dışı veya halefi kullanılmış tekrarın hırsızlık sayılmaya devam etmesi.
   * Veritabanı yarışını kaybeden komutların güncel veriyle bir kez tekrarlanması (Wolverine RetryOnce).
+* [x] Task 2.7: Güvenlik Denetimi (run-1) Düzeltmeleri
+  * Refresh token'ların `SecurityStamp`'e bağlanması, giriş kilidi anahtarının hesap aramasıyla aynı normalizasyonu kullanması ve imzalı sosyal giriş token'larında claim eşleme hatasının giderilmesi.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

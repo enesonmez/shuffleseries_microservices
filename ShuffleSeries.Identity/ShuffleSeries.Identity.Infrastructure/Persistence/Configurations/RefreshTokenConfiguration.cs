@@ -21,6 +21,10 @@ internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<Refre
         builder.HasIndex(rt => rt.TokenHash)
             .IsUnique();
 
+        builder.Property(rt => rt.SecurityStamp)
+            .IsRequired()
+            .HasMaxLength(64);
+
         builder.HasIndex(rt => rt.UserId);
 
         builder.HasIndex(rt => rt.ExpiresAtUtc);

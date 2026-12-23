@@ -59,6 +59,12 @@ public sealed class RefreshTokenCommandHandler
 
         if (!currentToken.IsRevoked)
         {
+            // A login in flight during a bulk revocation can insert a token that the revocation never saw; its stale stamp gives it away.
+            if (currentToken.SecurityStamp != user.SecurityStamp)
+            {
+                throw new InvalidRefreshTokenException();
+            }
+
             if (currentToken.IsExpiredAt(now))
             {
                 throw new RefreshTokenExpiredException();
