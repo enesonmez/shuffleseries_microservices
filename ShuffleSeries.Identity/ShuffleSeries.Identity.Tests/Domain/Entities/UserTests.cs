@@ -200,6 +200,42 @@ public class UserTests
     }
 
     [Fact]
+    public void ConvertFromGuestWithSocial_ShouldKeepUserId_LinkLogin_RevokeGuestTokens_AndRaiseEvent()
+    {
+        // Arrange
+        var user = User.CreateGuest();
+        var guestId = user.Id;
+        user.ClearDomainEvents();
+        user.AddRefreshToken("guest-token-hash", DateTime.UtcNow.AddDays(7));
+
+        // Act
+        user.ConvertFromGuestWithSocial("Social@Test.com", "Apple", "apple-sub-1", DateTime.UtcNow);
+
+        // Assert
+        user.Id.Should().Be(guestId);
+        user.IsGuest.Should().BeFalse();
+        user.Status.Should().Be(UserStatus.Active);
+        user.Email.Should().Be("social@test.com");
+        user.PasswordHash.Should().BeNull();
+        user.UserLogins.Should().ContainSingle(l => l.Provider == "Apple" && l.ProviderKey == "apple-sub-1");
+        user.RefreshTokens.Should().AllSatisfy(rt => rt.IsRevoked.Should().BeTrue());
+        user.GetDomainEvents().Should().ContainSingle()
+            .Which.Should().BeOfType<UserRegisteredDomainEvent>()
+            .Which.Should().Match<UserRegisteredDomainEvent>(e => e.UserId == guestId && !e.IsGuest);
+    }
+
+    [Fact]
+    public void ConvertFromGuestWithSocial_WhenUserIsNotGuest_ShouldThrow_AndLinkNothing()
+    {
+        var user = User.CreateStandard("user@test.com", "hash");
+
+        var act = () => user.ConvertFromGuestWithSocial("new@test.com", "Google", "sub", DateTime.UtcNow);
+
+        act.Should().Throw<ShuffleSeries.Identity.Domain.Exceptions.UserAlreadyRegisteredException>();
+        user.UserLogins.Should().BeEmpty();
+    }
+
+    [Fact]
     public void AssignRole_WhenRoleAlreadyAssigned_ShouldNotAddDuplicate()
     {
         // Arrange

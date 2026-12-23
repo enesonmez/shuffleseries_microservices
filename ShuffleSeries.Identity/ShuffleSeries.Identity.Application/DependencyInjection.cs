@@ -19,6 +19,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(assembly);
 
         services.AddScoped<IAuthResponseService, AuthResponseService>();
+        services.AddScoped<IGuestConversionService, GuestConversionService>();
 
         return services;
     }

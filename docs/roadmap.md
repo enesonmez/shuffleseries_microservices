@@ -82,6 +82,11 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Zamanlama Saldırısı Koruması: LoginCommandHandler içinde kullanıcı bulunamadığında sahte hash (DummyHash) ile sabit zamanlı (constant-time) yanıt eşitliği.
   * API Gateway Güvenlik Altyapısı: Program.cs içinde UseForwardedHeaders middleware'i ile reverse proxy arkasında gerçek istemci IP çözümlemesi.
   * Performans & Bellek Optimizasyonu: UserRepository içinde gereksiz RefreshTokens yüklemelerinin arındırılması ve süresi 30 günden eski/iptal edilmiş token'lar için periyodik PurgeExpiredRefreshTokensJob arka plan işi.
+* [x] Task 2.6: Misafirin Apple/Google ile Dönüşümü ve Refresh Token Hoşgörüsü
+  * POST /api/auth/convert-guest/social: Misafir oturumunun aynı UserId ile Apple/Google hesabına yerinde dönüştürülmesi; sosyal hesap veya e-posta başkasına aitse 409 ve misafir oturumunun korunması.
+  * Her iki dönüştürmede misafirken verilen tüm erişim ve refresh token'larının iptali.
+  * Refresh token tekrar penceresi (varsayılan 30 sn, ayarlanabilir): yanıtı kaybolan istemciye aynı halef token'ın dönmesi; pencere dışı veya halefi kullanılmış tekrarın hırsızlık sayılmaya devam etmesi.
+  * Veritabanı yarışını kaybeden komutların güncel veriyle bir kez tekrarlanması (Wolverine RetryOnce).
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

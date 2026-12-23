@@ -1,4 +1,5 @@
 using FluentValidation;
+using ShuffleSeries.Identity.Application.Common.Validators;
 
 namespace ShuffleSeries.Identity.Application.Features.Auth.Commands.SocialLogin;
 
@@ -7,13 +8,10 @@ public sealed class SocialLoginCommandValidator : AbstractValidator<SocialLoginC
     public SocialLoginCommandValidator()
     {
         RuleFor(x => x.Provider)
-            .NotEmpty().WithMessage("Provider is required.")
-            .Must(p => p.Equals("Google", StringComparison.OrdinalIgnoreCase) || p.Equals("Apple", StringComparison.OrdinalIgnoreCase))
-            .WithMessage("Only 'Google' and 'Apple' providers are supported.");
+            .ApplySocialProviderRules();
 
         RuleFor(x => x.IdToken)
-            .NotEmpty().WithMessage("ID token is required.")
-            .MaximumLength(8192).WithMessage("ID token cannot exceed 8192 characters.");
+            .ApplyIdTokenRules();
 
         RuleFor(x => x.IpAddress)
             .MaximumLength(45)

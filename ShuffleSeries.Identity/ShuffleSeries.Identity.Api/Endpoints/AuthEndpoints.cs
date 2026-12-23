@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using ShuffleSeries.Identity.Api.Contracts.Requests.Auth;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.ChangePassword;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest;
+using ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuestSocial;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.CreateGuestSession;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.DeleteAccount;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.Login;
@@ -157,7 +158,7 @@ public static class AuthEndpoints
                 CancellationToken cancellationToken) =>
             {
                 var ip = GetClientIp(httpContext);
-                var command = new ConvertGuestCommand(user.GetUserId(), request.Email, request.Password, ip, user.GetJwtId());
+                var command = new ConvertGuestCommand(user.GetUserId(), request.Email, request.Password, ip);
                 var response = await bus.InvokeAsync<AuthResponse>(command, cancellationToken);
                 return Results.Ok(response);
             })
@@ -169,7 +170,28 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesSecurityAndErrorProblems();
 
-        // 8. POST: Change Password
+        // 8. POST: Convert Guest Account with Google / Apple SSO (In-Place Elevation)
+        group.MapPost("/convert-guest/social", async (
+                [FromBody] SocialLoginRequest request,
+                ClaimsPrincipal user,
+                HttpContext httpContext,
+                IMessageBus bus,
+                CancellationToken cancellationToken) =>
+            {
+                var ip = GetClientIp(httpContext);
+                var command = new ConvertGuestSocialCommand(user.GetUserId(), request.Provider, request.IdToken, ip);
+                var response = await bus.InvokeAsync<AuthResponse>(command, cancellationToken);
+                return Results.Ok(response);
+            })
+            .WithName("ConvertGuestSocial")
+            .WithSummary("Converts an active guest session to a permanent Apple or Google account preserving existing UserId")
+            .RequireAuthorization()
+            .Produces<AuthResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesSecurityAndErrorProblems();
+
+        // 9. POST: Change Password
         group.MapPost("/change-password", async (
                 [FromBody] ChangePasswordRequest request,
                 ClaimsPrincipal user,
@@ -187,7 +209,7 @@ public static class AuthEndpoints
             .ProducesValidationProblem()
             .ProducesSecurityAndErrorProblems();
 
-        // 9. GET: Get current user profile & effective permissions
+        // 10. GET: Get current user profile & effective permissions
         group.MapGet("/me", async (
                 ClaimsPrincipal user,
                 IMessageBus bus,
@@ -202,7 +224,7 @@ public static class AuthEndpoints
             .Produces<CurrentUserResponse>(StatusCodes.Status200OK)
             .ProducesSecurityAndErrorProblems();
 
-        // 10. DELETE: Delete User Account (GDPR / Apple Guideline 5.1.1(v))
+        // 11. DELETE: Delete User Account (GDPR / Apple Guideline 5.1.1(v))
         group.MapDelete("/account", async (
                 ClaimsPrincipal user,
                 IMessageBus bus,
