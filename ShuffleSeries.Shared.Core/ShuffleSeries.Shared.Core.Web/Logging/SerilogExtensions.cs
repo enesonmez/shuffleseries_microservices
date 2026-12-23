@@ -40,6 +40,7 @@ public static class SerilogExtensions
                 .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
                 .MinimumLevel.Override("System.Net.Http", LogEventLevel.Warning)
                 .Enrich.FromLogContext()
+                .Enrich.With<WolverineFailedMessageEnricher>()
                 .Enrich.WithProperty("Application", applicationName)
                 .Enrich.WithProperty("Environment", context.HostingEnvironment.EnvironmentName)
                 .Enrich.WithProperty("MachineName", Environment.MachineName)
