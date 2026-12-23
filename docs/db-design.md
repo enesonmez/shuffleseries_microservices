@@ -181,7 +181,7 @@ OWASP API4 kurallarına tam uyumlu **Refresh Token Rotation (RTR)** mekanizması
 | `UserId` | `uuid` | Hayır | `Users(Id)` ile ilişkili **Foreign Key** (`ON DELETE CASCADE`). B-Tree indeksli. |
 | `TokenHash` | `varchar(256)`| Hayır | Plain token'ın SHA-256 hash'i. Veritabanı sızıntılarına karşı plaintext saklanmaz. **Unique Index**. |
 | `ExpiresAtUtc` | `timestamp with time zone` | Hayır | Token son geçerlilik tarihi. Süresi dolan token'ları toplu temizlemek için B-Tree indeksli. |
-| `ReplacedByTokenHash` | `varchar(256)` | Evet | Bu token yenilendiğinde üretilen yeni token'ın hash'i. **Partial Index:** `WHERE "ReplacedByTokenHash" IS NOT NULL`. Token hırsızlığı/tekrar kullanım (reuse detection) tespitinde kullanılır. |
+| `ReplacedByTokenHash` | `varchar(256)` | Evet | Bu token yenilendiğinde üretilen yeni token'ın hash'i. **Partial Index:** `WHERE "ReplacedByTokenHash" IS NOT NULL`. Token hırsızlığı/tekrar kullanım (reuse detection) tespitinde ve kaybolan yanıtın kısa pencere içinde tekrarlanmasında kullanılır. |
 | `CreatedByIp` | `varchar(64)` | Evet | Token'ı talep eden istemci IP adresi |
 | `RevokedAtUtc` | `timestamp with time zone` | Evet | Token iptal edildiyse iptal tarihi |
 | `IsDeleted` | `boolean` | Hayır | Soft Delete bayrağı |
@@ -206,9 +206,9 @@ Harici OAuth2/OIDC kimlik sağlayıcılarını (Apple, Google) yönetir.
 1. **Neden Hybrid RBAC + PBAC?:**
    Sadece RBAC (Role-Based) kullanılsaydı, örneğin tek bir kullanıcıya özel beta özelliği açmak veya bir kullanıcının yetkisini geçici olarak askıya almak için sonsuz sayıda yeni rol (rol enflasyonu) türetmek gerekirdi. `UserPermissions` tablosu ile kullanıcı bazında spesifik izinler ezilebilir (`IsGranted = true/false`). Çözümlenen efektif izinler JWT claim'lerine (`permissions: [...]`) gömülerek API Gateway katmanında veritabanına gitmeden sub-microsecond yetki doğrulaması yapılır.
 2. **Neden In-Place Guest Elevation?:**
-   Misafir kullanıcı (`IsGuest = true`) kayıtlı hesaba geçtiğinde (`POST /api/auth/convert-guest`), yeni bir `UserId` üretmek yerine mevcut kayıt yerinde güncellenir. Bu sayede downstream mikroservislerde (User Library, History, Tickets) yüzlerce satırlık veri taşıma (migration) maliyeti ve distributed transaction riski sıfıra indirilir.
+   Misafir kullanıcı (`IsGuest = true`) kayıtlı hesaba geçtiğinde (`POST /api/auth/convert-guest` veya Apple/Google için `POST /api/auth/convert-guest/social`), yeni bir `UserId` üretmek yerine mevcut kayıt yerinde güncellenir. Bu sayede downstream mikroservislerde (User Library, History, Tickets) yüzlerce satırlık veri taşıma (migration) maliyeti ve distributed transaction riski sıfıra indirilir.
 3. **Neden RTR Reuse Detection?:**
-   Bir Refresh Token kullanıldığında yenisi üretilir ve eski token'ın `ReplacedByTokenHash` alanına yeni hash yazılır. Eğer saldırgan daha önce kullanılmış bir token'ı tekrar sunarsa sistem bunu anında algılar, söz konusu kullanıcıya ait tüm token ailesini (`UserId` altındaki tüm oturumları) iptal eder ve Redis kara listesine yazarak saldırıyı bloke eder.
+   Bir Refresh Token kullanıldığında yenisi üretilir ve eski token'ın `ReplacedByTokenHash` alanına yeni hash yazılır. Yeni token eskisinden türetildiği için, yanıtı ağda kaybolan istemci 30 saniye içinde aynı eski token'ı gönderirse ve yeni token hiç kullanılmamışsa aynı yanıt tekrar döner. Bunun dışında daha önce kullanılmış bir token tekrar sunulursa sistem bunu anında algılar, söz konusu kullanıcıya ait tüm token ailesini (`UserId` altındaki tüm oturumları) iptal eder ve Redis kara listesine yazarak saldırıyı bloke eder.
 
 ---
 
