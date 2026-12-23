@@ -25,6 +25,7 @@ vault kv put -mount=secret shuffleseries/shared \
   "Jwt:ExpirationMinutes=${JWT_EXPIRATION_MINUTES:-60}" \
   "Jwt:RefreshTokenExpirationDays=${JWT_REFRESH_TOKEN_DAYS:-14}" \
   "Jwt:GuestRefreshTokenExpirationDays=${JWT_GUEST_REFRESH_TOKEN_DAYS:-30}" \
+  "Jwt:RefreshTokenReuseGraceSeconds=${JWT_REFRESH_TOKEN_REUSE_GRACE_SECONDS:-30}" \
   "Logging:Sinks:Console:Enabled=${LOGGING_CONSOLE_ENABLED:-true}" \
   "Logging:Sinks:Console:UseJsonFormat=${LOGGING_CONSOLE_JSON:-true}" \
   "Logging:Sinks:File:Enabled=${LOGGING_FILE_ENABLED:-false}" \

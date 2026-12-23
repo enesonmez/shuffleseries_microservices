@@ -47,7 +47,6 @@ public sealed class SocialLoginCommandHandler
         }
 
         var (user, shouldRevokePriorTokens, preLinkRevokedCutoff) = await ResolveOrCreateSocialUserAsync(
-            request.Provider,
             externalPrincipal,
             cancellationToken);
 
@@ -63,11 +62,10 @@ public sealed class SocialLoginCommandHandler
     }
 
     private async Task<(User User, bool ShouldRevokePriorTokens, DateTimeOffset? PreLinkRevokedCutoff)> ResolveOrCreateSocialUserAsync(
-        string provider,
         ExternalUserPrincipal externalPrincipal,
         CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByLoginAsync(provider, externalPrincipal.SubjectId, cancellationToken);
+        var user = await _userRepository.GetByLoginAsync(externalPrincipal.Provider, externalPrincipal.SubjectId, cancellationToken);
         if (user is not null)
         {
             EnsureActiveUser(user);
@@ -83,16 +81,15 @@ public sealed class SocialLoginCommandHandler
 
         if (user is not null)
         {
-            return LinkExistingUser(user, provider, externalPrincipal);
+            return LinkExistingUser(user, externalPrincipal);
         }
 
-        var createdUser = await CreateNewSocialUserAsync(provider, externalPrincipal, cancellationToken);
+        var createdUser = await CreateNewSocialUserAsync(externalPrincipal, cancellationToken);
         return (createdUser, false, null);
     }
 
     private (User User, bool ShouldRevokePriorTokens, DateTimeOffset? PreLinkRevokedCutoff) LinkExistingUser(
         User user,
-        string provider,
         ExternalUserPrincipal externalPrincipal)
     {
         EnsureActiveUser(user);
@@ -112,22 +109,17 @@ public sealed class SocialLoginCommandHandler
             preLinkRevokedCutoff = _timeProvider.GetUtcNow().AddMilliseconds(-1);
         }
 
-        user.AddLogin(provider, externalPrincipal.SubjectId, externalPrincipal.Email, linkedAtUtc: now);
+        user.AddLogin(externalPrincipal.Provider, externalPrincipal.SubjectId, externalPrincipal.Email, linkedAtUtc: now);
         return (user, shouldRevokePriorTokens, preLinkRevokedCutoff);
     }
 
     private async Task<User> CreateNewSocialUserAsync(
-        string provider,
         ExternalUserPrincipal externalPrincipal,
         CancellationToken cancellationToken)
     {
-        var fallbackEmail = !string.IsNullOrWhiteSpace(externalPrincipal.Email)
-            ? externalPrincipal.Email
-            : $"{provider.ToLowerInvariant()}_{externalPrincipal.SubjectId}@shuffleseries.internal";
-
         var user = User.CreateSocial(
-            fallbackEmail,
-            provider,
+            externalPrincipal.EmailOrPlaceholder,
+            externalPrincipal.Provider,
             externalPrincipal.SubjectId,
             _timeProvider.GetUtcNow().UtcDateTime);
 

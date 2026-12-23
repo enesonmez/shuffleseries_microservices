@@ -8,7 +8,8 @@ Tests all Identity endpoints through the API Gateway (http://localhost:5001) cov
 - Current User Profile /me (Bearer token, Missing 401, Malformed 401, Expired 401, Tampered 401)
 - Frictionless Anonymous Guest Sessions (Creation, Guest Claims)
 - In-Place Guest Conversion to Permanent Account (Happy Path, Non-guest 422, Collision 409, Invalid 400)
-- Refresh Token Rotation & Compromise Detection (Rotation, Token Reuse Detection 401, Invalid 401)
+- In-Place Guest Conversion with Google / Apple (Same UserId, Linked 409, Email 409, Old Tokens 401)
+- Refresh Token Rotation & Compromise Detection (Rotation, Lost Response Retry 200, Token Reuse Detection 401, Invalid 401)
 - Password Management (Happy Path 204, Old Password Rejection 401, Weak 400, Same Password 400)
 - Token Revocation / Logout (Revoke 204, Revoked Token Rejection 401, Not Found 404)
 - Social Login (Unsupported Provider 400, Invalid Token 401)
@@ -311,6 +312,54 @@ def run_all_tests():
               body={"email": f"no_token_{unique_suffix}@shuffleseries.com", "password": "Password123!"})
 
     # -------------------------------------------------------------
+    # 6b. Convert Guest with Google / Apple (mock ID tokens: EXTERNAL_AUTH_VALIDATE_SIGNATURES=false, the .env.example default)
+    # -------------------------------------------------------------
+    print(f"\n{BOLD}6b. Convert Guest with Google / Apple SSO (/api/auth/convert-guest/social){RESET}")
+    social_path = "/api/auth/convert-guest/social"
+    social_email = f"sso_{unique_suffix}@gmail.com"
+    social_sub = f"google-sub-{unique_suffix}"
+    has_code = lambda code: lambda r, h: (isinstance(r, dict) and r.get("code") == code, f"Expected code {code}, got: {r}")
+
+    sso_guest, _ = test_case("CONVERT-SSO", "Create Guest for Social Conversion", "POST", "/api/auth/guest", 200)
+    sso_refreshed, _ = test_case("CONVERT-SSO", "Refresh Guest (guest now holds two access tokens)", "POST", "/api/auth/refresh", 200,
+                                 body={"refreshToken": sso_guest["refreshToken"]})
+    sso_token = sso_refreshed["accessToken"]
+
+    test_case("CONVERT-SSO", "Unsupported Provider -> 400 Bad Request", "POST", social_path, 400,
+              token=sso_token, body={"provider": "Facebook", "idToken": "mock:fb:fb@example.com"})
+    test_case("CONVERT-SSO", "Invalid ID Token -> 401 Unauthorized", "POST", social_path, 401,
+              token=sso_token, body={"provider": "Google", "idToken": "invalid_unverifiable_token"},
+              validate_fn=has_code("INVALID_EXTERNAL_TOKEN"))
+    test_case("CONVERT-SSO", "Missing Auth Token -> 401 Unauthorized", "POST", social_path, 401,
+              body={"provider": "Google", "idToken": f"mock:{social_sub}:{social_email}"})
+    test_case("CONVERT-SSO", "Email Owned by Another User -> 409 Conflict", "POST", social_path, 409,
+              token=sso_token, body={"provider": "Google", "idToken": f"mock:{social_sub}:{reg_email}"},
+              validate_fn=has_code("USER_ALREADY_EXISTS"))
+
+    sso_converted, _ = test_case("CONVERT-SSO", "Convert Guest with Google (200 OK, same UserId)", "POST", social_path, 200,
+                                 token=sso_token, body={"provider": "Google", "idToken": f"mock:{social_sub}:{social_email}"},
+                                 validate_fn=lambda r, h: (
+                                     r.get("userId") == sso_guest["userId"] and r.get("isGuest") is False and r.get("roles") == ["Standard"],
+                                     f"Social conversion failed or UserId changed: {r}"
+                                 ))
+    test_case("CONVERT-SSO", "New Token Works (200 OK)", "GET", "/api/auth/me", 200, token=sso_converted.get("accessToken"))
+    for label, old_token in (("Converting", sso_token), ("Earlier", sso_guest["accessToken"])):
+        test_case("CONVERT-SSO", f"{label} Guest Access Token is Dead -> 401 AUTH_TOKEN_REVOKED", "GET", "/api/auth/me", 401,
+                  token=old_token, validate_fn=has_code("AUTH_TOKEN_REVOKED"))
+    test_case("CONVERT-SSO", "Convert Already Registered User -> 422 Unprocessable Entity", "POST", social_path, 422,
+              token=sso_converted.get("accessToken"), body={"provider": "Apple", "idToken": f"mock:apple-{unique_suffix}:x_{social_email}"})
+    test_case("CONVERT-SSO", "Social Login Afterwards Opens the Same Account", "POST", "/api/auth/social-login", 200,
+              body={"provider": "Google", "idToken": f"mock:{social_sub}:{social_email}"},
+              validate_fn=lambda r, h: (r.get("userId") == sso_guest["userId"], f"Expected the converted account, got: {r}"))
+
+    sso_guest2, _ = test_case("CONVERT-SSO", "Create Second Guest", "POST", "/api/auth/guest", 200)
+    test_case("CONVERT-SSO", "Google Account Linked to Another User -> 409 Conflict", "POST", social_path, 409,
+              token=sso_guest2["accessToken"], body={"provider": "Google", "idToken": f"mock:{social_sub}:new_{social_email}"},
+              validate_fn=has_code("SOCIAL_ACCOUNT_ALREADY_LINKED"))
+    test_case("CONVERT-SSO", "Guest Session Survives the Conflict (200 OK)", "GET", "/api/auth/me", 200,
+              token=sso_guest2["accessToken"], validate_fn=lambda r, h: (r.get("isGuest") is True, f"Expected guest, got: {r}"))
+
+    # -------------------------------------------------------------
     # 7. Refresh Token Rotation & Security (OWASP API4)
     # -------------------------------------------------------------
     print(f"\n{BOLD}7. Refresh Token Rotation & Compromise Detection (/api/auth/refresh){RESET}")
@@ -330,9 +379,18 @@ def run_all_tests():
 
         new_refresh_token = rot_resp.get("refreshToken") if isinstance(rot_resp, dict) else None
 
-        # Re-use of old refresh token -> Compromise detection (401 Unauthorized)
+        # Lost response: the same request again within the grace period returns the same successor
+        test_case("REFRESH", "Repeat Refresh after Lost Response -> 200 OK (Same Successor)", "POST", "/api/auth/refresh", 200,
+                  body={"refreshToken": active_refresh_token},
+                  validate_fn=lambda r, h: (r.get("refreshToken") == new_refresh_token, "Retry must return the same refresh token"))
+
+        # Once the successor is used, replaying the old token -> Compromise detection (401) and the whole family dies
+        used_resp, _ = test_case("REFRESH", "Use the Successor (200 OK)", "POST", "/api/auth/refresh", 200,
+                                 body={"refreshToken": new_refresh_token})
         test_case("REFRESH", "Replay Old Refresh Token -> 401 Unauthorized (Reuse Detected)", "POST", "/api/auth/refresh", 401,
-                  body={"refreshToken": active_refresh_token})
+                  body={"refreshToken": active_refresh_token}, validate_fn=has_code("TOKEN_REUSE_DETECTED"))
+        test_case("REFRESH", "Latest Token after Theft Detection -> 401 Unauthorized", "POST", "/api/auth/refresh", 401,
+                  body={"refreshToken": used_resp.get("refreshToken") if isinstance(used_resp, dict) else ""})
 
     # Invalid / Fake refresh token -> 401 Unauthorized
     test_case("REFRESH", "Invalid Refresh Token -> 401 Unauthorized", "POST", "/api/auth/refresh", 401,

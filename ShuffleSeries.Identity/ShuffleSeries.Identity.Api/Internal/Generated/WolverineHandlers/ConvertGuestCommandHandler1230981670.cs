@@ -4,7 +4,6 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using ShuffleSeries.Identity.Application.Common.Interfaces;
-using ShuffleSeries.Shared.Core.Application.Security;
 using System;
 using Wolverine.FluentValidation;
 
@@ -18,17 +17,15 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> _loggerForMessage;
         private readonly ShuffleSeries.Identity.Application.Common.Interfaces.IPasswordHasher _passwordHasher;
-        private readonly ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService _tokenBlacklistService;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> _failureActionOfConvertGuestCommand;
 
-        public ConvertGuestCommandHandler1230981670(FluentValidation.IValidator<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> validatorOfConvertGuestCommand, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> loggerForMessage, ShuffleSeries.Identity.Application.Common.Interfaces.IPasswordHasher passwordHasher, ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService tokenBlacklistService, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> failureActionOfConvertGuestCommand)
+        public ConvertGuestCommandHandler1230981670(FluentValidation.IValidator<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> validatorOfConvertGuestCommand, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> loggerForMessage, ShuffleSeries.Identity.Application.Common.Interfaces.IPasswordHasher passwordHasher, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand> failureActionOfConvertGuestCommand)
         {
             _validatorOfConvertGuestCommand = validatorOfConvertGuestCommand;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
             _passwordHasher = passwordHasher;
-            _tokenBlacklistService = tokenBlacklistService;
             _timeProvider = timeProvider;
             _failureActionOfConvertGuestCommand = failureActionOfConvertGuestCommand;
         }
@@ -39,19 +36,9 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             
             /*
-            * Concrete type ShuffleSeries.Identity.Infrastructure.Services.JwtTokenService is not public, so requires service location
+            * Concrete type ShuffleSeries.Identity.Application.Common.Services.GuestConversionService is not public, so requires service location
             */
-            var tokenService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Identity.Application.Common.Interfaces.ITokenService>(serviceScope.ServiceProvider);
-            
-            /*
-            * Concrete type ShuffleSeries.Identity.Application.Common.Services.AuthResponseService is not public, so requires service location
-            */
-            var authResponseService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Identity.Application.Common.Interfaces.IAuthResponseService>(serviceScope.ServiceProvider);
-            
-            /*
-            * Concrete type ShuffleSeries.Identity.Infrastructure.Persistence.Repositories.RoleRepository is not public, so requires service location
-            */
-            var roleRepository = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Identity.Domain.Repositories.IRoleRepository>(serviceScope.ServiceProvider);
+            var guestConversionService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Identity.Application.Common.Interfaces.IGuestConversionService>(serviceScope.ServiceProvider);
             
             /*
             * Concrete type ShuffleSeries.Identity.Infrastructure.Persistence.Repositories.UserRepository is not public, so requires service location
@@ -67,7 +54,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommandHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommandHandler");
                 await Wolverine.FluentValidation.Internals.FluentValidationExecutor.ExecuteOne<ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommand>(_validatorOfConvertGuestCommand, _failureActionOfConvertGuestCommand, convertGuestCommand).ConfigureAwait(false);
-                var convertGuestCommandHandler = new ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommandHandler(userRepository, roleRepository, _passwordHasher, authResponseService, tokenService, _timeProvider, _tokenBlacklistService);
+                var convertGuestCommandHandler = new ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest.ConvertGuestCommandHandler(userRepository, _passwordHasher, guestConversionService, _timeProvider);
                 
                 // The actual message execution
                 var outgoing1 = await convertGuestCommandHandler.Handle(convertGuestCommand, cancellation).ConfigureAwait(false);

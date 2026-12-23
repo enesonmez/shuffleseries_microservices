@@ -111,4 +111,13 @@ public class IdentityDomainExceptionTests
         ex.Message.Should().Be("User is already a registered user.");
     }
 
+    [Fact]
+    public void SocialAccountAlreadyLinkedException_ShouldHaveCorrectDefaults()
+    {
+        var ex = new SocialAccountAlreadyLinkedException("Google");
+
+        ex.StatusCode.Should().Be(HttpStatusCode.Conflict);
+        ex.Code.Should().Be("SOCIAL_ACCOUNT_ALREADY_LINKED");
+        ex.Message.Should().Be("This Google account is already linked to another user.");
+    }
 }

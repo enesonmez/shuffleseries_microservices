@@ -235,6 +235,87 @@ Content-Type: application/json
   "password": "NewPassword123!"
 }
 
+### 🟢 6.6 Misafir Hesabını Google / Apple ile Yükselt (POST - Happy Path)
+# Beklenen Sonuç: 200 OK -> Aynı userId, isGuest: false, roles: ["Standard"]. Misafirken alınmış tüm token'lar iptal edilir.
+# NOT: AccessToken bir misafir token'ı olmalıdır (5.1).
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Google",
+  "idToken": "mock:guest_google_sub:guest.google@gmail.com"
+}
+
+### 🔴 6.7 Sosyal Hesap Başka Kullanıcıya Bağlı (POST - 409 Conflict)
+# Beklenen Sonuç: 409 Conflict -> code: "SOCIAL_ACCOUNT_ALREADY_LINKED". Misafir oturumu aynen devam eder.
+# İstemci kullanıcıya sorar, onaylarsa aynı idToken ile /social-login çağırır (misafir verisi taşınmaz).
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Google",
+  "idToken": "mock:guest_google_sub:another.address@gmail.com"
+}
+
+### 🔴 6.8 Sosyal Hesabın E-postası Başka Kullanıcıda (POST - 409 Conflict)
+# Beklenen Sonuç: 409 Conflict -> code: "USER_ALREADY_EXISTS"
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Apple",
+  "idToken": "mock:new_apple_sub:tester.e2e@shuffleseries.com"
+}
+
+### 🔴 6.9 Kayıtlı Kullanıcıyla Sosyal Dönüştürme (POST - 422 Unprocessable Entity)
+# Beklenen Sonuç: 422 Unprocessable Entity -> code: "USER_ALREADY_REGISTERED" (AccessToken kayıtlı kullanıcıya ait olmalıdır)
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Google",
+  "idToken": "mock:unused_sub:unused@gmail.com"
+}
+
+### 🔴 6.10 Sosyal Dönüştürme: Token Eksik (POST - 401 Unauthorized)
+# Beklenen Sonuç: 401 Unauthorized -> code: "AUTH_UNAUTHORIZED"
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Content-Type: application/json
+
+{
+  "provider": "Google",
+  "idToken": "mock:unused_sub:unused@gmail.com"
+}
+
+### 🔴 6.11 Sosyal Dönüştürme: Geçersiz ID Token (POST - 401 Unauthorized)
+# Beklenen Sonuç: 401 Unauthorized -> code: "INVALID_EXTERNAL_TOKEN" (doğrulanmamış e-posta da bu yanıtı alır)
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Google",
+  "idToken": "invalid_unverifiable_token"
+}
+
+### 🔴 6.12 Sosyal Dönüştürme: Desteklenmeyen Sağlayıcı (POST - 400 Bad Request)
+# Beklenen Sonuç: 400 Bad Request -> RFC 7807 Validation Problem Details
+POST {{Identity_HostAddress}}/api/auth/convert-guest/social
+Authorization: Bearer {{AccessToken}}
+Content-Type: application/json
+
+{
+  "provider": "Facebook",
+  "idToken": "mock:fb:fb@example.com"
+}
+
+### 🔴 6.13 Sosyal Dönüştürme: Hız Sınırı (POST - 429 Too Many Requests)
+# Beklenen Sonuç: Gateway üzerinden (http://localhost:5001) saniyede 5'ten fazla istekte 429 Too Many Requests
+
 
 ###############################################################################
 # 7. REFRESH TOKEN ROTASYONU VE ÇALINMA TESPİTİ (OWASP API4)
@@ -249,7 +330,18 @@ Content-Type: application/json
   "refreshToken": "{{RefreshToken}}"
 }
 
+### 🟢 7.1b Yanıtı Kaybolan İsteğin Tekrarı (POST - Hoşgörü Penceresi)
+# 7.1'i aynı {{RefreshToken}} ile 30 saniye içinde yeniden çalıştırın.
+# Beklenen Sonuç: 200 OK -> 7.1 ile AYNI refreshToken, yeni accessToken
+POST {{Identity_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{RefreshToken}}"
+}
+
 ### 🔴 7.2 İptal Edilmiş/Önceden Kullanılmış Token'ın Tekrar Sunulması (POST - Çalınma Tespiti)
+# Ön koşul: 30 saniyelik pencere geçmiş VEYA 7.1'den dönen yeni refreshToken kullanılmış olmalıdır.
 # Beklenen Sonuç: 401 Unauthorized -> code: "TOKEN_REUSE_DETECTED"
 # Mimari Koruma: Sistem tüm aktif oturumları anında iptal eder (Token Family Revocation).
 POST {{Identity_HostAddress}}/api/auth/refresh

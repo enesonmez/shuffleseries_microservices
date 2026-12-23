@@ -162,6 +162,15 @@ public class User : AggregateRoot
         token?.Revoke(replacedByTokenHash, revokedAtUtc);
     }
 
+    /// <summary>
+    /// True when <paramref name="token"/> was rotated into <paramref name="successorHash"/> moments ago and that successor
+    /// is still unused: the client lost the response. Any other replay of a revoked token is treated as theft.
+    /// </summary>
+    public bool IsLostRotationRetry(RefreshToken token, string successorHash, DateTime utcNow, TimeSpan gracePeriod) =>
+        token.ReplacedByTokenHash == successorHash
+        && utcNow - token.RevokedAtUtc < gracePeriod
+        && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.IsActiveAt(utcNow));
+
     public void RevokeAllRefreshTokens(DateTime revokedAtUtc)
     {
         foreach (var token in _refreshTokens.Where(rt => rt.IsActiveAt(revokedAtUtc)))
@@ -182,17 +191,29 @@ public class User : AggregateRoot
 
     public void ConvertFromGuest(string email, string passwordHash, DateTime convertedAtUtc)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
+
+        ElevateGuest(email, convertedAtUtc);
+        PasswordHash = passwordHash;
+    }
+
+    public void ConvertFromGuestWithSocial(string email, string provider, string providerKey, DateTime convertedAtUtc)
+    {
+        ElevateGuest(email, convertedAtUtc);
+        AddLogin(provider, providerKey, Email, convertedAtUtc);
+    }
+
+    private void ElevateGuest(string email, DateTime convertedAtUtc)
+    {
         if (!IsGuest)
         {
             throw new UserAlreadyRegisteredException();
         }
 
         ArgumentException.ThrowIfNullOrWhiteSpace(email);
-        ArgumentException.ThrowIfNullOrWhiteSpace(passwordHash);
 
         Email = email.Trim().ToLowerInvariant();
         NormalizedEmail = Email.ToUpperInvariant();
-        PasswordHash = passwordHash;
         IsGuest = false;
         Status = UserStatus.Active;
 

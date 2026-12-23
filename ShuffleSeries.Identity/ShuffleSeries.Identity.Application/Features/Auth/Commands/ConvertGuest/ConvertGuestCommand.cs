@@ -6,6 +6,5 @@ public sealed record ConvertGuestCommand(
     Guid UserId,
     string Email,
     [property: MaskSensitiveData] string Password,
-    string? IpAddress = null,
-    string? CurrentJwtId = null
+    string? IpAddress = null
 );

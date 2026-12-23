@@ -1,8 +1,11 @@
+using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using ShuffleSeries.Identity.Api.Contracts.Requests.Auth;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.Login;
@@ -13,6 +16,7 @@ using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Domain.Events;
 using ShuffleSeries.Identity.Infrastructure.BackgroundJobs;
 using ShuffleSeries.Identity.IntegrationTests.Infrastructure;
+using ShuffleSeries.Shared.Core.Application.Security;
 
 namespace ShuffleSeries.Identity.IntegrationTests.Endpoints;
 
@@ -406,5 +410,202 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
             tokens.Should().HaveCount(1);
             tokens.First().TokenHash.Should().Be("hash_active");
         });
+    }
+
+    [Fact]
+    public async Task RefreshToken_WhenResponseWasLost_ShouldReturnSameSuccessor_ThenDetectTheftOnceSuccessorIsUsed()
+    {
+        // Arrange
+        var guest = await CreateGuestAsync();
+        var lost = await RefreshOkAsync(guest.RefreshToken);
+
+        // Act: the client never saw the first response and repeats the request
+        var retried = await RefreshOkAsync(guest.RefreshToken);
+
+        // Assert: same session, no second branch
+        retried.RefreshToken.Should().Be(lost.RefreshToken);
+        var next = await RefreshOkAsync(retried.RefreshToken);
+
+        // The successor has been used, so the client did receive it: the old token now means theft
+        var replay = await RefreshAsync(guest.RefreshToken);
+        await ShouldFailAsync(replay, HttpStatusCode.Unauthorized, "TOKEN_REUSE_DETECTED");
+        var afterTheft = await RefreshAsync(next.RefreshToken);
+        afterTheft.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task RefreshToken_WhenReplayedAfterGracePeriod_ShouldRevokeAllSessions()
+    {
+        // Arrange
+        var guest = await CreateGuestAsync();
+        var rotated = await RefreshOkAsync(guest.RefreshToken);
+        await ExecuteDbContextAsync(context => context.RefreshTokens
+            .Where(rt => rt.UserId == guest.UserId && rt.RevokedAtUtc != null)
+            .ExecuteUpdateAsync(set => set.SetProperty(rt => rt.RevokedAtUtc, rt => rt.RevokedAtUtc!.Value.AddSeconds(-31))));
+
+        // Act
+        var replay = await RefreshAsync(guest.RefreshToken);
+
+        // Assert
+        await ShouldFailAsync(replay, HttpStatusCode.Unauthorized, "TOKEN_REUSE_DETECTED");
+        (await RefreshAsync(rotated.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task RefreshToken_WhenSentConcurrently_ShouldGiveEveryRequestTheSameSuccessor()
+    {
+        // Arrange
+        var guest = await CreateGuestAsync();
+
+        // Act
+        var results = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => RefreshOkAsync(guest.RefreshToken)));
+
+        // Assert
+        results.Select(r => r.RefreshToken).Distinct().Should().ContainSingle();
+        await ExecuteDbContextAsync(async context =>
+            (await context.RefreshTokens.CountAsync(rt => rt.UserId == guest.UserId)).Should().Be(2));
+    }
+
+    [Fact]
+    public async Task ConvertGuestSocial_ShouldKeepUserId_AndRevokeEveryGuestToken()
+    {
+        // Arrange: the guest holds two access tokens, one of them from before the last refresh
+        var guest = await CreateGuestAsync();
+        var refreshed = await RefreshOkAsync(guest.RefreshToken);
+
+        // Act
+        var response = await ConvertSocialAsync(refreshed.AccessToken, "google", "mock:google-sub-1:Guest.Sso@gmail.com");
+
+        // Assert
+        var converted = await ReadOkAsync<AuthResponse>(response);
+        converted.UserId.Should().Be(guest.UserId);
+        converted.IsGuest.Should().BeFalse();
+        converted.Email.Should().Be("guest.sso@gmail.com");
+        converted.Roles.Should().ContainSingle().Which.Should().Be("Standard");
+
+        (await IsRevokedAsync(guest.AccessToken)).Should().BeTrue();
+        (await IsRevokedAsync(refreshed.AccessToken)).Should().BeTrue();
+        (await IsRevokedAsync(converted.AccessToken)).Should().BeFalse();
+
+        // A later social login lands in the same account
+        var login = await Client.PostAsJsonAsync("api/auth/social-login", new SocialLoginRequest("Google", "mock:google-sub-1:guest.sso@gmail.com"));
+        (await ReadOkAsync<AuthResponse>(login)).UserId.Should().Be(guest.UserId);
+
+        await ExecuteDbContextAsync(async context =>
+        {
+            (await context.UserLogins.SingleAsync()).Provider.Should().Be("Google");
+            var events = await context.OutboxMessages.Where(m => m.Type.Contains("UserRegisteredDomainEvent")).ToListAsync();
+            events.Should().ContainSingle(m => m.Content.Contains("guest.sso@gmail.com"))
+                .Which.Content.Should().Contain(guest.UserId.ToString());
+        });
+    }
+
+    [Theory]
+    [InlineData("mock:owner-sub:changed.address@gmail.com", "SOCIAL_ACCOUNT_ALREADY_LINKED")]
+    [InlineData("mock:other-sub:owner@gmail.com", "USER_ALREADY_EXISTS")]
+    public async Task ConvertGuestSocial_WhenAccountBelongsToAnotherUser_ShouldReturn409_AndKeepGuestSession(string idToken, string expectedCode)
+    {
+        // Arrange
+        var owner = await Client.PostAsJsonAsync("api/auth/social-login", new SocialLoginRequest("Google", "mock:owner-sub:owner@gmail.com"));
+        owner.EnsureSuccessStatusCode();
+        var guest = await CreateGuestAsync();
+
+        // Act
+        var response = await ConvertSocialAsync(guest.AccessToken, "Google", idToken);
+
+        // Assert
+        await ShouldFailAsync(response, HttpStatusCode.Conflict, expectedCode);
+        (await IsRevokedAsync(guest.AccessToken)).Should().BeFalse();
+        await RefreshOkAsync(guest.RefreshToken);
+        await ExecuteDbContextAsync(async context =>
+            (await context.Users.SingleAsync(u => u.Id == guest.UserId)).IsGuest.Should().BeTrue());
+    }
+
+    [Fact]
+    public async Task ConvertGuestSocial_WhenEmailIsNotVerified_ShouldReturn401_AndKeepGuest()
+    {
+        var guest = await CreateGuestAsync();
+        var unverified = new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(claims:
+        [
+            new Claim("sub", "attacker-sub"),
+            new Claim("email", "victim@gmail.com"),
+            new Claim("email_verified", "false")
+        ]));
+
+        var response = await ConvertSocialAsync(guest.AccessToken, "Google", unverified);
+
+        await ShouldFailAsync(response, HttpStatusCode.Unauthorized, "INVALID_EXTERNAL_TOKEN");
+        await ExecuteDbContextAsync(async context =>
+            (await context.Users.SingleAsync(u => u.Id == guest.UserId)).IsGuest.Should().BeTrue());
+    }
+
+    [Fact]
+    public async Task ConvertGuestSocial_WhenCallerIsNotGuestOrAnonymous_ShouldBeRejected()
+    {
+        var registered = await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/register", new RegisterRequest("registered@shuffleseries.com", "Password123!")));
+
+        await ShouldFailAsync(
+            await ConvertSocialAsync(registered.AccessToken, "Google", "mock:sub:new@gmail.com"),
+            HttpStatusCode.UnprocessableEntity,
+            "USER_ALREADY_REGISTERED");
+        (await Client.PostAsJsonAsync("api/auth/convert-guest/social", new SocialLoginRequest("Google", "mock:sub:new@gmail.com")))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    [Fact]
+    public async Task ConvertGuestSocial_WhenTwoGuestsRaceForSameAccount_ShouldConvertOne_AndReturn409ToTheOther()
+    {
+        // Arrange
+        var guests = await Task.WhenAll(CreateGuestAsync(), CreateGuestAsync());
+
+        // Act
+        var responses = await Task.WhenAll(guests.Select(g => ConvertSocialAsync(g.AccessToken, "Apple", "mock:race-sub:race@icloud.com")));
+
+        // Assert
+        responses.Select(r => r.StatusCode).Should().BeEquivalentTo([HttpStatusCode.OK, HttpStatusCode.Conflict]);
+        await ExecuteDbContextAsync(async context => (await context.UserLogins.CountAsync()).Should().Be(1));
+    }
+
+    private async Task<AuthResponse> CreateGuestAsync() =>
+        await ReadOkAsync<AuthResponse>(await Client.PostAsync("api/auth/guest", null));
+
+    private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
+        Client.PostAsJsonAsync("api/auth/refresh", new RefreshTokenRequest(refreshToken));
+
+    private async Task<TokenResponse> RefreshOkAsync(string refreshToken) =>
+        await ReadOkAsync<TokenResponse>(await RefreshAsync(refreshToken));
+
+    private Task<HttpResponseMessage> ConvertSocialAsync(string accessToken, string provider, string idToken)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "api/auth/convert-guest/social")
+        {
+            Content = JsonContent.Create(new SocialLoginRequest(provider, idToken))
+        };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return Client.SendAsync(request);
+    }
+
+    // The gateway rejects revoked tokens; here the same check runs against the real Redis entry.
+    private Task<bool> IsRevokedAsync(string accessToken)
+    {
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
+        var issuedAtMs = long.Parse(jwt.Claims.Single(c => c.Type == "iat_ms").Value, System.Globalization.CultureInfo.InvariantCulture);
+        return Factory.Services.GetRequiredService<ITokenBlacklistService>()
+            .IsSessionRevokedAsync(jwt.Id, Guid.Parse(jwt.Subject), DateTimeOffset.FromUnixTimeMilliseconds(issuedAtMs).UtcDateTime);
+    }
+
+    private static async Task<T> ReadOkAsync<T>(HttpResponseMessage response)
+    {
+        response.StatusCode.Should().Be(HttpStatusCode.OK, because: await response.Content.ReadAsStringAsync());
+        return (await response.Content.ReadFromJsonAsync<T>())!;
+    }
+
+    private static async Task ShouldFailAsync(HttpResponseMessage response, HttpStatusCode status, string code)
+    {
+        var body = await response.Content.ReadAsStringAsync();
+        response.StatusCode.Should().Be(status, because: body);
+        using var problem = JsonDocument.Parse(body);
+        problem.RootElement.GetProperty("code").GetString().Should().Be(code);
     }
 }

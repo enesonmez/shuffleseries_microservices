@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using ShuffleSeries.Identity.Application.Common.Interfaces;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken;
@@ -10,77 +11,145 @@ namespace ShuffleSeries.Identity.Tests.Application.Features.Auth.Commands.Refres
 
 public class RefreshTokenCommandHandlerTests
 {
+    private const string OldRaw = "old_raw";
+    private const string OldHash = "old_hash";
+    private const string SuccessorRaw = "successor_raw";
+    private const string SuccessorHash = "successor_hash";
+
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
     private readonly Mock<IUnitOfWork> _unitOfWorkMock = new();
     private readonly Mock<ITokenService> _tokenServiceMock = new();
     private readonly Mock<IPermissionResolver> _permissionResolverMock = new();
     private readonly Mock<ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService> _blacklistServiceMock = new();
-    private readonly TimeProvider _timeProvider = TimeProvider.System;
+    private readonly User _user = User.CreateGuest();
     private readonly RefreshTokenCommandHandler _handler;
 
     public RefreshTokenCommandHandlerTests()
     {
         _tokenServiceMock.Setup(t => t.AccessTokenLifetime).Returns(TimeSpan.FromHours(1));
+        _tokenServiceMock.Setup(t => t.GuestRefreshTokenLifetime).Returns(TimeSpan.FromDays(30));
+        _tokenServiceMock.Setup(t => t.RefreshTokenReuseGracePeriod).Returns(TimeSpan.FromSeconds(30));
+        _tokenServiceMock.Setup(t => t.HashToken(OldRaw)).Returns(OldHash);
+        _tokenServiceMock.Setup(t => t.DeriveSuccessorRefreshToken(OldRaw)).Returns(SuccessorRaw);
+        _tokenServiceMock.Setup(t => t.HashToken(SuccessorRaw)).Returns(SuccessorHash);
+        _tokenServiceMock.Setup(t => t.GenerateTokensAsync(It.IsAny<User>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TokenResponse("new_access_jwt", string.Empty, 3600));
+        _userRepositoryMock.Setup(r => r.GetByRefreshTokenHashAsync(OldHash, It.IsAny<CancellationToken>())).ReturnsAsync(_user);
+
         _handler = new RefreshTokenCommandHandler(
             _userRepositoryMock.Object,
             _unitOfWorkMock.Object,
             _tokenServiceMock.Object,
             _permissionResolverMock.Object,
-            _timeProvider,
-            _blacklistServiceMock.Object);
-    }
-
-    [Fact]
-    public async Task Handle_WhenTokenIsRevoked_ShouldRevokeAllSessions_BlacklistInRedis_AndThrowUnauthorizedException()
-    {
-        // Arrange
-        const string rawToken = "compromised_token";
-        const string hashedToken = "hashed_compromised_token";
-
-        var user = User.CreateStandard("victim@test.com", "hash");
-        var token = user.AddRefreshToken(hashedToken, DateTime.UtcNow.AddDays(7));
-        token.Revoke(); // Already revoked token
-
-        _tokenServiceMock.Setup(t => t.HashToken(rawToken)).Returns(hashedToken);
-        _userRepositoryMock.Setup(r => r.GetByRefreshTokenHashAsync(hashedToken, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-
-        // Act
-        var act = async () => await _handler.Handle(new RefreshTokenCommand(rawToken), CancellationToken.None);
-
-        // Assert
-        var ex = await act.Should().ThrowAsync<TokenCompromisedException>();
-        ex.Which.Code.Should().Be("TOKEN_REUSE_DETECTED");
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
-        _blacklistServiceMock.Verify(b => b.BlacklistUserTokensAsync(user.Id, TimeSpan.FromHours(1), It.IsAny<CancellationToken>()), Times.Once);
+            TimeProvider.System,
+            _blacklistServiceMock.Object,
+            NullLogger<RefreshTokenCommandHandler>.Instance);
     }
 
     [Fact]
     public async Task Handle_WhenTokenIsValid_ShouldRotateToken_AndReturnNewTokens()
     {
-        // Arrange
-        const string rawToken = "valid_token";
-        const string hashedToken = "hashed_valid_token";
+        var oldToken = _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7));
 
-        var user = User.CreateStandard("user@test.com", "hash");
-        user.AddRefreshToken(hashedToken, DateTime.UtcNow.AddDays(7));
+        var result = await Refresh();
 
-        _tokenServiceMock.Setup(t => t.HashToken(rawToken)).Returns(hashedToken);
-        _tokenServiceMock.Setup(t => t.GenerateRefreshToken()).Returns("new_raw_token");
-        _tokenServiceMock.Setup(t => t.HashToken("new_raw_token")).Returns("new_hashed_token");
-        _tokenServiceMock.Setup(t => t.GenerateTokensAsync(It.IsAny<User>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new TokenResponse("new_access_jwt", "new_raw_token", 3600));
-
-        _userRepositoryMock.Setup(r => r.GetByRefreshTokenHashAsync(hashedToken, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(user);
-
-        // Act
-        var result = await _handler.Handle(new RefreshTokenCommand(rawToken), CancellationToken.None);
-
-        // Assert
-        result.Should().NotBeNull();
         result.AccessToken.Should().Be("new_access_jwt");
-        result.RefreshToken.Should().Be("new_raw_token");
+        result.RefreshToken.Should().Be(SuccessorRaw);
+        oldToken.ReplacedByTokenHash.Should().Be(SuccessorHash);
+        _user.RefreshTokens.Should().ContainSingle(rt => rt.TokenHash == SuccessorHash && !rt.IsRevoked);
         _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Handle_WhenRotatedTokenIsReplayedWithinGrace_ShouldReturnSameSuccessor_WithoutWriting()
+    {
+        GivenRotatedToken(TimeSpan.FromSeconds(10));
+        var oldToken = _user.RefreshTokens.Single(rt => rt.TokenHash == OldHash);
+        var rotatedAt = oldToken.RevokedAtUtc;
+
+        var first = await Refresh();
+        var second = await Refresh();
+
+        first.RefreshToken.Should().Be(SuccessorRaw);
+        second.RefreshToken.Should().Be(SuccessorRaw);
+        oldToken.RevokedAtUtc.Should().Be(rotatedAt, because: "the window must not slide with each replay");
+        _user.RefreshTokens.Should().HaveCount(2);
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _blacklistServiceMock.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_WhenRotatedTokenIsReplayedAfterGrace_ShouldRevokeAllSessions()
+    {
+        GivenRotatedToken(TimeSpan.FromSeconds(31));
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
+    [Fact]
+    public async Task Handle_WhenSuccessorWasAlreadyUsed_ShouldRevokeAllSessions_EvenWithinGrace()
+    {
+        GivenRotatedToken(TimeSpan.FromSeconds(5));
+        _user.RevokeRefreshToken(SuccessorHash, "third_hash", DateTime.UtcNow);
+        _user.AddRefreshToken("third_hash", DateTime.UtcNow.AddDays(30));
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTokenWasRevokedByLogout_ShouldRevokeAllSessions_EvenWithinGrace()
+    {
+        _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7)).Revoke();
+        _user.AddRefreshToken("other_device", DateTime.UtcNow.AddDays(7));
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
+    [Fact]
+    public async Task Handle_WhenStoredSuccessorDoesNotMatchDerivedOne_ShouldRevokeAllSessions()
+    {
+        // The signing secret changed between the two requests: the derived token would not exist in the database.
+        _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7)).Revoke("hash_from_old_secret", DateTime.UtcNow);
+        _user.AddRefreshToken("hash_from_old_secret", DateTime.UtcNow.AddDays(30));
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
+    [Fact]
+    public async Task Handle_WhenGraceIsDisabled_ShouldRevokeAllSessions()
+    {
+        _tokenServiceMock.Setup(t => t.RefreshTokenReuseGracePeriod).Returns(TimeSpan.Zero);
+        GivenRotatedToken(TimeSpan.Zero);
+
+        await ThenReplayIsTreatedAsTheft();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTokenIsExpired_ShouldThrowRefreshTokenExpiredException()
+    {
+        _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddSeconds(-1));
+
+        Func<Task> act = Refresh;
+
+        await act.Should().ThrowAsync<RefreshTokenExpiredException>();
+    }
+
+    private void GivenRotatedToken(TimeSpan rotatedAgo)
+    {
+        _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7)).Revoke(SuccessorHash, DateTime.UtcNow - rotatedAgo);
+        _user.AddRefreshToken(SuccessorHash, DateTime.UtcNow.AddDays(30));
+    }
+
+    private Task<TokenResponse> Refresh() => _handler.Handle(new RefreshTokenCommand(OldRaw), CancellationToken.None);
+
+    private async Task ThenReplayIsTreatedAsTheft()
+    {
+        Func<Task> act = Refresh;
+        var ex = await act.Should().ThrowAsync<TokenCompromisedException>();
+
+        ex.Which.Code.Should().Be("TOKEN_REUSE_DETECTED");
+        _user.RefreshTokens.Should().AllSatisfy(rt => rt.IsRevoked.Should().BeTrue());
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
+        _blacklistServiceMock.Verify(b => b.BlacklistUserTokensAsync(_user.Id, TimeSpan.FromHours(1), It.IsAny<CancellationToken>()), Times.Once);
     }
 }

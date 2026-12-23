@@ -18,6 +18,7 @@ using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using Wolverine;
+using Wolverine.ErrorHandling;
 using Wolverine.HealthChecks;
 using Wolverine.RabbitMQ;
 
@@ -120,6 +121,11 @@ public static class DependencyInjection
     {
         opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
+
+        // Lost race (row version or unique index): run once more on fresh data in a new scope, so the handler
+        // answers with the right domain result instead of a 500.
+        opts.Policies.OnException<DbUpdateException>()
+            .RetryOnce();
 
         // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)
         opts.Publish(rule =>

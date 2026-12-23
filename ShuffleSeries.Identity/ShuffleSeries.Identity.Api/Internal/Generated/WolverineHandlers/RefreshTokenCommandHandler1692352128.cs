@@ -16,15 +16,17 @@ namespace Internal.Generated.WolverineHandlers
         private readonly FluentValidation.IValidator<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> _validatorOfRefreshTokenCommand;
         private readonly Microsoft.Extensions.DependencyInjection.IServiceScopeFactory _serviceScopeFactory;
         private readonly Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> _loggerForMessage;
+        private readonly Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler> _loggerOfRefreshTokenCommandHandler;
         private readonly ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService _tokenBlacklistService;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> _failureActionOfRefreshTokenCommand;
 
-        public RefreshTokenCommandHandler1692352128(FluentValidation.IValidator<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> validatorOfRefreshTokenCommand, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> loggerForMessage, ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService tokenBlacklistService, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> failureActionOfRefreshTokenCommand)
+        public RefreshTokenCommandHandler1692352128(FluentValidation.IValidator<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> validatorOfRefreshTokenCommand, Microsoft.Extensions.DependencyInjection.IServiceScopeFactory serviceScopeFactory, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> loggerForMessage, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler> loggerOfRefreshTokenCommandHandler, ShuffleSeries.Shared.Core.Application.Security.ITokenBlacklistService tokenBlacklistService, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand> failureActionOfRefreshTokenCommand)
         {
             _validatorOfRefreshTokenCommand = validatorOfRefreshTokenCommand;
             _serviceScopeFactory = serviceScopeFactory;
             _loggerForMessage = loggerForMessage;
+            _loggerOfRefreshTokenCommandHandler = loggerOfRefreshTokenCommandHandler;
             _tokenBlacklistService = tokenBlacklistService;
             _timeProvider = timeProvider;
             _failureActionOfRefreshTokenCommand = failureActionOfRefreshTokenCommand;
@@ -64,7 +66,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler");
                 await Wolverine.FluentValidation.Internals.FluentValidationExecutor.ExecuteOne<ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommand>(_validatorOfRefreshTokenCommand, _failureActionOfRefreshTokenCommand, refreshTokenCommand).ConfigureAwait(false);
-                var refreshTokenCommandHandler = new ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler(userRepository, unitOfWork, tokenService, permissionResolver, _timeProvider, _tokenBlacklistService);
+                var refreshTokenCommandHandler = new ShuffleSeries.Identity.Application.Features.Auth.Commands.RefreshToken.RefreshTokenCommandHandler(userRepository, unitOfWork, tokenService, permissionResolver, _timeProvider, _tokenBlacklistService, _loggerOfRefreshTokenCommandHandler);
                 
                 // The actual message execution
                 var outgoing1 = await refreshTokenCommandHandler.Handle(refreshTokenCommand, cancellation).ConfigureAwait(false);

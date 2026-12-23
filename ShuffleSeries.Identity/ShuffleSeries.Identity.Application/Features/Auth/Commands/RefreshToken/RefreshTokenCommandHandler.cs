@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using ShuffleSeries.Identity.Application.Common.Interfaces;
 using ShuffleSeries.Identity.Application.Features.Auth.Responses;
 using ShuffleSeries.Identity.Domain.Enums;
@@ -16,6 +17,7 @@ public sealed class RefreshTokenCommandHandler
     private readonly IPermissionResolver _permissionResolver;
     private readonly TimeProvider _timeProvider;
     private readonly ITokenBlacklistService _blacklistService;
+    private readonly ILogger<RefreshTokenCommandHandler> _logger;
 
     public RefreshTokenCommandHandler(
         IUserRepository userRepository,
@@ -23,7 +25,8 @@ public sealed class RefreshTokenCommandHandler
         ITokenService tokenService,
         IPermissionResolver permissionResolver,
         TimeProvider timeProvider,
-        ITokenBlacklistService blacklistService)
+        ITokenBlacklistService blacklistService,
+        ILogger<RefreshTokenCommandHandler> logger)
     {
         _userRepository = userRepository;
         _unitOfWork = unitOfWork;
@@ -31,6 +34,7 @@ public sealed class RefreshTokenCommandHandler
         _permissionResolver = permissionResolver;
         _timeProvider = timeProvider;
         _blacklistService = blacklistService;
+        _logger = logger;
     }
 
     public async Task<TokenResponse> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
@@ -50,10 +54,36 @@ public sealed class RefreshTokenCommandHandler
         }
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
+        var newRawRefreshToken = _tokenService.DeriveSuccessorRefreshToken(request.RefreshToken);
+        var newHashedRefreshToken = _tokenService.HashToken(newRawRefreshToken);
 
-        // OWASP API4: Refresh Token Reuse Detection
-        if (currentToken.IsRevoked)
+        if (!currentToken.IsRevoked)
         {
+            if (currentToken.IsExpiredAt(now))
+            {
+                throw new RefreshTokenExpiredException();
+            }
+
+            // Token Rotation
+            var tokenLifetime = user.IsGuest
+                ? _tokenService.GuestRefreshTokenLifetime
+                : _tokenService.RefreshTokenLifetime;
+            currentToken.Revoke(newHashedRefreshToken, revokedAtUtc: now);
+            user.AddRefreshToken(newHashedRefreshToken, now.Add(tokenLifetime), request.IpAddress);
+
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        else if (user.IsLostRotationRetry(currentToken, newHashedRefreshToken, now, _tokenService.RefreshTokenReuseGracePeriod))
+        {
+            // Nothing is written: the client gets the same successor token again.
+            if (_logger.IsEnabled(LogLevel.Warning))
+            {
+                _logger.LogWarning("Rotated refresh token replayed within the grace period for user {UserId}; returning the same successor.", user.Id);
+            }
+        }
+        else
+        {
+            // OWASP API4: Refresh Token Reuse Detection
             user.RevokeAllRefreshTokens(revokedAtUtc: now);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -62,23 +92,6 @@ public sealed class RefreshTokenCommandHandler
 
             throw new TokenCompromisedException();
         }
-
-        if (currentToken.IsExpiredAt(now))
-        {
-            throw new RefreshTokenExpiredException();
-        }
-
-        // Token Rotation
-        var newRawRefreshToken = _tokenService.GenerateRefreshToken();
-        var newHashedRefreshToken = _tokenService.HashToken(newRawRefreshToken);
-
-        var tokenLifetime = user.IsGuest
-            ? _tokenService.GuestRefreshTokenLifetime
-            : _tokenService.RefreshTokenLifetime;
-        currentToken.Revoke(newHashedRefreshToken, revokedAtUtc: now);
-        user.AddRefreshToken(newHashedRefreshToken, now.Add(tokenLifetime), request.IpAddress);
-
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         var (roles, permissions) = await _permissionResolver.ResolveEffectivePermissionsAsync(user, cancellationToken);
         var tokenResponse = await _tokenService.GenerateTokensAsync(user, roles, permissions, cancellationToken);

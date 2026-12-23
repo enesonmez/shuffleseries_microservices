@@ -92,6 +92,23 @@ public class SocialLoginCommandHandlerTests
     }
 
     [Fact]
+    public async Task Handle_WhenProviderIsSentInLowercase_ShouldStoreCanonicalProviderName()
+    {
+        // Arrange: "google" and "Google" must never become two different links to the same account
+        _externalAuthServiceMock.Setup(s => s.VerifyTokenAsync("google", "valid_token", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ExternalUserPrincipal("Google", "sub_123", "case@gmail.com", null));
+        User? added = null;
+        _userRepositoryMock.Setup(r => r.Add(It.IsAny<User>())).Callback<User>(u => added = u);
+
+        // Act
+        await _handler.Handle(new SocialLoginCommand("google", "valid_token"), CancellationToken.None);
+
+        // Assert
+        _userRepositoryMock.Verify(r => r.GetByLoginAsync("Google", "sub_123", It.IsAny<CancellationToken>()), Times.Once);
+        added!.UserLogins.Should().ContainSingle(l => l.Provider == "Google");
+    }
+
+    [Fact]
     public async Task Handle_WhenExistingUserWithMatchingEmail_ShouldLinkAccount_AndReturnAuthResponse()
     {
         // Arrange

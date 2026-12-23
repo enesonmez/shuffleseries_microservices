@@ -27,9 +27,10 @@ public class SocialLoginCommandValidatorTests
     [InlineData("Facebook")]
     [InlineData("Twitter")]
     [InlineData("Github")]
-    public void Should_Fail_When_Provider_IsNotSupported(string provider)
+    [InlineData(null)]
+    public void Should_Fail_When_Provider_IsNotSupported(string? provider)
     {
-        var command = new SocialLoginCommand(provider, "valid-id-token");
+        var command = new SocialLoginCommand(provider!, "valid-id-token");
         var result = _validator.TestValidate(command);
         result.ShouldHaveValidationErrorFor(x => x.Provider);
     }

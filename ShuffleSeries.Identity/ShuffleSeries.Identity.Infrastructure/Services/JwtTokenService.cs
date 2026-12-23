@@ -1,3 +1,4 @@
+using System.Buffers.Text;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Security.Cryptography;
@@ -16,6 +17,7 @@ internal sealed class JwtTokenService : ITokenService
     private readonly TimeProvider _timeProvider;
     private readonly JwtSecurityTokenHandler _tokenHandler = new();
     private readonly SigningCredentials _signingCredentials;
+    private readonly byte[] _refreshRotationKey;
     private readonly string _issuer;
     private readonly string _audience;
 
@@ -30,8 +32,10 @@ internal sealed class JwtTokenService : ITokenService
             throw new InvalidOperationException("Jwt:Secret must be at least 32 bytes (256 bits) for HMAC-SHA256.");
         }
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
-        _signingCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var secretBytes = Encoding.UTF8.GetBytes(secret);
+        _signingCredentials = new SigningCredentials(new SymmetricSecurityKey(secretBytes), SecurityAlgorithms.HmacSha256);
+        // Separate key per purpose: the JWT signing key itself never signs refresh tokens.
+        _refreshRotationKey = HKDF.DeriveKey(HashAlgorithmName.SHA256, secretBytes, 32, info: "refresh-token-rotation"u8.ToArray());
         _issuer = _configuration["Jwt:Issuer"] ?? "ShuffleSeries.Identity";
         _audience = _configuration["Jwt:Audience"] ?? "ShuffleSeries.Microservices";
     }
@@ -60,6 +64,16 @@ internal sealed class JwtTokenService : ITokenService
         {
             var days = int.TryParse(_configuration["Jwt:GuestRefreshTokenExpirationDays"], out var exp) && exp > 0 ? exp : 30;
             return TimeSpan.FromDays(days);
+        }
+    }
+
+    public TimeSpan RefreshTokenReuseGracePeriod
+    {
+        get
+        {
+            // Capped at 60 seconds: a longer window would hide real token theft.
+            var seconds = int.TryParse(_configuration["Jwt:RefreshTokenReuseGraceSeconds"], out var value) && value is >= 0 and <= 60 ? value : 30;
+            return TimeSpan.FromSeconds(seconds);
         }
     }
 
@@ -127,6 +141,13 @@ internal sealed class JwtTokenService : ITokenService
             .Replace("+", "-")
             .Replace("/", "_")
             .TrimEnd('=');
+    }
+
+    public string DeriveSuccessorRefreshToken(string refreshToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(refreshToken);
+
+        return Base64Url.EncodeToString(HMACSHA512.HashData(_refreshRotationKey, Encoding.UTF8.GetBytes(refreshToken)));
     }
 
     public string HashToken(string token)

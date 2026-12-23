@@ -129,6 +129,47 @@ public class JwtTokenServiceTests
     }
 
     [Fact]
+    public void DeriveSuccessorRefreshToken_ShouldBeRepeatable_UrlSafe_AndDependOnTokenAndSecret()
+    {
+        var otherSecret = new JwtTokenService(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?> { ["Jwt:Secret"] = TestSecret + "-rotated" })
+                .Build(),
+            TimeProvider.System);
+
+        var successor = _sut.DeriveSuccessorRefreshToken("token-a");
+
+        _sut.DeriveSuccessorRefreshToken("token-a").Should().Be(successor);
+        _sut.DeriveSuccessorRefreshToken("token-b").Should().NotBe(successor);
+        _sut.DeriveSuccessorRefreshToken(successor).Should().NotBe(successor);
+        otherSecret.DeriveSuccessorRefreshToken("token-a").Should().NotBe(successor);
+        successor.Should().MatchRegex("^[A-Za-z0-9_-]{86}$");
+    }
+
+    [Theory]
+    [InlineData(null, 30)]
+    [InlineData("0", 0)]
+    [InlineData("45", 45)]
+    [InlineData("60", 60)]
+    [InlineData("61", 30)]
+    [InlineData("-1", 30)]
+    [InlineData("abc", 30)]
+    public void RefreshTokenReuseGracePeriod_ShouldDefaultTo30Seconds_AndRejectOutOfRangeValues(string? configured, int expectedSeconds)
+    {
+        var sut = new JwtTokenService(
+            new ConfigurationBuilder()
+                .AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Jwt:Secret"] = TestSecret,
+                    ["Jwt:RefreshTokenReuseGraceSeconds"] = configured
+                })
+                .Build(),
+            TimeProvider.System);
+
+        sut.RefreshTokenReuseGracePeriod.Should().Be(TimeSpan.FromSeconds(expectedSeconds));
+    }
+
+    [Fact]
     public void HashToken_ShouldProduceDeterministicSha256HexString()
     {
         // Arrange

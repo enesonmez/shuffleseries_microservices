@@ -5,31 +5,23 @@ using ShuffleSeries.Identity.Domain.Entities;
 using ShuffleSeries.Identity.Domain.Enums;
 using ShuffleSeries.Identity.Domain.Exceptions;
 using ShuffleSeries.Identity.Domain.Repositories;
-using ShuffleSeries.Shared.Core.Application.Security;
 
 namespace ShuffleSeries.Identity.Tests.Application.Features.Auth.Commands.ConvertGuest;
 
 public class ConvertGuestCommandHandlerTests
 {
     private readonly Mock<IUserRepository> _userRepositoryMock = new();
-    private readonly Mock<IRoleRepository> _roleRepositoryMock = new();
     private readonly Mock<IPasswordHasher> _passwordHasherMock = new();
-    private readonly Mock<IAuthResponseService> _authResponseServiceMock = new();
-    private readonly Mock<ITokenService> _tokenServiceMock = new();
-    private readonly TimeProvider _timeProvider = TimeProvider.System;
-    private readonly Mock<ITokenBlacklistService> _blacklistServiceMock = new();
+    private readonly Mock<IGuestConversionService> _guestConversionServiceMock = new();
     private readonly ConvertGuestCommandHandler _handler;
 
     public ConvertGuestCommandHandlerTests()
     {
         _handler = new ConvertGuestCommandHandler(
             _userRepositoryMock.Object,
-            _roleRepositoryMock.Object,
             _passwordHasherMock.Object,
-            _authResponseServiceMock.Object,
-            _tokenServiceMock.Object,
-            _timeProvider,
-            _blacklistServiceMock.Object);
+            _guestConversionServiceMock.Object,
+            TimeProvider.System);
     }
 
     [Fact]
@@ -88,23 +80,14 @@ public class ConvertGuestCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenValidGuest_ShouldConvertUser_AssignStandardRole_AndReturnAuthResponse()
+    public async Task Handle_WhenValidGuest_ShouldConvertUser_AndCompleteConversion()
     {
         // Arrange
         var guestUser = User.CreateGuest();
-        var guestRole = Role.Create(SystemRoles.Guest, "Guest");
-        guestUser.AssignRole(guestRole.Id);
-
-        var standardRole = Role.Create(SystemRoles.Standard, "Standard");
-
         _userRepositoryMock.Setup(r => r.GetByIdAsync(guestUser.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(guestUser);
         _userRepositoryMock.Setup(r => r.ExistsByEmailAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);
-        _roleRepositoryMock.Setup(r => r.GetByNameAsync(SystemRoles.Guest, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(guestRole);
-        _roleRepositoryMock.Setup(r => r.GetDefaultRoleAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(standardRole);
         _passwordHasherMock.Setup(p => p.HashPassword(It.IsAny<string>()))
             .Returns("new_hashed_pwd");
         var expectedResponse = new AuthResponse(
@@ -117,7 +100,7 @@ public class ConvertGuestCommandHandlerTests
             "raw_refresh_token",
             3600);
 
-        _authResponseServiceMock.Setup(a => a.CreateAuthResponseAsync(guestUser, "127.0.0.1", It.IsAny<CancellationToken>()))
+        _guestConversionServiceMock.Setup(c => c.CompleteConversionAsync(guestUser, "127.0.0.1", It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedResponse);
 
         var command = new ConvertGuestCommand(guestUser.Id, "converted@test.com", "Password123!", "127.0.0.1");
@@ -126,15 +109,10 @@ public class ConvertGuestCommandHandlerTests
         var response = await _handler.Handle(command, CancellationToken.None);
 
         // Assert
-        response.Should().NotBeNull();
-        response.UserId.Should().Be(guestUser.Id);
-        response.Email.Should().Be("converted@test.com");
-        response.IsGuest.Should().BeFalse();
+        response.Should().BeSameAs(expectedResponse);
         guestUser.IsGuest.Should().BeFalse();
         guestUser.Status.Should().Be(UserStatus.Active);
         guestUser.Email.Should().Be("converted@test.com");
-        guestUser.UserRoles.Should().NotContain(ur => ur.RoleId == guestRole.Id);
-        guestUser.UserRoles.Should().Contain(ur => ur.RoleId == standardRole.Id);
-        _authResponseServiceMock.Verify(a => a.CreateAuthResponseAsync(guestUser, "127.0.0.1", It.IsAny<CancellationToken>()), Times.Once);
+        guestUser.PasswordHash.Should().Be("new_hashed_pwd");
     }
 }
