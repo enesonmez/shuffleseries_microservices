@@ -131,7 +131,7 @@ Sistemdeki tüm kullanıcı profillerini (misafirler, e-posta/şifre kullanıcı
 | `Id` | `uuid` | Hayır | `gen_random_uuid()` | **Primary Key** |
 | `Email` | `varchar(256)` | Hayır | - | Kullanıcı e-posta adresi |
 | `NormalizedEmail`| `varchar(256)` | Hayır | - | Büyük harfe dönüştürülmüş e-posta. **Unique Partial Index:** `WHERE "IsDeleted" = false` |
-| `PasswordHash` | `varchar(512)` | Evet | `NULL` | PBKDF2 (SHA-512) şifre özeti: `yineleme:salt:hash`. Yineleme sayısı olmayan eski `salt:hash` kayıtları 100.000 sayılır ve ilk başarılı girişte yenilenir. Misafir ve doğrudan SSO girişlerinde `NULL` olabilir. |
+| `PasswordHash` | `varchar(512)` | Evet | `NULL` | Argon2id şifre özeti, PHC biçiminde: `$argon2id$v=19$m=19456,t=2,p=1$salt$hash`. Misafir ve doğrudan SSO girişlerinde `NULL` olabilir. |
 | `SecurityStamp` | `varchar(64)` | Hayır | - | Kullanıcı şifresi veya yetkileri değiştiğinde güncellenen güvenlik mührü |
 | `Status` | `varchar(32)` | Hayır | `'Active'` | Kullanıcı durumu (`Active`, `Inactive`, `Suspended`). B-Tree indeksli. |
 | `IsGuest` | `boolean` | Hayır | `false` | Misafir oturumu bayrağı. Kayıtlı hesaba dönüştürüldüğünde (`ConvertFromGuest`) `false` olur. |

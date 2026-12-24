@@ -114,6 +114,7 @@ Content-Type: application/json
 ### 🔴 3.3.1 Hesap Kilidi: 10 Hatalı Denemeden Sonra (POST - Too Many Requests)
 # Aynı e-posta için 15 dakika içinde 10 hatalı giriş yapıldıktan sonra (IP'den bağımsız) doğru parola da reddedilir.
 # Beklenen Sonuç: 429 Too Many Requests -> code: "LOGIN_ATTEMPTS_EXCEEDED"
+# Çok sayıda eşzamanlı girişte (parola hash sınırı): 429 Too Many Requests -> code: "RATE_LIMIT_EXCEEDED"
 POST {{Identity_HostAddress}}/api/auth/login
 Content-Type: application/json
 

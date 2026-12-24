@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection;
 using ShuffleSeries.Shared.Core.Web.Extensions;
 using ShuffleSeries.Shared.Core.Web.Helpers;
@@ -15,18 +16,7 @@ public static class RateLimitingExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            options.OnRejected = async (context, cancellationToken) =>
-            {
-                await ProblemDetailsWriter.WriteAsync(
-                    context.HttpContext,
-                    new ProblemDetailsDescriptor(
-                        StatusCodes.Status429TooManyRequests,
-                        "Too Many Requests",
-                        "Rate limit exceeded. Please try again later.",
-                        "RATE_LIMIT_EXCEEDED",
-                        "https://tools.ietf.org/html/rfc6585#section-4"),
-                    cancellationToken);
-            };
+            options.OnRejected = WriteRejectionAsync;
 
             // Global Limiter: Sistemin genelini kaba kuvvet (brute-force) ve DDoS saldırılarına karşı korur.
             // Kullanıcı login ise kullanıcı bazlı, değilse IP başına saniyede 100 isteğe izin verir.
@@ -68,4 +58,16 @@ public static class RateLimitingExtensions
 
         return services;
     }
+
+    /// <summary>Bütün servislerde aynı 429 ProblemDetails yanıtı (<c>RATE_LIMIT_EXCEEDED</c>).</summary>
+    public static async ValueTask WriteRejectionAsync(OnRejectedContext context, CancellationToken cancellationToken) =>
+        await ProblemDetailsWriter.WriteAsync(
+            context.HttpContext,
+            new ProblemDetailsDescriptor(
+                StatusCodes.Status429TooManyRequests,
+                "Too Many Requests",
+                "Rate limit exceeded. Please try again later.",
+                "RATE_LIMIT_EXCEEDED",
+                "https://tools.ietf.org/html/rfc6585#section-4"),
+            cancellationToken);
 }

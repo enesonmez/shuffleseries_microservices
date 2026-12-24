@@ -8,6 +8,6 @@ public interface IPasswordHasher
     string HashPassword(string password);
     bool VerifyPassword(string password, string passwordHash);
 
-    /// <summary>Hash güncel maliyetten ucuzsa true.</summary>
+    /// <summary>Hash güncel maliyetle üretilmediyse true.</summary>
     bool NeedsRehash(string passwordHash);
 }

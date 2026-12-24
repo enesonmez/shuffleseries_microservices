@@ -1,26 +1,25 @@
-using System.Diagnostics;
 using ShuffleSeries.Identity.Infrastructure.Services;
 
 namespace ShuffleSeries.Identity.Tests.Infrastructure.Services;
 
 public class PasswordHasherTests
 {
-    // PBKDF2-HMAC-SHA512, salt [1..16], 32 bayt çıktı; Python hashlib ile bağımsız hesaplandı.
+    // Salt [1..16], 32 bayt çıktı; Python argon2-cffi ile bağımsız hesaplandı.
     private const string VectorPassword = "TestVectorPassword123!";
-    private const string LegacyHash = "AQIDBAUGBwgJCgsMDQ4PEA==:ti06sjaXeqguZRogVkA/CtarTvJNHrjB3YWOWwR+1C0="; // 100.000
-    private const string CurrentHash = "220000:AQIDBAUGBwgJCgsMDQ4PEA==:AI05Fcuh9QtC1VM4YwFWxjlW/AVDCHMKgd9SUMc5cAc=";
+    private const string CurrentHash = "$argon2id$v=19$m=19456,t=2,p=1$AQIDBAUGBwgJCgsMDQ4PEA$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY";
+    private const string CheaperHash = "$argon2id$v=19$m=8192,t=1,p=1$AQIDBAUGBwgJCgsMDQ4PEA$Abus1T+q6P3mxkTlN98dLpLkqtp3j+Vc8/SNZRWDPlQ";
 
     private readonly PasswordHasher _hasher = new();
 
     [Fact]
-    public void HashPassword_ShouldStoreIterationCountSaltAndHash()
+    public void HashPassword_ShouldUseTheOwaspArgon2idCost_AndARandomSalt()
     {
         // Act
         var hash = _hasher.HashPassword("MySecretP@ssw0rd");
 
         // Assert
-        hash.Should().StartWith("220000:");
-        hash.Split(':').Should().HaveCount(3);
+        hash.Should().StartWith("$argon2id$v=19$m=19456,t=2,p=1$");
+        hash.Should().NotBe(_hasher.HashPassword("MySecretP@ssw0rd"));
     }
 
     [Fact]
@@ -51,9 +50,9 @@ public class PasswordHasherTests
     }
 
     [Theory]
-    [InlineData(LegacyHash)]
     [InlineData(CurrentHash)]
-    public void VerifyPassword_WithKnownPbkdf2HmacSha512Vector_ShouldUseStoredIterationCount(string knownHash)
+    [InlineData(CheaperHash)]
+    public void VerifyPassword_WithIndependentArgon2idVector_ShouldUseTheStoredCost(string knownHash)
     {
         _hasher.VerifyPassword(VectorPassword, knownHash).Should().BeTrue();
         _hasher.VerifyPassword("WrongPassword", knownHash).Should().BeFalse();
@@ -61,40 +60,28 @@ public class PasswordHasherTests
 
     [Theory]
     [InlineData("not-a-hash")]
-    [InlineData("0:AQIDBAUGBwgJCgsMDQ4PEA==:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")]
-    [InlineData("-5:AQIDBAUGBwgJCgsMDQ4PEA==:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")]
-    [InlineData("abc:AQIDBAUGBwgJCgsMDQ4PEA==:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=")]
-    [InlineData("220000:***:***")]
-    [InlineData("1:2:3:4")]
-    public void VerifyPassword_WithMalformedHash_ShouldReturnFalse(string malformedHash)
+    [InlineData("AQIDBAUGBwgJCgsMDQ4PEA==:ti06sjaXeqguZRogVkA/CtarTvJNHrjB3YWOWwR+1C0=")] // eski PBKDF2 biçimi
+    [InlineData("$argon2i$v=19$m=19456,t=2,p=1$AQIDBAUGBwgJCgsMDQ4PEA$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY")]
+    [InlineData("$argon2id$v=19$m=0,t=0,p=1$AQIDBAUGBwgJCgsMDQ4PEA$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY")]
+    [InlineData("$argon2id$v=19$m=19456,t=2,p=1$AQID$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY")]
+    [InlineData("$argon2id$v=19$m=19456,t=2,p=1$A$A")]
+    public void VerifyPassword_WithMalformedOrUnsupportedHash_ShouldReturnFalse(string malformedHash)
     {
         _hasher.VerifyPassword(VectorPassword, malformedHash).Should().BeFalse();
     }
 
     [Fact]
-    public void NeedsRehash_ShouldBeTrueOnlyForCheaperHashes()
+    public void NeedsRehash_ShouldBeTrueOnlyWhenTheCostDiffers()
     {
-        _hasher.NeedsRehash(LegacyHash).Should().BeTrue();
+        _hasher.NeedsRehash(CheaperHash).Should().BeTrue();
         _hasher.NeedsRehash(CurrentHash).Should().BeFalse();
         _hasher.NeedsRehash(_hasher.HashPassword(VectorPassword)).Should().BeFalse();
-        _hasher.NeedsRehash(_hasher.DummyPasswordHash).Should().BeFalse("sahte hash gerçek hash kadar sürmelidir");
     }
 
     [Fact]
-    public void VerifyPassword_WhenRejected_ShouldCostTheSameForLegacyCurrentAndDummyHash()
+    public void DummyPasswordHash_ShouldCostTheSameAsARealHash_AndMatchNothing()
     {
-        var current = MeasureRejection(CurrentHash);
-
-        // Tamamlama olmadan eski hash'in oranı 100/220 = 0,45 olur. En kısa ölçüm, paralel testlerin gürültüsünü eler.
-        (MeasureRejection(LegacyHash) / current).Should().BeInRange(0.7, 1.4);
-        (MeasureRejection(_hasher.DummyPasswordHash) / current).Should().BeInRange(0.7, 1.4);
+        _hasher.NeedsRehash(_hasher.DummyPasswordHash).Should().BeFalse("yoksa süre hesabın var olmadığını gösterir");
+        _hasher.VerifyPassword(VectorPassword, _hasher.DummyPasswordHash).Should().BeFalse();
     }
-
-    private double MeasureRejection(string hash) =>
-        Enumerable.Range(0, 7).Min(_ =>
-        {
-            var start = Stopwatch.GetTimestamp();
-            _hasher.VerifyPassword("WrongPassword", hash).Should().BeFalse();
-            return Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-        });
 }
