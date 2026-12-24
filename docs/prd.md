@@ -217,5 +217,6 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 | **Derin Bağlantı (Deep Link)** | Native App Scheme -> Web Fallback | "Hemen İzle" butonu cihazda yüklü platform uygulamasını (`nflx://` vb.) doğrudan ilgili içerikte açar. |
 | **Ön Yükleme (Prefetch Buffer)** | 3 - 5 Kart | İstemci sıfır gecikmeli kaydırma için sonraki kartları arka planda önceden belleğe alır. |
 | **Sıfır Sonuç (Zero-Result)** | Akıllı Öneri (Fallback) | Havuz tükendiğinde beyaz ekran yerine katalogda en çok birlikte geçen ruh hali ve platform genişletme önerisi sunulur. |
+| **Yedek Deste (Fallback)** | Günün Popülerleri | Öneri altyapısına geçici olarak ulaşılamazsa kullanıcı hata yerine en yüksek skorlu yapımlardan kart alır; pas geçilen kartlar ve kişisel tercihler bu sürede dikkate alınmaz. |
 | **Oylama Ağırlıkları (Weight Feedback)** | +%30 / +%10 / -%50 | Çift Başparmak (+%30), Beğendim (+%10), Beğenmedim (-%50) yapımın tür, ruh hali ve yönetmen ağırlıklarında birikir ve çıkma olasılığını değiştirir. |
 | **Seçim Dağılımı (Sampling)** | Softmax, iki katman | En skorer kart yerine olasılık ağırlıklı seçim yapılır (%75 ana havuz, %25 hidden gem). |
