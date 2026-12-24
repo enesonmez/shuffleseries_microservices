@@ -83,9 +83,10 @@ public static class DependencyInjection
 
         opts.Policies.Add(new IntegrationEventFailurePolicy(DependencyOutage.Matches));
 
-        // Two requests saved the same title at once: the loser runs again in a new scope and finds the row
+        // Requests saved the same title at once: the loser runs again in a new scope and finds the row.
+        // Twice, because it can lose two races: first for the copy of the title, then for the user's own row.
         opts.Policies.OnException<DbUpdateException>()
-            .RetryOnce();
+            .RetryTimes(2);
 
         opts.ListenToRabbitQueue(InboundQueueName, queue =>
             {
