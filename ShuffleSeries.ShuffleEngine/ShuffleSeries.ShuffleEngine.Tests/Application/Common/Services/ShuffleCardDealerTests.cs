@@ -115,6 +115,37 @@ public class ShuffleCardDealerTests
         response.Exhausted.Should().Be(new ShuffleExhaustedResponse(null, 0, 1));
     }
 
+    [Fact]
+    public void DealFromShowcase_ShouldApplyFiltersWithoutCallingTheStore()
+    {
+        var netflix = Guid.NewGuid();
+        var wanted = TestCandidates.Create(platformIds: [netflix]);
+        var held = TestCandidates.Create(platformIds: [netflix]);
+        var elsewhere = TestCandidates.Create(platformIds: [Guid.NewGuid()]);
+        var deal = Deal([], count: 5) with
+        {
+            Filter = TestCandidates.AnyTitle with { PlatformIds = [netflix], ExcludedIds = new HashSet<Guid> { held.Id } }
+        };
+
+        var response = ShuffleCardDealer.DealFromShowcase(deal, [TestSnapshots.Showcase(wanted, held, elsewhere)]);
+
+        response.IsFallback.Should().BeTrue();
+        response.Cards.Should().ContainSingle().Which.Id.Should().Be(wanted.Id);
+        _poolStore.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public void DealFromShowcase_WhenNothingMatches_ShouldStillExplainWhatToLoosen()
+    {
+        var elsewhere = TestCandidates.Create(platformIds: [Guid.NewGuid()]);
+        var deal = Deal([], count: 1) with { Filter = TestCandidates.AnyTitle with { PlatformIds = [Guid.NewGuid()] } };
+
+        var response = ShuffleCardDealer.DealFromShowcase(deal, [TestSnapshots.Showcase(elsewhere)]);
+
+        response.Cards.Should().BeEmpty();
+        response.Exhausted.Should().Be(new ShuffleExhaustedResponse(null, 0, 1));
+    }
+
     private static ShuffleDeal Deal(ShuffleCandidate[] pool, int count, Guid[]? excludeIds = null) =>
         new(Guid.NewGuid(), "en", count, pool, TestCandidates.AnyTitle with { ExcludedIds = new HashSet<Guid>(excludeIds ?? []) });
 

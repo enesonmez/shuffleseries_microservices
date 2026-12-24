@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Polly;
 using Quartz;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Infrastructure;
@@ -46,6 +47,8 @@ public static class DependencyInjection
         services.AddSingleton<IShufflePoolStore, RedisShufflePoolStore>();
         services.AddSingleton<IUserShuffleStateStore, RedisUserShuffleStateStore>();
         services.AddSingleton<IShuffleCandidateIndex, ShuffleCandidateIndex>();
+        services.AddResiliencePipeline(RedisStoreGuard.PipelineName, RedisStoreGuard.Configure);
+        services.AddSingleton<IShuffleStoreGuard, RedisStoreGuard>();
 
         // Internal Catalog gRPC Client (HTTP/2 Cleartext h2c + Microsoft Standard Resilience)
         var catalogGrpcAddress = configuration["CatalogGrpc:Address"] ?? "http://localhost:5012";

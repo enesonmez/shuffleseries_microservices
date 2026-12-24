@@ -32,11 +32,7 @@ public class GetShuffleCardsQueryHandlerTests
             .Setup(x => x.GetEpisodesByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<Guid> ids, CancellationToken _) => [.. ids.Select(id => TestSnapshots.Episode(id, Guid.NewGuid()))]);
 
-        _handler = new GetShuffleCardsQueryHandler(
-            _index.Object,
-            _userState.Object,
-            new ShuffleCardDealer(_poolStore.Object, _userState.Object),
-            TimeProvider.System);
+        _handler = CreateHandler(isStoreDown: false);
     }
 
     // stored entitlement: null = no record, otherwise whether it is premium
@@ -110,6 +106,54 @@ public class GetShuffleCardsQueryHandlerTests
 
         await act.Should().ThrowAsync<ShuffleItemNotFoundException>();
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Handle_WhenTheStoreIsDown_ShouldTrustTheTokenForPremium(bool hasClaim)
+    {
+        var movie = TestCandidates.Create(rating: 8.8);
+        GivenShowcase(ShuffleMediaKind.Movie, movie);
+        GivenShowcase(ShuffleMediaKind.Series);
+
+        var act = () => CreateHandler(isStoreDown: true)
+            .Handle(Query(ShuffleMode.VipWeekend) with { HasPremiumClaim = hasClaim }, CancellationToken.None);
+
+        if (hasClaim)
+        {
+            var response = (await act.Should().NotThrowAsync()).Subject;
+            response.IsFallback.Should().BeTrue();
+            response.Cards.Should().ContainSingle().Which.Id.Should().Be(movie.Id);
+        }
+        else
+        {
+            await act.Should().ThrowAsync<PremiumRequiredException>();
+        }
+
+        _userState.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Handle_WhenTheStoreIsDown_ShouldStillReportUnknownSeries()
+    {
+        GivenShowcase(ShuffleMediaKind.Series, TestCandidates.Create(kind: ShuffleMediaKind.Series));
+
+        var act = () => CreateHandler(isStoreDown: true)
+            .Handle(Query(ShuffleMode.SeriesEpisodes) with { SeriesId = Guid.NewGuid() }, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ShuffleItemNotFoundException>();
+    }
+
+    private GetShuffleCardsQueryHandler CreateHandler(bool isStoreDown) =>
+        new(
+            _index.Object,
+            _userState.Object,
+            new TestStoreGuard(isStoreDown),
+            new ShuffleCardDealer(_poolStore.Object, _userState.Object),
+            TimeProvider.System);
+
+    private void GivenShowcase(ShuffleMediaKind kind, params ShuffleCandidate[] titles) =>
+        _index.Setup(x => x.GetShowcase(kind)).Returns(TestSnapshots.Showcase(titles));
 
     private static GetShuffleCardsQuery Query(ShuffleMode mode) =>
         new(mode, Guid.NewGuid(), HasPremiumClaim: false, "en", Count: 5, [], []);

@@ -11,6 +11,7 @@ using Respawn;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
+using ShuffleSeries.ShuffleEngine.Infrastructure.Services;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -124,10 +125,23 @@ public class ShuffleEngineApiFactory : WebApplicationFactory<Program>, IAsyncLif
         });
     }
 
+    public Task PauseRedisAsync() => _redisContainer.PauseAsync();
+
+    public async Task UnpauseRedisAsync()
+    {
+        await _redisContainer.UnpauseAsync();
+
+        // The next test flushes Redis through this connection
+        while (!_redisConnection.IsConnected)
+        {
+            await Task.Delay(100);
+        }
+    }
+
     public async Task ResetStateAsync()
     {
         FakeCatalogClient.ResetToSeedCatalog();
-        Services.GetRequiredService<IShuffleCandidateIndex>().Invalidate();
+        ((ShuffleCandidateIndex)Services.GetRequiredService<IShuffleCandidateIndex>()).Clear();
 
         if (_dbConnection != default!)
         {

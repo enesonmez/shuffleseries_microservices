@@ -39,6 +39,31 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
         return new ShuffleCardsResponse(cards, cards.Count == 0 ? DescribeExhaustion(deal, filter) : null);
     }
 
+    /// <summary>
+    /// Deals from what this pod remembers. Filters still apply, but cooldown and tastes live in the store and are skipped.
+    /// </summary>
+    public static ShuffleCardsResponse DealFromShowcase(ShuffleDeal deal, IReadOnlyList<ShuffleShowcase> showcases)
+    {
+        var featured = deal with { Candidates = [.. showcases.SelectMany(s => s.Featured)] };
+        var cards = Draw(featured, deal.Filter, UserFeatureVector.Empty(deal.UserId, DateTime.MinValue))
+            .Take(deal.Count)
+            .Select(c => ToCard(c.Id, showcases, deal.Language))
+            .ToList();
+
+        return new ShuffleCardsResponse(
+            cards,
+            cards.Count == 0 ? DescribeExhaustion(featured, deal.Filter) : null,
+            IsFallback: true);
+    }
+
+    private static ShuffleCardResponse ToCard(Guid id, IReadOnlyList<ShuffleShowcase> showcases, string language)
+    {
+        var showcase = showcases.First(s => s.Media.ContainsKey(id) || s.Episodes.ContainsKey(id));
+        return showcase.Media.TryGetValue(id, out var media)
+            ? media.ToCard(language)
+            : showcase.Episodes[id].ToCard(language);
+    }
+
     private static List<ShuffleCandidate> Draw(ShuffleDeal deal, ShuffleFilter filter, UserFeatureVector tastes) =>
         ShuffleCardSelector.Draw(
             deal.Candidates,

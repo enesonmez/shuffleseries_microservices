@@ -135,9 +135,15 @@ def record_result(category: str, name: str, passed: bool, detail: str = ""):
 
 
 def test_case(category: str, name: str, method: str, path: str, expected_status: int, token: str = None, body: dict = None, validate_fn=None):
+    started = time.time()
     status, resp_body, headers = request(method, path, token=token, body=body)
+    elapsed = time.time() - started
     passed = status == expected_status
     detail = f"HTTP {status}"
+    if passed and status >= 400 and elapsed > 1:
+        # A retry rule meant for queue messages once made every client error take 2.6 seconds
+        record_result(category, name, False, f"HTTP {status} took {elapsed:.1f}s, client errors must be answered at once")
+        return resp_body, headers
     if passed and validate_fn is not None:
         ok, msg = validate_fn(resp_body, headers)
         passed = ok
@@ -225,6 +231,7 @@ def run_card_tests():
         first, second, gem = created
         movies = f"{cards}/movies?year={year}"
         test_case("CARDS", "Prefetch of 5 Deals Each Match Once", "GET", f"{movies}&count=5", 200, token=STANDARD_TOKEN, validate_fn=deals(created))
+        test_case("CARDS", "Healthy Redis Deals Personal Cards, Not the Fallback", "GET", movies, 200, token=STANDARD_TOKEN, validate_fn=lambda b, _: (b["isFallback"] is False, ""))
         test_case("CARDS", "First Card of a New User Is a Proven Title", "GET", movies, 200, token=GUEST_TOKEN,
                   validate_fn=lambda b, _: (b["cards"][0]["id"] in (first, second), b["cards"][0]["title"]))
         test_case("CARDS", "Platform Filter", "GET", f"{movies}&count=5&platformIds={prime}", 200, token=STANDARD_TOKEN, validate_fn=deals([gem]))

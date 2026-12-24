@@ -35,6 +35,7 @@ public class ShuffleEngineArchitectureTests : MicroserviceArchitectureTestBase
             typeof(IShufflePoolStore),
             typeof(IUserShuffleStateStore),
             typeof(IShuffleCandidateIndex),
+            typeof(IShuffleStoreGuard),
             typeof(ICatalogSyncGrpcClient),
             typeof(IShuffleCacheWarmingService),
             typeof(IInboxIdempotencyService)
