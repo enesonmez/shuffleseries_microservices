@@ -580,7 +580,9 @@ python3 scripts/scaffold_service.py ShuffleEngine --dry-run
 # Scaffold all 5 layers + 2 test suites, link to solution and ArchitectureTests
 python3 scripts/scaffold_service.py ShuffleEngine --port 5003
 
-# Verify build and universal architectural compliance
+# Sort the usings (their order depends on the service name), then verify the build and the tests.
+# The integration test starts PostgreSQL and RabbitMQ in Docker.
+dotnet format
 dotnet build
 dotnet test --filter FullyQualifiedName~ShuffleEngine
 ```

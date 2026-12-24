@@ -85,7 +85,7 @@ class ScaffoldEngine:
             self.register_solution()
             self.register_architecture_tests()
             print(f"\n✅ ShuffleSeries.{self.service_name} başarıyla üretildi ve çözüme eklendi!")
-            print(f"👉 Doğrulamak için: dotnet build && dotnet test --filter FullyQualifiedName~{self.service_name}")
+            print(f"👉 Doğrulamak için: dotnet format && dotnet build && dotnet test --filter FullyQualifiedName~{self.service_name}")
             print("👉 Wolverine ön-üretilmiş kodu için: scripts/wolverine-codegen.sh (çıktıyı commit'le)")
         else:
             print("\n✅ DRY-RUN tamamlandı. Tüm şablonlar ve bağımlılıklar geçerli.")
@@ -162,8 +162,7 @@ namespace {prefix}.Domain.Events;
 
 public sealed record {s}ItemCreatedDomainEvent(Guid Id, string Name) : IDomainEvent;
 """
-        manifest[f"{prefix}/{prefix}.Domain/Repositories/I{s}Repository.cs"] = f"""using ShuffleSeries.Shared.Core.Domain.Primitives;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
+        manifest[f"{prefix}/{prefix}.Domain/Repositories/I{s}Repository.cs"] = f"""using ShuffleSeries.Shared.Core.Domain.Repositories;
 using {prefix}.Domain.Entities;
 
 namespace {prefix}.Domain.Repositories;
@@ -273,7 +272,6 @@ public sealed class Create{s}ItemCommandValidator : AbstractValidator<Create{s}I
 """
         manifest[f"{prefix}/{prefix}.Application/Features/{s}Items/Commands/Create{s}Item/Create{s}ItemCommandHandler.cs"] = f"""using {prefix}.Domain.Entities;
 using {prefix}.Domain.Repositories;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 
 namespace {prefix}.Application.Features.{s}Items.Commands.Create{s}Item;
@@ -396,10 +394,9 @@ public static class DependencyInjection
 """
         manifest[f"{prefix}/{prefix}.Infrastructure/Persistence/{s}DbContext.cs"] = f"""using Microsoft.EntityFrameworkCore;
 using {prefix}.Domain.Entities;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
+using ShuffleSeries.Shared.Core.Infrastructure.Extensions;
 using ShuffleSeries.Shared.Core.Infrastructure.Persistence.Configurations;
-using ShuffleSeries.Shared.Core.Infrastructure.Persistence.Extensions;
 
 namespace {prefix}.Infrastructure.Persistence;
 
@@ -507,8 +504,7 @@ internal sealed class {s}Repository({s}DbContext context) : I{s}Repository
 
 public sealed record Create{s}ItemRequest(string Name);
 """
-        manifest[f"{prefix}/{prefix}.Api/Endpoints/{s}Endpoints.cs"] = f"""using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
+        manifest[f"{prefix}/{prefix}.Api/Endpoints/{s}Endpoints.cs"] = f"""using Microsoft.AspNetCore.Mvc;
 using Wolverine;
 using {prefix}.Api.Contracts.Requests;
 using {prefix}.Application.Features.{s}Items.Commands.Create{s}Item;
@@ -608,7 +604,8 @@ app.MapSharedHealthChecks();
 if (app.Environment.IsDevelopment())
 {{
     app.UseSharedSwagger();
-    await app.ApplyDatabaseMigrationsAsync<{s}DbContext>({s}DbSeeder.SeedAsync);
+    await app.ApplyDatabaseMigrationsAsync<{s}DbContext>(
+        (context, _) => {s}DbSeeder.SeedAsync(context));
 }}
 
 app.Map{s}Endpoints();
@@ -811,7 +808,12 @@ public class DependencyInjectionTests
     public void AddInfrastructure_ShouldRegister_DbContextAndRepositories()
     {s_open()}
         var services = new ServiceCollection();
-        var configuration = new ConfigurationBuilder().Build();
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {s_open()}
+                ["ConnectionStrings:Database"] = "Host=localhost;Database=testdb"
+            {s_close()})
+            .Build();
 
         services.AddInfrastructure(configuration);
 
@@ -870,6 +872,7 @@ public class Create{s}ItemCommandValidatorTests
         <PackageReference Include="System.Drawing.Common" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
         <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.RabbitMq" />
         <PackageReference Include="Testcontainers.Redis" />
         <PackageReference Include="WolverineFx.RuntimeCompilation" />
         <PackageReference Include="xunit" />
@@ -894,12 +897,12 @@ public class Create{s}ItemCommandValidatorTests
 """
         manifest[f"{prefix}/{prefix}.IntegrationTests/Infrastructure/{s}ApiFactory.cs"] = f"""using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
+using Respawn;
 using Testcontainers.PostgreSql;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
+using Testcontainers.RabbitMq;
 using {prefix}.Infrastructure.Persistence;
 
 namespace {prefix}.IntegrationTests.Infrastructure;
@@ -913,30 +916,55 @@ public class {s}ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         .WithPassword("postgres")
         .Build();
 
-    public string ConnectionString => _dbContainer.GetConnectionString();
+    private readonly RabbitMqContainer _rabbitMqContainer = new RabbitMqBuilder()
+        .WithImage("rabbitmq:3-management-alpine")
+        .WithUsername("guest")
+        .WithPassword("guest")
+        .Build();
+
+    private NpgsqlConnection _dbConnection = default!;
+    private Respawner _respawner = default!;
 
     public async Task InitializeAsync()
     {s_open()}
-        await _dbContainer.StartAsync();
+        await Task.WhenAll(_dbContainer.StartAsync(), _rabbitMqContainer.StartAsync());
+
+        // Program.cs reads these before the test configuration is applied
+        Environment.SetEnvironmentVariable("Vault__Enabled", "false");
+        Environment.SetEnvironmentVariable("Jwt__Secret", "integration-test-placeholder-not-a-real-secret");
+        Environment.SetEnvironmentVariable("Jwt__Issuer", "ShuffleSeries.Identity");
+        Environment.SetEnvironmentVariable("Jwt__Audience", "ShuffleSeries.Microservices");
+        Environment.SetEnvironmentVariable("ConnectionStrings__Database", _dbContainer.GetConnectionString());
+        Environment.SetEnvironmentVariable("MessageBroker__Host", _rabbitMqContainer.Hostname);
+        Environment.SetEnvironmentVariable("MessageBroker__Port", _rabbitMqContainer.GetMappedPublicPort(5672).ToString());
+        Environment.SetEnvironmentVariable("MessageBroker__Username", "guest");
+        Environment.SetEnvironmentVariable("MessageBroker__Password", "guest");
+
+        _dbConnection = new NpgsqlConnection(_dbContainer.GetConnectionString());
+        await _dbConnection.OpenAsync();
+
+        using var scope = Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<{s}DbContext>();
+        await dbContext.Database.MigrateAsync();
+        await {s}DbSeeder.SeedAsync(dbContext);
+
+        // __EFMigrationsHistory is not ignored: before the first migration it is the only table, and Respawn throws on none
+        _respawner = await Respawner.CreateAsync(_dbConnection, new RespawnerOptions
+        {s_open()}
+            DbAdapter = DbAdapter.Postgres,
+            SchemasToInclude = ["public"]
+        {s_close()});
     {s_close()}
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder) => builder.UseEnvironment("Testing");
+
+    public Task ResetStateAsync() => _respawner.ResetAsync(_dbConnection);
 
     public new async Task DisposeAsync()
     {s_open()}
-        await _dbContainer.DisposeAsync();
-    {s_close()}
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {s_open()}
-        builder.ConfigureTestServices(services =>
-        {s_open()}
-            services.RemoveAll<DbContextOptions<{s}DbContext>>();
-            services.AddDbContext<{s}DbContext>((sp, options) =>
-                options.UseNpgsql(ConnectionString)
-                       .AddInterceptors(
-                           sp.GetRequiredService<AuditableEntityInterceptor>(),
-                           sp.GetRequiredService<SoftDeleteInterceptor>(),
-                           sp.GetRequiredService<InsertOutboxMessagesInterceptor>()));
-        {s_close()});
+        await _dbConnection.DisposeAsync();
+        await base.DisposeAsync();
+        await Task.WhenAll(_dbContainer.DisposeAsync().AsTask(), _rabbitMqContainer.DisposeAsync().AsTask());
     {s_close()}
 {s_close()}
 """
@@ -946,31 +974,14 @@ public class {s}ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 public class {s}CollectionFixture : ICollectionFixture<{s}ApiFactory>
 {s_open()}{s_close()}
 """
-        manifest[f"{prefix}/{prefix}.IntegrationTests/Infrastructure/{s}IntegrationTestBase.cs"] = f"""using System.Net.Http.Json;
-using Npgsql;
-using Respawn;
-
-namespace {prefix}.IntegrationTests.Infrastructure;
+        manifest[f"{prefix}/{prefix}.IntegrationTests/Infrastructure/{s}IntegrationTestBase.cs"] = f"""namespace {prefix}.IntegrationTests.Infrastructure;
 
 [Collection("{s}IntegrationCollection")]
 public abstract class {s}IntegrationTestBase({s}ApiFactory factory) : IAsyncLifetime
 {s_open()}
-    protected readonly HttpClient Client = factory.CreateClient();
-    private Respawner _respawner = default!;
+    protected HttpClient Client {s_open()} get; {s_close()} = factory.CreateClient();
 
-    public async Task InitializeAsync()
-    {s_open()}
-        await using var connection = new NpgsqlConnection(factory.ConnectionString);
-        await connection.OpenAsync();
-
-        _respawner = await Respawner.CreateAsync(connection, new RespawnerOptions
-        {s_open()}
-            DbAdapter = DbAdapter.Postgres,
-            SchemasToInclude = ["public"]
-        {s_close()});
-
-        await _respawner.ResetAsync(connection);
-    {s_close()}
+    public Task InitializeAsync() => factory.ResetStateAsync();
 
     public Task DisposeAsync() => Task.CompletedTask;
 {s_close()}
