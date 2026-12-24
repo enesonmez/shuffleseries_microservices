@@ -27,14 +27,10 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.10");
 
-        for (var i = 0; i < 5; i++)
-        {
-            var response = await client.GetAsync("/api/auth/dummy-endpoint");
-            response.StatusCode.Should().NotBe(HttpStatusCode.TooManyRequests);
-        }
+        // All at once: one by one, the waits for the unreachable service can outlast the limiter's 1 second window
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => client.GetAsync("/api/auth/dummy-endpoint")));
 
-        var exceededResponse = await client.GetAsync("/api/auth/dummy-endpoint");
-        exceededResponse.StatusCode.Should().Be(HttpStatusCode.TooManyRequests);
+        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(1);
     }
 
     [Fact]
