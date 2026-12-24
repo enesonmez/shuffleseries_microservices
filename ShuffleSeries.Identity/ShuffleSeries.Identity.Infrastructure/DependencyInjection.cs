@@ -81,7 +81,7 @@ public static class DependencyInjection
                     trigger.ForJob(purgeGuestsJobKey)
                         .WithIdentity($"{nameof(PurgeAbandonedGuestAccountsJob)}-Trigger")
                         .WithSimpleSchedule(schedule =>
-                            schedule.WithIntervalInHours(24)
+                            schedule.WithIntervalInHours(1)
                                 .RepeatForever()));
         });
 

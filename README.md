@@ -300,6 +300,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 - **🔑 Password Management & Timing Attack Defense**: Passwords are hashed with Argon2id (19 MiB, 2 passes, the first choice of OWASP) through `NSec.Cryptography` (libsodium) and stored in the standard PHC format, so the cost travels with each hash. A hash with a different cost is replaced at the next successful sign-in without ending any session. An unknown email runs the same hash as a wrong password, so it is not answered noticeably faster. Changing the password (`POST /api/auth/change-password`) revokes active tokens and updates the Redis blacklist.
 - **Pre-Account Takeover Defense**: Strict `email_verified == "true"` validation on all incoming external social ID tokens (Google, Apple).
 - **Periodic Background Token Purge**: Efficient 30-day retention cleanup of expired/revoked refresh tokens via Quartz `PurgeExpiredRefreshTokensJob` utilizing EF Core `ExecuteDeleteAsync()` for zero-heap-allocation bulk deletion.
+- **Abandoned Guest Purge**: `PurgeAbandonedGuestAccountsJob` runs every hour and deletes up to 500 guests that had no session for 60 days. Each deletion and its `UserAccountDeletedEvent` outbox record are saved in one transaction, so other services can remove their data too.
 
 ### 11. High-Performance Redis Token Blacklist & Edge Enforcement (`Shared.Core` & `ApiGateway`)
 - **Two-Tier Revocation Strategy (OWASP API4)**:
