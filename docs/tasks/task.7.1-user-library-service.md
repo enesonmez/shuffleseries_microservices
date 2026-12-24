@@ -51,7 +51,7 @@ Dört yazma ucu da 204 döner.
 * **Event-Carried State Transfer:** Başka servisin verisinin, ihtiyaç kadar yerel kopyası.
 * **Inbox:** Aynı olay iki kez gelse de bir kez işlenir.
 * **Optimistic Concurrency (`xmin`):** Aynı içeriğin iki güncellemesi yarışırsa eski veri yazılmaz.
-* **Tek tekrar (`DbUpdateException`):** Çift dokunuşta ikinci istek tekil indekse çarpar, yeniden çalışır ve satırı bulur.
+* **İki tekrar (`DbUpdateException`):** Aynı anda gelen istek tekil indekse çarpar, yeniden çalışır ve satırı bulur. İki tekrar gerekir, çünkü istek önce içeriğin kopyası, sonra kullanıcının kendi satırı için yarışı kaybedebilir.
 * **gRPC deadline:** Catalog yanıt vermezse yeni içerik en çok 3 saniyede 503 alır.
 
 ## Nasıl Test Edilir?

@@ -139,15 +139,20 @@ public class LibraryEndpointsIntegrationTests(UserLibraryApiFactory factory) : U
     [Fact]
     public async Task SimultaneousAdds_ShouldAllSucceed_AndLeaveOneRowPerUser()
     {
-        var movie = Catalog.AddMovie("Inception");
+        const int titles = 20; // one title does not always hit both races
         using var otherUser = CreateClient(Guid.NewGuid());
 
-        // The first copy of the title and the first row of each user are all created in the same moment
-        await Task.WhenAll(Enumerable.Range(0, 5).SelectMany(_ =>
-            (Task[])[SaveAsync(Client, Watchlist, movie), SaveAsync(otherUser, Watchlist, movie)]));
+        for (var i = 0; i < titles; i++)
+        {
+            var movie = Catalog.AddMovie($"Movie {i}");
 
-        (await QueryDbAsync(db => db.LibraryItems.CountAsync())).Should().Be(2);
-        (await QueryDbAsync(db => db.MediaSnapshots.CountAsync())).Should().Be(1);
+            // The first copy of the title and the first row of each user are all created in the same moment
+            await Task.WhenAll(Enumerable.Range(0, 5).SelectMany(_ =>
+                (Task[])[SaveAsync(Client, Watchlist, movie), SaveAsync(otherUser, Watchlist, movie)]));
+        }
+
+        (await QueryDbAsync(db => db.LibraryItems.CountAsync())).Should().Be(2 * titles);
+        (await QueryDbAsync(db => db.MediaSnapshots.CountAsync())).Should().Be(titles);
     }
 
     [Fact]
