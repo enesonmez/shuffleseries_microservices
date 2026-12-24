@@ -19,7 +19,8 @@ public class IdentityArchitectureTests : MicroserviceArchitectureTestBase
     protected override IEnumerable<string> ForbiddenBoundedContextPrefixes =>
     [
         "ShuffleSeries.Catalog",
-        "ShuffleSeries.ShuffleEngine"
+        "ShuffleSeries.ShuffleEngine",
+        "ShuffleSeries.UserLibrary"
     ];
 
     protected override IEnumerable<string> CompositeKeyEntityExclusionNames =>
