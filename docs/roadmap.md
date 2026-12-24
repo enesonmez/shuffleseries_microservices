@@ -147,7 +147,7 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
     * 3. Ağırlıklı Rastgele Seçim: Softmax ile iki katman; %75 ana havuz, %25 gizli cevher (ağırlıklı puan >= 7.0, oy < 50.000).
   * Soğuk Başlangıç: Oyu, cooldown'ı ve elinde kartı olmayan kullanıcının ilk destesi yalnızca "Güvenli Başyapıtlar Havuzu"ndan gelir.
   * Sıfır Sonuç Durumu: Aday kalmadığında boş liste ile birlikte, katalogda en çok birlikte geçen ruh hali ve diğer platformlardaki kart sayısı önerilir.
-* [ ] Task 4.2b: Swipe Arenası, Bilet Doğrulaması ve Listemden Shuffle (Bağımlılık: Task 7.1 ve 8.1)
+* [ ] Task 4.2b: Swipe Arenası, Bilet Doğrulaması ve Listemden Shuffle (Bağımlılık: Task 7.1, 8.1; `my-list` için 7.2)
   * POST /api/shuffle/swipe-action (idempotency anahtarı ile): Swipe Arenası aksiyon yönetimi:
     * Bilet, kart çekilirken değil gösterilirken düşer: çarka ilk basışta ve sola kaydırmada 1 bilet; pas geçilen içeriğin 24 saatlik Cooldown'a alınması (Bilet sıfırsa kıtlık kancası yanıtı).
     * Sağa kaydırmada (Listeme Ekle) bilet düşmemesi (0 bilet); içeriğin rulet havuzundan kalıcı çıkarılması ve platform derin bağlantılı ("Hemen İzle" Deep Link) yanıt dönülmesi.
