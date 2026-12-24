@@ -6,6 +6,7 @@ using ShuffleSeries.Catalog.Infrastructure.Persistence;
 using ShuffleSeries.Shared.Core.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Outbox;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using ShuffleSeries.Shared.Core.Infrastructure.Outbox;
 using Wolverine;
 
@@ -54,9 +55,6 @@ public sealed class ProcessOutboxMessagesJob : IJob
         OutboxMessage outboxMessage,
         CancellationToken cancellationToken)
     {
-        Task PublishWithTimeoutAsync<T>(T message) =>
-            _messageBus.PublishAsync(message).AsTask().WaitAsync(cancellationToken);
-
         switch (domainEvent)
         {
             case MediaCreatedDomainEvent e:
@@ -65,7 +63,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.MediaId,
                     e.MediaType.ToString(),
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(mediaCreated);
+                await _messageBus.PublishConfirmedAsync(mediaCreated, cancellationToken);
                 return nameof(MediaCreatedEvent);
 
             case MediaUpdatedDomainEvent e:
@@ -74,7 +72,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.MediaId,
                     e.MediaType.ToString(),
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(mediaUpdated);
+                await _messageBus.PublishConfirmedAsync(mediaUpdated, cancellationToken);
                 return nameof(MediaUpdatedEvent);
 
             case MediaDeletedDomainEvent e:
@@ -83,7 +81,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.MediaId,
                     e.MediaType.ToString(),
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(mediaDeleted);
+                await _messageBus.PublishConfirmedAsync(mediaDeleted, cancellationToken);
                 return nameof(MediaDeletedEvent);
 
             case EpisodeCreatedDomainEvent e:
@@ -95,7 +93,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.EpisodeNumber,
                     e.IsStandalone,
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(epCreated);
+                await _messageBus.PublishConfirmedAsync(epCreated, cancellationToken);
                 return nameof(EpisodeCreatedEvent);
 
             case EpisodeUpdatedDomainEvent e:
@@ -107,7 +105,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.RuntimeMinutes,
                     e.ImdbRating,
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(epUpdated);
+                await _messageBus.PublishConfirmedAsync(epUpdated, cancellationToken);
                 return nameof(EpisodeUpdatedEvent);
 
             case EpisodeDeletedDomainEvent e:
@@ -115,7 +113,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     outboxMessage.Id,
                     e.EpisodeId,
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(epDeleted);
+                await _messageBus.PublishConfirmedAsync(epDeleted, cancellationToken);
                 return nameof(EpisodeDeletedEvent);
 
             case PlatformCreatedDomainEvent:
@@ -140,7 +138,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     _ => ("Genre", ((GenreDeletedDomainEvent)domainEvent).GenreId, "Deleted")
                 };
                 var taxEvent = new CatalogTaxonomyChangedEvent(outboxMessage.Id, taxType, entityId, action, outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(taxEvent);
+                await _messageBus.PublishConfirmedAsync(taxEvent, cancellationToken);
                 return nameof(CatalogTaxonomyChangedEvent);
 
             default:

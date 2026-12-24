@@ -10,17 +10,15 @@ using ShuffleSeries.Identity.Infrastructure.Persistence;
 using ShuffleSeries.Identity.Infrastructure.Persistence.Repositories;
 using ShuffleSeries.Identity.Infrastructure.Services;
 using ShuffleSeries.Identity.Infrastructure.Services.Social;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
-using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.ErrorHandling;
 using Wolverine.HealthChecks;
-using Wolverine.RabbitMQ;
 
 namespace ShuffleSeries.Identity.Infrastructure;
 
@@ -119,19 +117,11 @@ public static class DependencyInjection
 
     public static void AddIdentityMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
-            .AutoProvision();
+        opts.UseSharedRabbitMq(configuration, "shuffleseries.identity");
 
         // Lost race (row version or unique index): run once more on fresh data in a new scope, so the handler
         // answers with the right domain result instead of a 500.
         opts.Policies.OnException<DbUpdateException>()
             .RetryOnce();
-
-        // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)
-        opts.Publish(rule =>
-        {
-            rule.MessagesImplementing<IIntegrationEvent>()
-                .ToRabbitExchange("shuffleseries.identity");
-        });
     }
 }

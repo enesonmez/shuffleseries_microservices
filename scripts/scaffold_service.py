@@ -328,15 +328,14 @@ public sealed class Create{s}ItemCommandHandler(I{s}Repository repository, IUnit
         manifest[f"{prefix}/{prefix}.Infrastructure/DependencyInjection.cs"] = f"""using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.HealthChecks;
-using Wolverine.RabbitMQ;
 using {prefix}.Domain.Repositories;
 using {prefix}.Infrastructure.Persistence;
 using {prefix}.Infrastructure.Persistence.Repositories;
@@ -375,20 +374,7 @@ public static class DependencyInjection
 
     public static void Add{s}MessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {s_open()}
-        var rabbitHost = configuration["MessageBroker:Host"] ?? "localhost";
-        var rabbitPort = configuration["MessageBroker:Port"] ?? "5672";
-        var rabbitUser = configuration["MessageBroker:Username"] ?? "guest";
-        var rabbitPass = configuration["MessageBroker:Password"] ?? "guest";
-
-        opts.UseRabbitMq(new Uri($"amqp://{{rabbitUser}}:{{rabbitPass}}@{{rabbitHost}}:{{rabbitPort}}"))
-            .AutoProvision();
-
-        // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)
-        opts.Publish(rule =>
-        {{
-            rule.MessagesImplementing<IIntegrationEvent>()
-                .ToRabbitExchange("shuffleseries.{s_lower}");
-        }});
+        opts.UseSharedRabbitMq(configuration, "shuffleseries.{s_lower}");
     {s_close()}
 {s_close()}
 """

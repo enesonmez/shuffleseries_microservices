@@ -8,16 +8,14 @@ using ShuffleSeries.Catalog.Infrastructure.BackgroundJobs;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 using ShuffleSeries.Catalog.Infrastructure.Persistence.Repositories;
 using ShuffleSeries.Catalog.Infrastructure.Services;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
-using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.HealthChecks;
-using Wolverine.RabbitMQ;
 
 namespace ShuffleSeries.Catalog.Infrastructure;
 
@@ -89,14 +87,6 @@ public static class DependencyInjection
 
     public static void AddCatalogMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
-            .AutoProvision();
-
-        // RabbitMQ Outbound Event Routing (Strictly IIntegrationEvent to prevent internal domain event leakage)
-        opts.Publish(rule =>
-        {
-            rule.MessagesImplementing<IIntegrationEvent>()
-                .ToRabbitExchange("shuffleseries.catalog");
-        });
+        opts.UseSharedRabbitMq(configuration, "shuffleseries.catalog");
     }
 }

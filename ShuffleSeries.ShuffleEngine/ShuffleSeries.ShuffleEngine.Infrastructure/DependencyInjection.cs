@@ -3,9 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
 using Quartz;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Infrastructure;
-using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
@@ -97,8 +95,7 @@ public static class DependencyInjection
 
     public static void AddShuffleEngineMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
-            .AutoProvision();
+        opts.UseSharedRabbitMq(configuration, "shuffleseries.shuffleengine");
 
         opts.Policies.Add(new IntegrationEventFailurePolicy(RedisFailure.Matches));
 
@@ -111,12 +108,5 @@ public static class DependencyInjection
                 queue.BindExchange("shuffleseries.userlibrary");
             })
             .PreFetchCount(32);
-
-        // Outbound Integration Event Routing (Strictly IIntegrationEvent to block domain event leakage)
-        opts.Publish(rule =>
-        {
-            rule.MessagesImplementing<IIntegrationEvent>()
-                .ToRabbitExchange("shuffleseries.shuffleengine");
-        });
     }
 }

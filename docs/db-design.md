@@ -571,6 +571,7 @@ flowchart LR
     A -->|"Same ACID Transaction"| C[("OutboxMessages\nTable")]
     C -.->|"Quartz Polls\nProcessedOnUtc IS NULL"| D["Outbox Processor Job"]
     D -->|"Publish Integration Event"| E["RabbitMQ Exchange"]
+    E -->|"Publisher Confirm"| D
     D -->|"Mark Processed\nProcessedOnUtc = UtcNow"| C
 ```
 
@@ -580,9 +581,9 @@ flowchart LR
 | `Type` | `varchar(255)` | Hayır | - | Entegrasyon event'inin tam CLR tipi |
 | `Content` | `jsonb` | Hayır | - | Event'in JSON verisi (PostgreSQL native `jsonb`) |
 | `OccurredOnUtc` | `timestamp with time zone` | Hayır | - | Event'in fırlatıldığı an. Sıralı okuma için B-Tree indeksli. |
-| `ProcessedOnUtc`| `timestamp with time zone` | Evet | `NULL` | İşlenme tarihi. Henüz işlenmemişleri ultra hızlı çekmek için **Partial Index:** `WHERE "ProcessedOnUtc" IS NULL`. |
+| `ProcessedOnUtc`| `timestamp with time zone` | Evet | `NULL` | RabbitMQ mesajı onayladıktan sonra yazılır. Henüz işlenmemişleri ultra hızlı çekmek için **Partial Index:** `WHERE "ProcessedOnUtc" IS NULL`. |
 | `Error` | `text` | Evet | `NULL` | Hata fırlatıldıysa stack trace |
-| `RetryCount` | `integer` | Hayır | `0` | Yeniden deneme sayısı (Max 3, sonra poison quarantine) |
+| `RetryCount` | `integer` | Hayır | `0` | Mesajın kendi hatasındaki deneme sayısı (Max 3, sonra poison quarantine). Broker kesintisi artırmaz. |
 
 ---
 

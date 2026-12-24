@@ -6,6 +6,7 @@ using ShuffleSeries.Identity.Infrastructure.Persistence;
 using ShuffleSeries.Shared.Core.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Outbox;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using ShuffleSeries.Shared.Core.Infrastructure.Outbox;
 using Wolverine;
 
@@ -54,9 +55,6 @@ public sealed class ProcessOutboxMessagesJob : IJob
         OutboxMessage outboxMessage,
         CancellationToken cancellationToken)
     {
-        Task PublishWithTimeoutAsync<T>(T message) =>
-            _messageBus.PublishAsync(message).AsTask().WaitAsync(cancellationToken);
-
         switch (domainEvent)
         {
             case UserRegisteredDomainEvent e:
@@ -66,7 +64,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.Email,
                     e.IsGuest,
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(regEvent);
+                await _messageBus.PublishConfirmedAsync(regEvent, cancellationToken);
                 return nameof(UserRegisteredEvent);
 
             case UserAccountDeletedDomainEvent e:
@@ -75,7 +73,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.UserId,
                     e.Email,
                     outboxMessage.OccurredOnUtc);
-                await PublishWithTimeoutAsync(delEvent);
+                await _messageBus.PublishConfirmedAsync(delEvent, cancellationToken);
                 return nameof(UserAccountDeletedEvent);
 
             default:

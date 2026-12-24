@@ -33,6 +33,7 @@ Work towards the first version. Nothing has been released yet.
 - Under load, a finished Shuffle Engine warm-up could keep its lock, and `POST /api/shuffle/admin/warm-cache` was then skipped for up to two minutes.
 - Adding a title to the User Library could answer `500` when several requests added the same new title at once.
 - Guests removed after 60 days without a session now also send `UserAccountDeletedEvent`, so other services delete their data too. The cleanup runs every hour and removes up to 500 guests each time.
+- Events created while RabbitMQ was down, such as a deleted account, could be lost when the service restarted. They now wait in the outbox until RabbitMQ has stored them, however long the outage lasts.
 
 ### Security
 

@@ -107,7 +107,7 @@ public class ProcessOutboxMessagesJobTests(CatalogApiFactory factory) : CatalogI
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
 
         mockPublish.Setup(p => p.PublishAsync(It.IsAny<MediaCreatedEvent>(), It.IsAny<DeliveryOptions>()))
-            .ThrowsAsync(new InvalidOperationException("RabbitMQ connection refused"));
+            .ThrowsAsync(new InvalidOperationException("The message cannot be serialized"));
 
         var seriesId = Guid.NewGuid();
         var domainEvent = new MediaCreatedDomainEvent(seriesId, MediaType.Series);
@@ -128,7 +128,7 @@ public class ProcessOutboxMessagesJobTests(CatalogApiFactory factory) : CatalogI
 
         var processed = await dbContext.OutboxMessages.FirstAsync(m => m.Id == message.Id);
         processed.ProcessedOnUtc.Should().BeNull();
-        processed.Error.Should().Be("RabbitMQ connection refused");
+        processed.Error.Should().Be("The message cannot be serialized");
         processed.RetryCount.Should().Be(1);
     }
 

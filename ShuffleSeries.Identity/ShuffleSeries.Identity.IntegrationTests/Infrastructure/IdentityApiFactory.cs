@@ -152,6 +152,19 @@ public class IdentityApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public Task ResetDatabaseAsync() => ResetStateAsync();
 
+    public string BrokerConnectionString => _rabbitMqContainer.GetConnectionString();
+
+    // Stops RabbitMQ inside the container: a restarted container would come back on another host port.
+    public Task StopBrokerAsync() => RunRabbitMqCtlAsync("stop_app");
+
+    public Task StartBrokerAsync() => RunRabbitMqCtlAsync("start_app");
+
+    private async Task RunRabbitMqCtlAsync(string command)
+    {
+        var result = await _rabbitMqContainer.ExecAsync(["rabbitmqctl", command]);
+        result.ExitCode.Should().Be(0, result.Stderr);
+    }
+
     public new async Task DisposeAsync()
     {
         if (_dbConnection != default!)
