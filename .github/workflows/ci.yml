@@ -143,5 +143,8 @@ jobs:
       - name: 🎲 Build Shuffle Engine Service Container Image
         run: docker build -f ShuffleSeries.ShuffleEngine/ShuffleSeries.ShuffleEngine.Api/Dockerfile -t shuffleseries-shuffleengine:ci .
 
+      - name: 📚 Build User Library Service Container Image
+        run: docker build -f ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api/Dockerfile -t shuffleseries-userlibrary:ci .
+
       - name: 🚪 Build API Gateway Container Image
         run: docker build -f ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/Dockerfile -t shuffleseries-apigateway:ci .

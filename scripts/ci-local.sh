@@ -7,7 +7,7 @@
 # SDK sürümü global.json ile sabittir; CI da aynı dosyayı okur, böylece analizör sonuçları aynıdır.
 #
 # Kullanım:  scripts/ci-local.sh            # hızlı kapı
-#            scripts/ci-local.sh --docker   # ek olarak dört servis imajını derler
+#            scripts/ci-local.sh --docker   # ek olarak beş servis imajını derler
 # ==============================================================================
 
 set -euo pipefail
@@ -50,7 +50,7 @@ step "6/6 Birim, mimari ve entegrasyon testleri"
 dotnet test --no-build --configuration Release
 
 if [ "${1:-}" = "--docker" ]; then
-    for service in Catalog Identity ShuffleEngine ApiGateway; do
+    for service in Catalog Identity ShuffleEngine UserLibrary ApiGateway; do
         step "Docker imajı: $service"
         docker build -q -f "ShuffleSeries.$service/ShuffleSeries.$service.Api/Dockerfile" -t "shuffleseries-$(echo "$service" | tr '[:upper:]' '[:lower:]'):local" .
     done
