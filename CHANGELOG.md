@@ -28,6 +28,7 @@ Work towards the first version. Nothing has been released yet.
 ### Fixed
 
 - Apple and Google sign-in rejected every valid token.
+- Under load, a finished Shuffle Engine warm-up could keep its lock, and `POST /api/shuffle/admin/warm-cache` was then skipped for up to two minutes.
 
 ### Security
 

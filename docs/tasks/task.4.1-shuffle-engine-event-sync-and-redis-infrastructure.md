@@ -23,7 +23,7 @@ Bu görevde, ShuffleSeries platformunun en yüksek okuma/yazma trafiğini karş�
 
 4. **Cold-Start Cache Warming & Tekil Bölüm gRPC Senkronizasyonu:**
    - `Catalog.Api/Protos/catalog.proto` üzerine $O(1)$ tekil bölüm senkronizasyonu için `GetStandaloneEpisodeById` RPC'si ve dizi bazlı filtre (`series_id`) eklendi.
-   - `ShuffleCacheWarmingService` ve `EnsureShuffleCacheWarmJob` ile Redis boş olduğunda veya `forceRebuild: true` istendiğinde yerel `SemaphoreSlim(1, 1)` + dağıtık Redis kilidi (`StackExchange.Redis` `LockTakeAsync` / `LockReleaseAsync`) altında `Catalog` servisinden `PageSize = 100` sayfalı akışla tüm katalog ve bağımsız bölümler iki aşamalı `IBatch` pipeline üzerinden Redis'e dolduruldu; `forceRebuild: true` modunda ise `PruneStaleEntriesAsync` ile çevrimdışı silinmiş hayalet kayıtlar 3 sabit turlu pipeline ile süpürüldü.
+   - `ShuffleCacheWarmingService` ve `EnsureShuffleCacheWarmJob` ile Redis boş olduğunda veya `forceRebuild: true` istendiğinde yerel `SemaphoreSlim(1, 1)` + dağıtık Redis kilidi (`LockTakeAsync` ile alınır, sahibini doğrulayan Lua ile bırakılır) altında `Catalog` servisinden `PageSize = 100` sayfalı akışla tüm katalog ve bağımsız bölümler iki aşamalı `IBatch` pipeline üzerinden Redis'e dolduruldu; `forceRebuild: true` modunda ise `PruneStaleEntriesAsync` ile çevrimdışı silinmiş hayalet kayıtlar 3 sabit turlu pipeline ile süpürüldü.
 
 ---
 

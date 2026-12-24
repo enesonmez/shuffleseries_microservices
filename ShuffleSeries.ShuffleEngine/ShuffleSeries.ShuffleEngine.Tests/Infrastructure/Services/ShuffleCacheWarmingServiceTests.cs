@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Moq;
@@ -76,11 +77,7 @@ public class ShuffleCacheWarmingServiceTests
                 It.IsAny<TimeSpan>(),
                 It.IsAny<CommandFlags>()))
             .ReturnsAsync(true);
-        dbMock.Setup(x => x.LockReleaseAsync(
-                It.IsAny<RedisKey>(),
-                It.IsAny<RedisValue>(),
-                It.IsAny<CommandFlags>()))
-            .ReturnsAsync(true);
+        SetupLockRelease(dbMock, released: true);
 
         var redisMock = new Mock<IConnectionMultiplexer>();
         redisMock.Setup(x => x.GetDatabase(It.IsAny<int>(), It.IsAny<object>())).Returns(dbMock.Object);
@@ -143,7 +140,7 @@ public class ShuffleCacheWarmingServiceTests
         result.WasSkipped.Should().BeTrue();
         catalogMock.Verify(x => x.GetBulkMediaPageAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>()), Times.Never);
         poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Never);
-        dbMock.Verify(x => x.LockReleaseAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>()), Times.Never);
+        dbMock.Verify(x => x.ScriptEvaluateAsync(It.IsAny<string>(), It.IsAny<RedisKey[]?>(), It.IsAny<RedisValue[]?>(), It.IsAny<CommandFlags>()), Times.Never);
     }
 
     [Fact]
@@ -158,7 +155,7 @@ public class ShuffleCacheWarmingServiceTests
 
         var dbMock = new Mock<IDatabase>();
         dbMock.Setup(x => x.LockTakeAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<TimeSpan>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-        dbMock.Setup(x => x.LockReleaseAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
+        SetupLockRelease(dbMock, released: true);
 
         var redisMock = new Mock<IConnectionMultiplexer>();
         redisMock.Setup(x => x.GetDatabase(It.IsAny<int>(), It.IsAny<object>())).Returns(dbMock.Object);
@@ -179,6 +176,47 @@ public class ShuffleCacheWarmingServiceTests
         poolMock.Verify(x => x.PruneStaleEntriesAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Once);
         poolMock.Verify(x => x.MarkPoolWarmedAsync(It.IsAny<ShufflePoolWarmState>(), It.IsAny<CancellationToken>()), Times.Once);
         _candidateIndex.Verify(x => x.Invalidate(), Times.Once);
-        dbMock.Verify(x => x.LockReleaseAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>()), Times.Once);
+        dbMock.Verify(x => x.ScriptEvaluateAsync(It.IsAny<string>(), It.IsAny<RedisKey[]?>(), It.IsAny<RedisValue[]?>(), It.IsAny<CommandFlags>()), Times.Once);
     }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task EnsureWarmedAsync_ShouldLogWarningOnlyWhenLockIsNoLongerOursAtRelease(bool released, int expectedWarnings)
+    {
+        var catalogMock = new Mock<ICatalogSyncGrpcClient>();
+        catalogMock.Setup(x => x.GetBulkMediaPageAsync(1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogPagedResult<ShuffleMediaSnapshot>([], 0, 1, 100));
+        catalogMock.Setup(x => x.GetStandaloneEpisodesPageAsync(1, 100, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new CatalogPagedResult<ShuffleEpisodeSnapshot>([], 0, 1, 100));
+
+        var dbMock = new Mock<IDatabase>();
+        dbMock.Setup(x => x.LockTakeAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<TimeSpan>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
+        SetupLockRelease(dbMock, released);
+
+        var redisMock = new Mock<IConnectionMultiplexer>();
+        redisMock.Setup(x => x.GetDatabase(It.IsAny<int>(), It.IsAny<object>())).Returns(dbMock.Object);
+
+        var loggerMock = new Mock<ILogger<ShuffleCacheWarmingService>>();
+        loggerMock.Setup(x => x.IsEnabled(It.IsAny<LogLevel>())).Returns(true);
+
+        var service = new ShuffleCacheWarmingService(
+            Mock.Of<IShufflePoolStore>(),
+            _candidateIndex.Object,
+            catalogMock.Object,
+            redisMock.Object,
+            Options.Create(new RedisOptions()),
+            TimeProvider.System,
+            loggerMock.Object);
+
+        await service.EnsureWarmedAsync(forceRebuild: true);
+
+        loggerMock.Verify(
+            x => x.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), null, It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Exactly(expectedWarnings));
+    }
+
+    private static void SetupLockRelease(Mock<IDatabase> dbMock, bool released) =>
+        dbMock.Setup(x => x.ScriptEvaluateAsync(It.IsAny<string>(), It.IsAny<RedisKey[]?>(), It.IsAny<RedisValue[]?>(), It.IsAny<CommandFlags>()))
+            .ReturnsAsync(RedisResult.Create(released ? 1 : 0));
 }

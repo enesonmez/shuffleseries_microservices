@@ -23,6 +23,14 @@ internal sealed class ShuffleCacheWarmingService(
 {
     private const int SyncPageSize = PaginationRequest.MaxPageSize; // 100
 
+    // LockReleaseAsync blocks a thread until Redis answers its ownership check; past SyncTimeout it returns false and keeps the lock.
+    private const string ReleaseLockLuaScript = """
+        if redis.call('GET', KEYS[1]) == ARGV[1] then
+            return redis.call('DEL', KEYS[1])
+        end
+        return 0
+        """;
+
     private static readonly SemaphoreSlim _localWarmLock = new(1, 1);
 
     private string Prefix => redisOptions.Value.InstanceName ?? string.Empty;
@@ -206,7 +214,14 @@ internal sealed class ShuffleCacheWarmingService(
     {
         try
         {
-            await db.LockReleaseAsync(lockKey, lockToken);
+            var released = (int)await db.ScriptEvaluateAsync(ReleaseLockLuaScript, [lockKey], [lockToken]) == 1;
+            if (!released && logger.IsEnabled(LogLevel.Warning))
+            {
+                logger.LogWarning(
+                    "Redis warming lock {LockKey} was already gone or taken by another replica at release; warming may have outlived its {LeaseSeconds}s lease.",
+                    lockKey.ToString(),
+                    ShuffleRedisKeys.WarmLockLease.TotalSeconds);
+            }
         }
         catch (Exception ex)
         {
