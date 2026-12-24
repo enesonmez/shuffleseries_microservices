@@ -19,6 +19,7 @@ flowchart TD
     Gateway -->|"Reverse Proxy"| Shuffle["🎲 Shuffle Engine Service\n(In-Memory Roulette & Swipe)"]
     Shuffle -->|"gRPC (HTTP/2 h2c)\nCold Start & Roulette Sync"| Catalog
     Gateway -->|"Reverse Proxy"| Library["📚 User Library Service\n(Watchlist, Watched, Ratings)"]
+    Library -->|"gRPC (HTTP/2 h2c)\nFirst Save of a Title"| Catalog
     Gateway -->|"Reverse Proxy"| Gamification["🎟️ Tickets, Gamification & IAP\n(Streak, XP, Boiling Frog, Premium)"]
     Gateway -->|"Reverse Proxy"| Profile["👤 Profile & Preferences\n(PostgreSQL JSONB)"]
     Gateway -->|"Reverse Proxy"| Search["🔍 Search Service\n(Elasticsearch Engine)"]
@@ -32,6 +33,7 @@ flowchart TD
     Profile -->|"Transactional Outbox"| RabbitMQ
 
     RabbitMQ -->|"Subscribe (InBox)"| Shuffle
+    RabbitMQ -->|"Subscribe (InBox)"| Library
     RabbitMQ -->|"Subscribe (InBox)"| Search
     RabbitMQ -->|"Subscribe (InBox)"| Gamification
     RabbitMQ -->|"Subscribe (InBox)"| History
@@ -63,6 +65,7 @@ flowchart TD
     Vault -.->|"Inject Secrets at Bootstrap"| Identity
     Vault -.->|"Inject Secrets at Bootstrap"| Gateway
     Vault -.->|"Inject Secrets at Bootstrap"| Shuffle
+    Vault -.->|"Inject Secrets at Bootstrap"| Library
 ```
 
 ---
@@ -87,6 +90,7 @@ flowchart TD
         E_ID -->|"InBox"| C_ID2["🎟️ Tickets & Gamification (Init 14d Quota)"]:::sub
         E_ID -->|"InBox"| C_ID3["👤 Profile (Create Initial Profile)"]:::sub
         E_ID -->|"InBox"| C_ID4["📊 Analytics (GDPR Anonymization)"]:::sub
+        E_ID -->|"InBox"| C_ID5["📚 User Library (Erase Lists)"]:::sub
     end
 
     subgraph FLOW_CATALOG ["2️⃣ Content Catalog & Metadata Synchronization Stream"]
@@ -95,6 +99,7 @@ flowchart TD
         E_CAT -->|"InBox"| C_CAT1["🎲 Shuffle Engine (Redis Cache Sync)"]:::sub
         E_CAT -->|"InBox"| C_CAT2["🔍 Search Service (Elasticsearch Index)"]:::sub
         E_CAT -->|"InBox"| C_CAT3["🔔 Notification (New Media Push)"]:::sub
+        E_CAT -->|"InBox"| C_CAT4["📚 User Library (Refresh or Hide Saved Titles)"]:::sub
     end
 
     subgraph FLOW_SWIPE ["3️⃣ Swipe Arena & Real-Time Action Stream"]
@@ -134,8 +139,8 @@ flowchart TD
 
 | Stream / Pipeline | Publisher (Outbox) | Published Domain Events | InBox Consumers (Subscribers) | Architectural Function |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Identity & Auth** | `Identity Service` | `UserRegisteredEvent`<br>`UserAccountDeletedEvent` | • `Notification Service`<br>• `Tickets & Gamification`<br>• `Profile Service`<br>• `History & Analytics` | Onboarding lifecycle, welcome emails, 14-day honeymoon quota allocation, In-Place guest elevation (`ConvertFromGuest`), and GDPR right-to-be-forgotten cleanup. |
-| **2. Catalog & Metadata** | `Catalog Service` | `MediaCreated/Updated/Deleted`<br>`EpisodeCreated/Updated/Deleted`<br>`PlatformUpdatedEvent`<br>`MoodUpdatedEvent` | • `Shuffle Engine`<br>• `Search Service`<br>• `Notification Service` | Instant Redis memory-set synchronization, standalone episode roulette pools, Elasticsearch index updates with platform/mood facets, and push alerts for favorite genres. |
+| **1. Identity & Auth** | `Identity Service` | `UserRegisteredEvent`<br>`UserAccountDeletedEvent` | • `Notification Service`<br>• `Tickets & Gamification`<br>• `Profile Service`<br>• `User Library`<br>• `History & Analytics` | Onboarding lifecycle, welcome emails, 14-day honeymoon quota allocation, In-Place guest elevation (`ConvertFromGuest`), and GDPR right-to-be-forgotten cleanup. |
+| **2. Catalog & Metadata** | `Catalog Service` | `MediaCreated/Updated/Deleted`<br>`EpisodeCreated/Updated/Deleted`<br>`PlatformUpdatedEvent`<br>`MoodUpdatedEvent` | • `Shuffle Engine`<br>• `User Library`<br>• `Search Service`<br>• `Notification Service` | Instant Redis memory-set synchronization, up-to-date titles in users' lists, standalone episode roulette pools, Elasticsearch index updates with platform/mood facets, and push alerts for favorite genres. |
 | **3. Swipe Arena** | `Shuffle Engine` | `ShuffleSwipedEvent` | • `Tickets & Gamification`<br>• `History & Analytics` | Real-time asynchronous ticket deduction on pass/skip without blocking the UI, plus dwell-time telemetry logging. |
 | **4. User Library** | `User Library` | `MediaAddedToWatchlist`<br>`MediaWatchedEvent`<br>`MediaRatedEvent` | • `Tickets & Gamification`<br>• `Search Service`<br>• `History & Analytics` | Awarding +3 tickets on every 3 ratings, updating "Trending Roulettes" daily counts, and chronological watch history tracking. |
 | **5. Gamification & IAP** | `Tickets & Gamification` | `UserSubscribed/Cancelled`<br>`BadgeUnlockedEvent`<br>`LevelUpEvent`<br>`TicketBalanceExhausted` | • `Identity Service`<br>• `Shuffle Engine`<br>• `Notification Service`<br>• `Profile Service`<br>• `History & Analytics` | Dynamic Premium role promotion/demotion in Identity, real-time Redis entitlement caching, celebration badge push notifications, and revenue analytics. |
@@ -158,6 +163,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 | **`Identity Service`** | PostgreSQL | • Hybrid RBAC + PBAC<br>• Refresh Token Rotation (RTR)<br>• External Social SSO (`UserLogins`)<br>• Transactional Outbox | `Users`, `Roles`, `Permissions`, `UserRoles`, `RolePermissions`, `UserPermissions`, `RefreshTokens`, `UserLogins`, `OutboxMessages` |
 | **`Catalog Service`** | PostgreSQL | • Table-per-Hierarchy (TPH) for Media<br>• Entity Translation Pattern (i18n)<br>• Standalone Episode Partial Index<br>• Deep Linking (Web & App Schemes)<br>• Multi-Genre & 9-Mood Taxonomy | `Media` (`Movie`, `Series`), `MediaTranslations`, `Seasons`, `Episodes`, `EpisodeTranslations`, `Platforms`, `MediaPlatforms`, `EpisodePlatforms`, `Genres`, `GenreTranslations`, `MediaGenres`, `Moods`, `MoodTranslations`, `MediaMoods`, `OutboxMessages` |
 | **`Shuffle Engine Service`** | Redis + PostgreSQL | • Hybrid Redis Pools (`ZSET`, `HASH`, `SET`)<br>• `IMDb >= 7.5` Safety Net Masterpieces Pool<br>• Per-Item 24h Cooldown `ZSET` & Lua Feature Vector<br>• Distributed-Locked Cold-Start gRPC Warming<br>• Centralized PostgreSQL Transactional `InboxMessages` | Redis: `shuffle:media:{id}`, `shuffle:episode:{id}`, `shuffle:pool:*`, `shuffle:safety-net:*`, `cooldown:user:{id}`, `shuffle:user:{id}:affinity`, `shuffle:user:{id}:entitlement`<br>PostgreSQL: `InboxMessages`, `OutboxMessages` |
+| **`User Library Service`** | PostgreSQL | • One row per user and title<br>• Local copy of saved titles (`jsonb`), kept fresh by events<br>• Row version against out-of-order updates<br>• Transactional Inbox | `LibraryItems`, `MediaSnapshots`, `InboxMessages`, `OutboxMessages` |
 
 ---
 
@@ -192,6 +198,13 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 │   ├── ShuffleSeries.ShuffleEngine.Api/           # Minimal API card and admin sync endpoints (/api/shuffle) & OpenAPI
 │   ├── ShuffleSeries.ShuffleEngine.Tests/         # 1:1 SUT-mirrored unit tests (Domain, Consumers, Warming, gRPC client)
 │   └── ShuffleSeries.ShuffleEngine.IntegrationTests/ # Real Testcontainers (PostgreSQL, Redis & RabbitMQ) integration suite
+├── ShuffleSeries.UserLibrary/          # Watchlist and watched titles bounded context
+│   ├── ShuffleSeries.UserLibrary.Domain/          # LibraryItem aggregate, MediaSnapshot (local copy of a saved title)
+│   ├── ShuffleSeries.UserLibrary.Application/     # Save, remove and list features, 5 Inbox-guarded event consumers
+│   ├── ShuffleSeries.UserLibrary.Infrastructure/  # EF Core PostgreSQL persistence, Catalog gRPC client
+│   ├── ShuffleSeries.UserLibrary.Api/             # Minimal API endpoints (/api/library) & OpenAPI specification
+│   ├── ShuffleSeries.UserLibrary.Tests/           # Unit tests (Domain, Handlers, gRPC client, outage timing)
+│   └── ShuffleSeries.UserLibrary.IntegrationTests/ # Real Testcontainers (PostgreSQL & RabbitMQ) integration suite
 ├── ShuffleSeries.ArchitectureTests/    # Centralized Architecture Dependency Tests (NetArchTest.Rules)
 ├── ShuffleSeries.ApiGateway/           # YARP-based intelligent API Gateway
 │   ├── ShuffleSeries.ApiGateway.Api/              # Reverse proxy, Rate Limiting, Centralized Swagger aggregation
@@ -397,18 +410,40 @@ flowchart LR
 
 ---
 
-### 17. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
+### 17. 📚 Watchlist & Watched Titles (`ShuffleSeries.UserLibrary`)
+Two lists per user, for guests too: `/api/library/watchlist` and `/api/library/watched`. Each has `GET` (pages and a `type` filter), `POST` and `DELETE`.
+
+```mermaid
+flowchart LR
+    A["📱 POST /watchlist"] --> B{"Has anyone saved\nthis title before?"}
+    B -- "Yes" --> D[("🐘 LibraryItems\n+ MediaSnapshots")]
+    B -- "No" --> C["📦 Catalog (gRPC)"] --> D
+    E["📨 Catalog events"] --> D
+    F["📱 GET /watchlist"] --> D
+```
+
+- **One Row per User and Title**: A title is in one list at most. Posting it to the other list moves it.
+- **Safe to Repeat**: Every write answers `204`, also the second time. A phone that lost an answer simply sends the request again.
+- **Lists Do Not Need Catalog**: The service keeps a small copy of every saved title and updates it from Catalog events. When Catalog is down, lists still open; only a title nobody has saved yet gets `503`, within 3 seconds.
+- **Names Stay in Catalog**: Rows carry platform, mood and genre identifiers, so renaming one never makes a list stale.
+- **Deleted Titles Are Hidden, Not Erased**: They leave the lists and the counts, but the user's own row stays.
+- **Privacy**: The user always comes from the token. Removing a title or deleting the account erases the rows for good.
+- **Ready to Shuffle?**: `itemsNeededForShuffle` tells how many titles are missing before "Shuffle from my list" can start.
+
+---
+
+### 18. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
 
 ```mermaid
 flowchart LR
     Rule["📜 Declarative Standard\n(.agents/rules/architecture-standard.md)"] --> Scaffold["⚙️ Deterministic CLI\n(scripts/scaffold_service.py)"]
     Scaffold --> Onion["🧅 5-Layer Symmetric Service\n(Domain, App, Infra, Api, Tests)"]
-    Onion --> Fitness["🛡️ Executable Governance\n(MicroserviceArchitectureTestBase - 107 Tests)"]
+    Onion --> Fitness["🛡️ Executable Governance\n(MicroserviceArchitectureTestBase - 139 Tests)"]
 ```
 
 - **Declarative Guard (`.agents/rules/architecture-standard.md` & `AGENTS.md`)**: Complete architectural specification for all ShuffleSeries microservices, enforcing 5-layer Onion anatomy (`Domain`, `Application`, `Infrastructure`, `Api`, `Tests`, `IntegrationTests`), strict **1-Class-1-File** discipline, **1:1 SUT test folder mirroring**, pure BCL `Infrastructure` isolation (zero `Microsoft.AspNetCore.*` coupling), and standardized `Program.cs` middleware ordering.
 - **One Rule Set for Every AI Agent (`CLAUDE.md` & `.claude/`)**: `CLAUDE.md` imports `AGENTS.md`, and `.claude/{rules,skills,commands}` are symlinks to `.agents/{rules,skills,workflows}`. Edit files only under `.agents/`; Claude Code picks up the change automatically.
-- **Universal Architecture Test Base (`MicroserviceArchitectureTestBase`)**: Reusable `NetArchTest.Rules` fitness function base class enforcing **28+ automated invariants** per service (**74 total architecture tests** across Catalog, Identity, Shared.Core, and ApiGateway): layer dependency boundaries, cross-bounded-context isolation (`ForbiddenBoundedContextPrefixes`), zero `Microsoft.AspNetCore` references in `Infrastructure`, `public sealed` Wolverine CQRS handlers & commands/queries, `internal sealed` repositories & EF Core configurations, command-validator pairings, readonly aggregate root collections, async `CancellationToken` parameters, and Quartz concurrency controls.
+- **Universal Architecture Test Base (`MicroserviceArchitectureTestBase`)**: Reusable `NetArchTest.Rules` fitness function base class enforcing **28+ automated invariants** per service (**139 total architecture tests** across Catalog, Identity, Shuffle Engine, User Library, Shared.Core, and ApiGateway): layer dependency boundaries, cross-bounded-context isolation (`ForbiddenBoundedContextPrefixes`), zero `Microsoft.AspNetCore` references in `Infrastructure`, `public sealed` Wolverine CQRS handlers & commands/queries, `internal sealed` repositories & EF Core configurations, command-validator pairings, readonly aggregate root collections, async `CancellationToken` parameters, and Quartz concurrency controls.
 - **Deterministic Microservice Scaffolding Engine (`scripts/scaffold_service.py`)**: Production-ready Python CLI generating full 6-project Onion + Test suites in 2 seconds, pre-configured with `<InternalsVisibleTo>`, WolverineFx, FluentValidation, EF Core `IX_OutboxMessages_Pending` partial index, Redis & RabbitMQ health checks, OpenAPI, symmetric multi-layer `Dockerfile`, `launchSettings` ports, solution registration, and immediate `MicroserviceArchitectureTestBase` derivation.
 - **📦 Central Package Versions (`Directory.Packages.props`)**: every NuGet version lives in one file, so services cannot drift apart. Project files only name the packages they use.
 - **🐘 Real-Database Tests Only**: no test uses the EF Core InMemory provider. Anything that touches the database runs against real PostgreSQL in Testcontainers, including the Outbox (`FOR UPDATE SKIP LOCKED`) and Inbox (`INSERT ... ON CONFLICT`) SQL paths.
@@ -452,7 +487,7 @@ All backing infrastructure services (PostgreSQL, Redis, RabbitMQ, Vault) are orc
 
 | Service | Container Name | Host Port | Management UI / API | Default Credentials | Description |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **🐘 PostgreSQL** | `shuffleseries_postgres` | `5432` | `localhost:5432` | `admin` / `SuperSecretSecurePassword2026!!` | Relational store (Catalog, Identity, Outbox) |
+| **🐘 PostgreSQL** | `shuffleseries_postgres` | `5432` | `localhost:5432` | `admin` / `SuperSecretSecurePassword2026!!` | Relational store (one database per service) |
 | **🍃 MongoDB** | `shuffleseries_mongodb` | `27017` | `localhost:27017` | `admin` / `SuperSecretMongoPassword2026!!` | NoSQL document store (History & Analytics), profile `history` |
 | **⚡ Redis** | `shuffleseries_redis` | `6379` | `localhost:6379` | Auth: `SuperSecretRedisPassword2026!!` | In-memory cache, Shuffle store & Blacklist |
 | **🔎 Elasticsearch** | `shuffleseries_elasticsearch` | `9200` | `http://localhost:9200` | Single-node (Security disabled locally) | Search engine, autocomplete & indexing, profile `search` |
@@ -470,6 +505,7 @@ This boots:
 - `shuffleseries_identity_api` on port `5011` (`http://localhost:5011/swagger`)
 - `shuffleseries_catalog_api` on port `5010` (`http://localhost:5010/swagger`) and gRPC HTTP/2 (`h2c`) on port `5012`
 - `shuffleseries_shuffleengine_api` on port `5013` (`http://localhost:5013/swagger`)
+- `shuffleseries_userlibrary_api` on port `5014` (`http://localhost:5014/swagger`)
 - `shuffleseries_api_gateway` on port `5001` (`http://localhost:5001/swagger`)
 - All backing services connected via `shuffleseries_network`
 
@@ -525,7 +561,7 @@ A real phone cannot reach `127.0.0.1` on your Mac. `GATEWAY_BIND_ADDRESS` opens 
 ### ✅ Run the CI Checks Locally (before opening a PR)
 ```bash
 scripts/ci-local.sh            # secrets, format, NuGet audit, build, all tests
-scripts/ci-local.sh --docker   # also builds the four service images
+scripts/ci-local.sh --docker   # also builds the five service images
 ```
 The .NET SDK version is pinned in `global.json`, and CI reads the same file. If `dotnet` reports that the SDK is missing, install that version; this keeps analyzer results identical on your machine and in CI.
 
@@ -550,13 +586,13 @@ dotnet test --filter FullyQualifiedName~ShuffleEngine
 
 ### 🧪 Test Execution (Unit, Architecture, Real Integration & Pentest E2E)
 ShuffleSeries enforces a strict, multi-tiered testing strategy:
-- **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
-- **Architecture Dependency Tests (`ShuffleSeries.ArchitectureTests`):** Universal Architectural Fitness Functions (**107 tests**) via `NetArchTest.Rules` and `MicroserviceArchitectureTestBase` verifying layer boundaries (Domain, Application, Infrastructure, Api), cross-bounded-context isolation, command-validator pairings, aggregate root encapsulation, sealed handlers/validators, and CQRS/DDD conventions across all microservices.
-- **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
-- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 4 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, and the shuffle card endpoints.
+- **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`, `ShuffleSeries.UserLibrary.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
+- **Architecture Dependency Tests (`ShuffleSeries.ArchitectureTests`):** Universal Architectural Fitness Functions (**139 tests**) via `NetArchTest.Rules` and `MicroserviceArchitectureTestBase` verifying layer boundaries (Domain, Application, Infrastructure, Api), cross-bounded-context isolation, command-validator pairings, aggregate root encapsulation, sealed handlers/validators, and CQRS/DDD conventions across all microservices.
+- **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.UserLibrary.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
+- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 5 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, the shuffle card endpoints, and the user library.
 
 ```bash
-# Run all 1,450+ tests across the entire solution
+# Run all 1,580+ tests across the entire solution
 dotnet test
 
 # Run Architecture Dependency Tests (Fitness Functions)
@@ -565,6 +601,7 @@ dotnet test ShuffleSeries.ArchitectureTests/ShuffleSeries.ArchitectureTests.cspr
 # Run Real Integration Tests (with Testcontainers PostgreSQL, Redis & RabbitMQ)
 dotnet test ShuffleSeries.Catalog/ShuffleSeries.Catalog.IntegrationTests/ShuffleSeries.Catalog.IntegrationTests.csproj
 dotnet test ShuffleSeries.Identity/ShuffleSeries.Identity.IntegrationTests/ShuffleSeries.Identity.IntegrationTests.csproj
+dotnet test ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.IntegrationTests/ShuffleSeries.UserLibrary.IntegrationTests.csproj
 dotnet test ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.IntegrationTests/ShuffleSeries.ApiGateway.IntegrationTests.csproj
 
 # Run Master End-to-End & Penetration Testing Suites through YARP API Gateway
@@ -578,6 +615,9 @@ dotnet run --project ShuffleSeries.Identity/ShuffleSeries.Identity.Api
 
 # Catalog Service
 dotnet run --project ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api
+
+# User Library Service
+dotnet run --project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api
 
 # API Gateway
 dotnet run --project ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api
@@ -608,7 +648,7 @@ flowchart LR
 ```
 
 - **Clean Code Gate:** Automatically verifies code formatting (`dotnet format --verify-no-changes`).
-- **Code Coverage & Quality:** Collects XPlat Code Coverage (Cobertura & OpenCover) across **1,131 automated tests** (Unit, 74 Architecture Fitness Functions, and real PostgreSQL/Redis/RabbitMQ Testcontainers integration suites), achieving **93.1% code coverage** (exceeding the 80% Quality Gate threshold).
+- **Code Coverage & Quality:** Collects XPlat Code Coverage (Cobertura & OpenCover) across **1,585 automated tests** (Unit, 139 Architecture Fitness Functions, and real PostgreSQL/Redis/RabbitMQ Testcontainers integration suites), achieving **90.5% code coverage** (exceeding the 80% Quality Gate threshold).
 - **SonarQube Quality Gate:** Validates **0 Bugs**, **0 Vulnerabilities**, **0 Code Smells**, and **100% Security Hotspots Reviewed**.
 - **Container Verification:** Validates Docker builds for microservices and API Gateway on every push and pull request, enforcing the non-root `USER app` security standard.
 - **Fine-Grained Permission-Based Access Control (PBAC):** Every Catalog endpoint is secured via resource-level granular permissions (`catalog:movies:*`, `catalog:series:*`, `catalog:episodes:*`, `catalog:platforms:*`, `catalog:moods:*`, `catalog:genres:*`, `catalog:associations:manage`, `catalog:admin:read`) backed by idempotent database seeding (`IdentityDbSeeder`).
