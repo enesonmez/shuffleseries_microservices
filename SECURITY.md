@@ -59,8 +59,8 @@ The reference is the [OWASP API Security Top 10](https://owasp.org/API-Security/
 
 - **Tokens:** refresh tokens are stored only as SHA-256 hashes and change on every use. Using an old one ends all sessions of that user, except for a repeat within 30 seconds, which covers a lost answer.
 - **Sign-out and password change:** the Gateway and the services refuse revoked access tokens, through Redis.
-- **Passwords:** stored as salted PBKDF2 (HMAC-SHA512) hashes.
-- **Guessing:** sign-in endpoints accept 5 requests per second from one address, and 10 failed sign-ins for one account in 15 minutes lock it for a while.
+- **Passwords:** stored as salted Argon2id hashes, with the cost OWASP recommends.
+- **Guessing:** sign-in endpoints accept 5 requests per second from one address, and 10 failed sign-ins for one account in 15 minutes lock it for a while. Identity also limits how many passwords it hashes at the same time, so an attack from many addresses does not stop token refresh or guest sessions.
 - **Permissions:** the user comes from the verified token, never from the request. Every catalog and shuffle endpoint needs a permission.
 - **Errors and logs:** clients never see stack traces. Passwords and tokens are masked in logs.
 - **Containers:** the services run without root rights.

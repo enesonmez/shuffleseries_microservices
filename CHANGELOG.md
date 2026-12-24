@@ -36,5 +36,7 @@ Work towards the first version. Nothing has been released yet.
 - The limit on failed sign-ins could be bypassed with a look-alike letter in the email address.
 - Repeated failed sign-ins lock an account for a while, even when they come from different addresses.
 - A check stops commits that contain secrets.
+- Passwords are hashed with Argon2id instead of PBKDF2. **Breaking** for local databases: accounts created before this change cannot sign in with their password.
+- Sign-in attacks from many addresses no longer slow down token refresh and guest sessions. Sign-up, sign-in, guest conversion and password change can answer `429 RATE_LIMIT_EXCEEDED` when too many run at once.
 
 [Unreleased]: https://github.com/enesonmez/shuffleseries_microservices/commits/master

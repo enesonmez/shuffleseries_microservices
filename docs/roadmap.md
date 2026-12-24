@@ -77,7 +77,7 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Task 2.5: Identity Sıkılaştırma (Hardening), ConvertFromGuest Mimarisi ve Üretim Hazırlığı
   * MergeGuestAccount ve UserMergedEvent mimarisinin tamamen kaldırılarak, sektör standardı sürtünmesiz ConvertFromGuest (In-Place Elevation) mimarisine geçilmesi (UserId korunarak veritabanında yerinde dönüşüm, dağıtık mikroservislerde veri taşıma ihtiyacının sıfırlanması).
   * POST /api/auth/convert-guest: Misafir oturumunun aynı UserId ile kalıcı e-posta/şifre hesabına dönüştürülmesi ve UserRegisteredEvent fırlatılması.
-  * POST /api/auth/change-password: Mevcut şifre doğrulaması, yeni şifre PBKDF2 hashleme ve oturumların iptali ile şifre güncelleme desteği.
+  * POST /api/auth/change-password: Mevcut şifre doğrulaması, yeni şifre hashleme ve oturumların iptali ile şifre güncelleme desteği.
   * Sosyal Giriş Güvenlik Sıkılaştırması: BaseJwtSocialAuthProvider içinde email_verified claim denetimi ile Pre-Account Takeover koruması.
   * Zamanlama Saldırısı Koruması: LoginCommandHandler içinde kullanıcı bulunamadığında sahte hash (DummyHash) ile sabit zamanlı (constant-time) yanıt eşitliği.
   * API Gateway Güvenlik Altyapısı: Program.cs içinde UseForwardedHeaders middleware'i ile reverse proxy arkasında gerçek istemci IP çözümlemesi.
