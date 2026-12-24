@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -174,6 +175,23 @@ public class ShuffleEndpointsIntegrationTests(ShuffleEngineApiFactory factory)
 
         await AssertProblemAsync(
             await client.GetAsync($"/api/shuffle/similar/{Guid.NewGuid()}"), HttpStatusCode.NotFound, "SHUFFLE_ITEM_NOT_FOUND");
+    }
+
+    [Fact]
+    public async Task ClientErrors_ShouldBeAnsweredAtOnce_NotRetriedLikeQueueMessages()
+    {
+        await WarmAsync();
+        using var client = CreateUserClient();
+        await client.GetAsync("/api/shuffle/movies");
+
+        foreach (var path in new[] { "movies?count=9", "vip-weekend", $"similar/{Guid.NewGuid()}" })
+        {
+            var stopwatch = Stopwatch.StartNew();
+            var response = await client.GetAsync($"/api/shuffle/{path}");
+
+            ((int)response.StatusCode).Should().BeInRange(400, 404);
+            stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(1), path);
+        }
     }
 
     private IUserShuffleStateStore UserState => Factory.Services.GetRequiredService<IUserShuffleStateStore>();
