@@ -1,0 +1,97 @@
+@gateway = http://localhost:5001
+@direct = http://localhost:5014
+# Tokens: python3 e2e_tests/dev_tokens.py, then pick the "dev" environment in the IDE
+@userToken = {{StandardToken}}
+@guestToken = {{GuestToken}}
+@movieId = 00000000-0000-0000-0000-000000000001
+@moodId = 00000000-0000-0000-0000-000000000002
+
+### 1. Direct Liveness Probe (200 OK)
+GET {{direct}}/health/live
+
+### 2. Direct Readiness Probe (PostgreSQL + RabbitMQ + Wolverine) (200 OK)
+GET {{direct}}/health/ready
+
+### 3. Gateway Health Route (200 OK)
+GET {{gateway}}/library-api/health/live
+
+### 4. Gateway OpenAPI v3 Schema (200 OK)
+GET {{gateway}}/library-api/openapi/v1.json
+
+### 5. Add to the watchlist, with the mood it was found under (204 No Content; repeating it is safe)
+POST {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "mediaId": "{{movieId}}",
+  "moodId": "{{moodId}}"
+}
+
+### 6. Watchlist, newest first (200 OK; itemsNeededForShuffle is 0 when "Shuffle from my list" can start)
+GET {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}
+Accept-Language: tr
+
+### 7. Only movies, second page (200 OK). type: all, movies, series, episodes
+GET {{gateway}}/api/library/watchlist?type=movies&page=2&pageSize=20
+Authorization: Bearer {{userToken}}
+
+### 8. Move to watched, or save as watched directly (204 No Content)
+POST {{gateway}}/api/library/watched
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "mediaId": "{{movieId}}"
+}
+
+### 9. Watched titles (200 OK)
+GET {{gateway}}/api/library/watched
+Authorization: Bearer {{userToken}}
+
+### 10. Remove from the watchlist (204 No Content; does nothing while the title is in the watched list)
+DELETE {{gateway}}/api/library/watchlist/{{movieId}}
+Authorization: Bearer {{userToken}}
+
+### 11. Remove from watched (204 No Content)
+DELETE {{gateway}}/api/library/watched/{{movieId}}
+Authorization: Bearer {{userToken}}
+
+### 12. A guest has a library too, and never sees another user's (200 OK)
+GET {{gateway}}/api/library/watchlist
+Authorization: Bearer {{guestToken}}
+
+### 13. No token (401 AUTH_UNAUTHORIZED). There is no 403: every signed-in user manages their own library
+GET {{gateway}}/api/library/watchlist
+
+### 14. Empty identifier (400 VALIDATION_ERROR)
+POST {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "mediaId": "00000000-0000-0000-0000-000000000000"
+}
+
+### 15. Unknown type (400 Bad Request)
+GET {{gateway}}/api/library/watchlist?type=books
+Authorization: Bearer {{userToken}}
+
+### 16. Unknown title or an episode that is not standalone (404 LIBRARY_MEDIA_NOT_FOUND)
+POST {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "mediaId": "ffffffff-ffff-ffff-ffff-ffffffffffff"
+}
+
+### 17. Stop catalog-api, then add a title nobody has saved yet (503 CATALOG_UNAVAILABLE within 3 seconds)
+POST {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}
+Content-Type: application/json
+
+{
+  "mediaId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
+}

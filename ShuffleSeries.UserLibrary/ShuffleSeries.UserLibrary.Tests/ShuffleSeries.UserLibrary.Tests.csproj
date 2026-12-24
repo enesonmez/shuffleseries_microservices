@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Moq" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit" />
+        <Using Include="AwesomeAssertions" />
+        <Using Include="ShuffleSeries.Shared.Core.Application.Common.Interfaces" />
+        <Using Include="ShuffleSeries.Shared.Core.Domain.Constants" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Domain\ShuffleSeries.UserLibrary.Domain.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Infrastructure\ShuffleSeries.UserLibrary.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

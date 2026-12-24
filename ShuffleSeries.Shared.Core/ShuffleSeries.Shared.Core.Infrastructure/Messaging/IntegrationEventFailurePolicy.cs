@@ -8,13 +8,16 @@ using Wolverine.ErrorHandling;
 using Wolverine.Runtime;
 using Wolverine.Runtime.Handlers;
 
-namespace ShuffleSeries.ShuffleEngine.Infrastructure.Configuration;
+namespace ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 
 /// <summary>
 /// Retry rules for messages from the queue. They must not be global: Wolverine would also apply them to queries sent
 /// from HTTP endpoints, and a 404 would then be tried four times before the client sees it.
 /// </summary>
-internal sealed class IntegrationEventFailurePolicy : IHandlerPolicy
+/// <param name="isOutage">
+/// Recognizes a dependency that is down. Such a message goes back to the queue until the dependency returns.
+/// </param>
+public sealed class IntegrationEventFailurePolicy(Func<Exception, bool> isOutage) : IHandlerPolicy
 {
     private static readonly TimeSpan _outageRetryDelay = TimeSpan.FromSeconds(5);
 
@@ -23,7 +26,7 @@ internal sealed class IntegrationEventFailurePolicy : IHandlerPolicy
         foreach (var chain in chains.Where(c => typeof(IIntegrationEvent).IsAssignableFrom(c.MessageType)))
         {
             // An outage is not the message's fault. Dead-lettering it would lose a subscription or a rating.
-            chain.OnException(ex => RedisFailure.Matches(ex), "Redis is unavailable")
+            chain.OnException(ex => isOutage(ex), "A dependency is unavailable")
                 .CustomActionIndefinitely(WaitAndRequeueAsync, "Wait, then put the message back on the queue");
 
             // Poison messages: 3 retries, then the dead letter queue

@@ -1,6 +1,6 @@
 # 🗄️ ShuffleSeries Database Design Specification
 
-Bu doküman, ShuffleSeries mikroservis ekosisteminin veri katmanını oluşturan **Identity** ve **Catalog** servislerinin ilişkisel veritabanı (PostgreSQL) mimarisini, ER (Entity-Relationship) diyagramlarını, tablo yapılarını, indeks stratejilerini ve uygulanan kurumsal tasarım desenlerini (design patterns) detaylandırmaktadır.
+Bu doküman, ShuffleSeries mikroservis ekosisteminin veri katmanını oluşturan **Identity**, **Catalog**, **ShuffleEngine** ve **UserLibrary** servislerinin veritabanı mimarisini, ER (Entity-Relationship) diyagramlarını, tablo yapılarını, indeks stratejilerini ve uygulanan kurumsal tasarım desenlerini (design patterns) detaylandırmaktadır.
 
 ---
 
@@ -620,7 +620,52 @@ flowchart LR
 
 ---
 
-## 🛠️ 5. Veritabanı Bakım ve Taşıma (Migration) Komutları
+## 📚 5. ShuffleSeries.UserLibrary Veritabanı Mimarisi
+
+Veritabanı: `shuffleseries_library`. "İzleyeceklerim" ve "İzlediklerim" tek tabloda durur; hangi listede olduğunu `Status` söyler.
+
+```mermaid
+erDiagram
+    MediaSnapshots ||--o{ LibraryItems : "MediaId (RESTRICT)"
+    LibraryItems {
+        uuid Id PK
+        uuid UserId "JWT'den, başka serviste yaşar"
+        uuid MediaId FK
+        int Status "1 İzleyeceklerim, 2 İzlediklerim"
+        uuid MoodId "Eklenme sebebi, NULL olabilir"
+        timestamptz ListedAtUtc "Bu listeye girdiği an"
+    }
+    MediaSnapshots {
+        uuid Id PK "Catalog'daki film, dizi veya bölüm kimliği"
+        int Kind "1 Film, 2 Dizi, 3 Bağımsız bölüm"
+        uuid SeriesId "Yalnızca bölümde dolu"
+        jsonb Details "Satırda gösterilen her şey"
+        xid xmin "Satır sürümü"
+    }
+```
+
+İki tablo da `BaseEntity` denetim alanlarını taşır. `InboxMessages` ve `OutboxMessages` diğer servislerdekiyle aynıdır; outbox'ı Task 7.2 kullanacak.
+
+### 5.1. İndeksler
+
+| İndeks | Neden |
+| :--- | :--- |
+| `LibraryItems (UserId, MediaId)` tekil, `IsDeleted = false` | İçerik iki kez eklenemez ve iki listede birden olamaz |
+| `LibraryItems (UserId, Status, ListedAtUtc DESC)` | Bir listenin sayfasını sıralı okur |
+| `LibraryItems (MediaId)` | Yabancı anahtar |
+| `MediaSnapshots (SeriesId)`, `SeriesId IS NOT NULL` | Dizi değişince veya silinince kayıtlı bölümlerini bulur |
+
+### 5.2. Tasarım Tercihleri ("Neden?")
+
+* **Neden içeriğin kopyası var?** Liste, Catalog kapalıyken de açılmalı; tür filtresi ve sayfalama tek SQL sorgusunda yapılmalı. Kopya kullanıcı başına değil içerik başına tek satırdır.
+* **Neden `jsonb`?** Alanlar hep birlikte okunur ve yazılır, hiçbiriyle arama yapılmaz. Sorguda kullanılan `Kind` ve `SeriesId` ayrı sütundur.
+* **Neden platform, tür ve ruh hali adı yok?** Yalnızca kimlikleri tutulur. Adları istemci Catalog'dan alır, böylece ad değişince hiçbir satır eskimez.
+* **Neden `xmin`?** Aynı içeriğin iki güncellemesi aynı anda işlenebilir. Yavaş kalan, eski veriyi yazmak yerine çakışma alır ve Catalog'u yeniden okur.
+* **Silme:** Kullanıcının listesinden çıkardığı satır ve silinen hesabın satırları kalıcı silinir. Catalog'dan silinen içerikte yalnızca kopya `IsDeleted` olur; kullanıcının satırı kalır ama görünmez.
+
+---
+
+## 🛠️ 6. Veritabanı Bakım ve Taşıma (Migration) Komutları
 
 EF Core Code-First yaklaşımı ile hazırlanan veritabanı şemalarını yerel PostgreSQL üzerinde güncellemek için aşağıdaki komutlar kullanılır:
 
@@ -634,4 +679,9 @@ dotnet ef database update \
 dotnet ef database update \
   --project ShuffleSeries.Catalog/ShuffleSeries.Catalog.Infrastructure \
   --startup-project ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api
+
+# UserLibrary DB Migration Güncelleme
+dotnet ef database update \
+  --project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Infrastructure \
+  --startup-project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api
 ```

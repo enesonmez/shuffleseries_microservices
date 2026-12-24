@@ -214,6 +214,7 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 | **Pas Geçme Soğuma Süresi** | 24 Saat (1 Gün) | Sola kaydırılan içerik 24 saat boyunca aynı kullanıcıya tekrar önerilmez. |
 | **Listeye Eklenen İçerik** | Kalıcı Muafiyet | Sağa kaydırılan veya listeye eklenen yapımlar ana rulet havuzundan tamamen çıkarılır. |
 | **Listemden Shuffle Barajı** | Minimum 3 İçerik | İzleyeceklerim listesinde 3'ten az içerik varsa rulet başlatılmaz, boş durum rehberi açılır. |
+| **Katalogdan Silinen İçerik** | Listede Gizlenir | Katalogdan kaldırılan yapım "İzleyeceklerim" ve "İzlediklerim" listelerinde görünmez, sayılmaz; kullanıcının kaydı silinmez. |
 | **Derin Bağlantı (Deep Link)** | Native App Scheme -> Web Fallback | "Hemen İzle" butonu cihazda yüklü platform uygulamasını (`nflx://` vb.) doğrudan ilgili içerikte açar. |
 | **Ön Yükleme (Prefetch Buffer)** | 3 - 5 Kart | İstemci sıfır gecikmeli kaydırma için sonraki kartları arka planda önceden belleğe alır. |
 | **Sıfır Sonuç (Zero-Result)** | Akıllı Öneri (Fallback) | Havuz tükendiğinde beyaz ekran yerine katalogda en çok birlikte geçen ruh hali ve platform genişletme önerisi sunulur. |

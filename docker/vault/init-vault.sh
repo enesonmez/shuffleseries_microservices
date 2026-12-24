@@ -63,4 +63,10 @@ vault kv put -mount=secret shuffleseries/shuffleengine \
   "CatalogGrpc:Address=${CATALOG_GRPC_ADDRESS:-http://catalog.api:8081}" \
   "Logging:Sinks:File:Path=logs/shuffleengine-.json"
 
+# 6. User Library Service Specific Secrets & Config
+vault kv put -mount=secret shuffleseries/userlibrary \
+  "ConnectionStrings:Database=Host=${POSTGRES_HOST:-postgres};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_LIBRARY_DB_NAME:-shuffleseries_library};Username=${POSTGRES_DB_USER:-admin};Password=${POSTGRES_DB_PASSWORD:-SuperSecretSecurePassword2026!!};Maximum Pool Size=30;" \
+  "CatalogGrpc:Address=${CATALOG_GRPC_ADDRESS:-http://catalog.api:8081}" \
+  "Logging:Sinks:File:Path=logs/userlibrary-.json"
+
 echo "Vault initial secrets and configuration seeded successfully."

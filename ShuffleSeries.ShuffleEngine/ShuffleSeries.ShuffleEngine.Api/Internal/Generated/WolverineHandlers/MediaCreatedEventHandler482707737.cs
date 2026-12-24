@@ -32,9 +32,9 @@ namespace Internal.Generated.WolverineHandlers
             var catalogSyncGrpcClient = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.ICatalogSyncGrpcClient>(serviceScope.ServiceProvider);
             
             /*
-            * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
+            * Concrete type ShuffleSeries.Shared.Core.Infrastructure.Inbox.EfInboxIdempotencyService<ShuffleSeries.ShuffleEngine.Infrastructure.Persistence.ShuffleEngineDbContext> is not public, so requires service location
             */
-            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Shared.Core.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var mediaCreatedEvent = (ShuffleSeries.Shared.Core.Domain.Events.MediaCreatedEvent)context.Envelope.Message;
 

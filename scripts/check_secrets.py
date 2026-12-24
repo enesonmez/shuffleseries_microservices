@@ -31,7 +31,7 @@ PATTERNS = {
     "Google key": r"\b(AIza[\w-]{35}|GOCSPX-[\w-]{20,})",
     "Stripe or Slack key": r"\b([rs]k_live_[A-Za-z0-9]{16,}|xox[abprs]-[\w-]{10,})",
     "AI provider key": r"\bsk-(ant|proj)-[\w-]{20,}",
-    "password in an address": r"://[^\s/:@'\"<>${}]+:[^\s/@'\"<>${}]{3,}@",
+    "login in an address": r"://[^\s/:@'\"<>${}]+:[^\s/@'\"<>${}]{3,}@",
     "long secret value": r"(?i)(secret|token|passw(or)?d|api[_-]?key)\w*[\"']?\s*[:=]\s*[\"'](?=[^\"']*\d)[\w+/=.-]{24,}[\"']",
 }
 COMPILED = {kind: re.compile(pattern) for kind, pattern in PATTERNS.items()}
