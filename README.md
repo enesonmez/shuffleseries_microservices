@@ -432,6 +432,11 @@ All backing infrastructure services (PostgreSQL, Redis, RabbitMQ, Vault) are orc
    openssl rand -base64 48
    ```
 
+   Turn on the check that stops commits with secrets (once per clone):
+   ```bash
+   git config core.hooksPath .githooks
+   ```
+
 2. **Start All Infrastructure Services:**
    ```bash
    docker compose up -d
@@ -518,7 +523,7 @@ A real phone cannot reach `127.0.0.1` on your Mac. `GATEWAY_BIND_ADDRESS` opens 
 
 ### ✅ Run the CI Checks Locally (before opening a PR)
 ```bash
-scripts/ci-local.sh            # format, NuGet audit, build, all tests
+scripts/ci-local.sh            # secrets, format, NuGet audit, build, all tests
 scripts/ci-local.sh --docker   # also builds the four service images
 ```
 The .NET SDK version is pinned in `global.json`, and CI reads the same file. If `dotnet` reports that the SDK is missing, install that version; this keeps analyzer results identical on your machine and in CI.

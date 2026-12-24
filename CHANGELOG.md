@@ -1,0 +1,40 @@
+# Changelog
+
+All notable changes to the backend are listed here. The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), and versions will follow [Semantic Versioning](https://semver.org/).
+
+Write for the people who call the API or run the services. Put a new entry under **Unreleased** in the same pull request as the change, and mark a change that breaks clients with **Breaking**. The reasons behind a change belong in `docs/tasks/`.
+
+## [Unreleased]
+
+Work towards the first version. Nothing has been released yet.
+
+### Added
+
+- **API Gateway:** one address for all services, with token checks, rate limits and combined API documentation.
+- **Identity:** guest sessions, sign-up and sign-in with email, Apple or Google, token refresh, password change and account deletion.
+- Guests can become registered users without losing their account, with email or with Apple and Google (`POST /api/auth/convert-guest/social`).
+- **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
+- **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
+- Events between services that survive restarts, with automatic repeats.
+- `GATEWAY_BIND_ADDRESS`, which opens the local Gateway to a phone on the same Wi-Fi. It is closed by default.
+
+### Changed
+
+- A refresh request that is repeated within 30 seconds gets the same new token, instead of ending every session. This helps phones that lose an answer.
+- Changing a password, linking the first social account, or changing roles and permissions ends the user's existing sessions.
+- `JWT_SECRET` is required and has no default.
+- All local ports listen on `127.0.0.1` only.
+
+### Fixed
+
+- Apple and Google sign-in rejected every valid token.
+
+### Security
+
+- Passwords and tokens of failed commands are no longer written to the logs.
+- A sign-in that ran during a password change could keep a session that should have ended.
+- The limit on failed sign-ins could be bypassed with a look-alike letter in the email address.
+- Repeated failed sign-ins lock an account for a while, even when they come from different addresses.
+- A check stops commits that contain secrets.
+
+[Unreleased]: https://github.com/enesonmez/shuffleseries_microservices/commits/master

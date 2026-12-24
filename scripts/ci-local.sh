@@ -3,7 +3,7 @@
 # ShuffleSeries.Microservices - Local CI (pre-PR gate)
 # ==============================================================================
 # .github/workflows/ci.yml içindeki kapıları SonarQube olmadan, aynı sırayla çalıştırır:
-#   format -> restore (NuGet denetimi) -> zafiyet listesi -> build -> testler [-> Docker imajları]
+#   gizli bilgi -> format -> restore (NuGet denetimi) -> zafiyet listesi -> build -> testler [-> Docker imajları]
 # SDK sürümü global.json ile sabittir; CI da aynı dosyayı okur, böylece analizör sonuçları aynıdır.
 #
 # Kullanım:  scripts/ci-local.sh            # hızlı kapı
@@ -25,6 +25,11 @@ if ! docker info >/dev/null 2>&1; then
     echo "HATA: Docker çalışmıyor; entegrasyon testleri (Testcontainers) için gerekli." >&2
     exit 1
 fi
+
+step "Gizli bilgi denetimi"
+git config core.hooksPath .githooks # her commit'ten önce de çalışsın
+python3 -m unittest scripts/test_check_secrets.py
+python3 scripts/check_secrets.py --range origin/master..HEAD
 
 step "1/6 Kod formatı (dotnet format --verify-no-changes)"
 dotnet format --verify-no-changes
