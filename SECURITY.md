@@ -1,0 +1,90 @@
+# Security Policy
+
+This policy covers the ShuffleSeries backend: the API Gateway and the services behind it. The mobile app has its own repository and its own policy.
+
+## Supported versions
+
+There is no released version yet. Only the latest state of `master` receives security fixes.
+
+| Version | Supported |
+| :--- | :--- |
+| `master` | Yes |
+| Older commits and other branches | No |
+
+## Reporting a vulnerability
+
+**Do not open an issue, a discussion or a pull request for a vulnerability.** This repository is public.
+
+Use GitHub's private form instead: **[Report a vulnerability](https://github.com/enesonmez/shuffleseries_microservices/security/advisories/new)**. Only the maintainers can read it.
+
+Please include:
+
+- what an attacker could do, and what they need first
+- the steps to reproduce it, or a small proof of concept
+- the commit, the service and the endpoint
+- the `correlationId` from the error response, if there is one
+
+Do not include real personal data, passwords or tokens.
+
+### What happens next
+
+| Step | Target |
+| :--- | :--- |
+| We confirm that we received the report | 3 business days |
+| We tell you whether we can reproduce it, and how severe it is | 10 business days |
+| Critical fix, for example account takeover | 7 days after confirmation |
+| High severity fix | 30 days after confirmation |
+| Medium and low severity fix | 90 days after confirmation |
+
+Severity follows [CVSS 4.0](https://www.first.org/cvss/v4-0/). Please give us up to 90 days before you publish anything. We will agree on the date with you, and credit you if you want that.
+
+## Scope
+
+**In scope:** the services and the Gateway in this repository, authentication and permissions, how data is stored and passed between services, the container images, and the CI setup.
+
+**Out of scope:**
+
+- the default passwords in `.env.example` and the README. They are for a developer's own computer, where every port listens on `127.0.0.1` only
+- denial of service, spam and social engineering
+- flaws in third-party products such as PostgreSQL or RabbitMQ; report those to them
+- reports from automated scanners without a working example
+
+### Good faith research
+
+We will not take action against research that follows this policy. Run the stack on your own computer, use only your own test data, and stop as soon as you see someone else's data.
+
+## How the backend protects data
+
+The reference is the [OWASP API Security Top 10](https://owasp.org/API-Security/). The rules for contributors are in [threat-modeling.md](.agents/rules/threat-modeling.md).
+
+- **Tokens:** refresh tokens are stored only as SHA-256 hashes and change on every use. Using an old one ends all sessions of that user, except for a repeat within 30 seconds, which covers a lost answer.
+- **Sign-out and password change:** the Gateway and the services refuse revoked access tokens, through Redis.
+- **Passwords:** stored as salted PBKDF2 (HMAC-SHA512) hashes.
+- **Guessing:** sign-in endpoints accept 5 requests per second from one address, and 10 failed sign-ins for one account in 15 minutes lock it for a while.
+- **Permissions:** the user comes from the verified token, never from the request. Every catalog and shuffle endpoint needs a permission.
+- **Errors and logs:** clients never see stack traces. Passwords and tokens are masked in logs.
+- **Containers:** the services run without root rights.
+- **Dependencies:** a known vulnerable package fails the build.
+
+**A limit to know about:** when Redis is down, the check for revoked tokens lets requests through and writes a warning. A stolen access token can then work until it expires, 60 minutes at most by default.
+
+## Secrets
+
+- Real values live in `.env` or HashiCorp Vault, never in git. `.env.example` holds only examples.
+- **Change every password from `.env.example` before you open a port to anyone else.** They are public. `JWT_SECRET` has no default, because whoever knows it can sign in as anyone.
+- A check runs before every commit and stops it when it finds a secret. Turn it on once per clone:
+
+  ```bash
+  git config core.hooksPath .githooks
+  ```
+
+  CI repeats it for every new commit. Never skip it with `--no-verify`.
+- Development tokens and an old signing secret from before 22 December 2026 are still in the git history. They were replaced and no longer work.
+
+### If a secret leaks
+
+1. **Revoke it first**, at the service that issued it. This repository is public, so assume that someone has already copied it. Deleting the commit is not enough.
+2. Create a new one, and store it in `.env` or Vault. A new `JWT_SECRET` signs everyone out.
+3. Look at the logs for use you do not recognize.
+4. Remove the value from the code.
+5. Write down what happened in [lessons.md](docs/lessons.md), without the value.
