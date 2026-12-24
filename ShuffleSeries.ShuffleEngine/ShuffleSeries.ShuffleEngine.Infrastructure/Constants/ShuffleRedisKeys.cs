@@ -23,15 +23,6 @@ internal static class ShuffleRedisKeys
     public static string SafetyNetZSet(string prefix, ShuffleMediaKind kind) =>
         $"{prefix}shuffle:safety-net:{KindSegment(kind)}";
 
-    public static string PlatformIndexSet(string prefix, Guid platformId, ShuffleMediaKind kind) =>
-        $"{prefix}shuffle:idx:platform:{platformId}:{KindSegment(kind)}";
-
-    public static string MoodIndexSet(string prefix, Guid moodId, ShuffleMediaKind kind) =>
-        $"{prefix}shuffle:idx:mood:{moodId}:{KindSegment(kind)}";
-
-    public static string GenreIndexSet(string prefix, Guid genreId, ShuffleMediaKind kind) =>
-        $"{prefix}shuffle:idx:genre:{genreId}:{KindSegment(kind)}";
-
     public static string SeriesEpisodesSet(string prefix, Guid seriesId) =>
         $"{prefix}shuffle:idx:series:{seriesId}:episodes";
 

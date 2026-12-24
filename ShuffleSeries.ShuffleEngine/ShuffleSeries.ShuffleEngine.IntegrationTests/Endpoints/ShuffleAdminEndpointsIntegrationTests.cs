@@ -71,12 +71,12 @@ public class ShuffleAdminEndpointsIntegrationTests(ShuffleEngineApiFactory facto
         var inceptionKey = $"shuffleseries:shuffle:media:{FakeCatalogSyncGrpcClient.SeedMovieInceptionId}";
         var moviePoolKey = "shuffleseries:shuffle:pool:movies";
         var safetyMoviesKey = "shuffleseries:shuffle:safety-net:movies";
-        var moodSetKey = $"shuffleseries:shuffle:idx:mood:{FakeCatalogSyncGrpcClient.SeedMoodMindBendingId}:movies";
+        var seriesEpisodesKey = $"shuffleseries:shuffle:idx:series:{FakeCatalogSyncGrpcClient.SeedSeriesBlackMirrorId}:episodes";
 
         (await db.KeyTimeToLiveAsync(inceptionKey)).Should().NotBeNull().And.BeGreaterThan(TimeSpan.FromHours(23));
         (await db.KeyTimeToLiveAsync(moviePoolKey)).Should().NotBeNull().And.BeGreaterThan(TimeSpan.FromHours(23));
         (await db.KeyTimeToLiveAsync(safetyMoviesKey)).Should().NotBeNull().And.BeGreaterThan(TimeSpan.FromHours(23));
-        (await db.KeyTimeToLiveAsync(moodSetKey)).Should().NotBeNull().And.BeGreaterThan(TimeSpan.FromHours(23));
+        (await db.KeyTimeToLiveAsync(seriesEpisodesKey)).Should().NotBeNull().And.BeGreaterThan(TimeSpan.FromHours(23));
 
         (await db.SortedSetScoreAsync(safetyMoviesKey, FakeCatalogSyncGrpcClient.SeedMovieInceptionId.ToString())).Should().NotBeNull();
         (await db.SortedSetScoreAsync(safetyMoviesKey, FakeCatalogSyncGrpcClient.SeedMovieLowRatedId.ToString())).Should().BeNull();

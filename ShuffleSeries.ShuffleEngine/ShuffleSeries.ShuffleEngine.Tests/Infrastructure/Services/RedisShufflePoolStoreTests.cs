@@ -13,9 +13,6 @@ public class RedisShufflePoolStoreTests
     private static ShuffleMediaSnapshot CreateMovie(
         Guid id,
         double imdbRating = 8.5,
-        IReadOnlyList<Guid>? platforms = null,
-        IReadOnlyList<Guid>? moods = null,
-        IReadOnlyList<Guid>? genres = null,
         bool safetyNet = true) =>
         new(
             Id: id,
@@ -33,9 +30,9 @@ public class RedisShufflePoolStoreTests
             TotalSeasons: null,
             BaseQualityScore: 8.4,
             IsSafetyNetEligible: safetyNet,
-            PlatformIds: platforms ?? [],
-            MoodIds: moods ?? [],
-            GenreIds: genres ?? [],
+            PlatformIds: [],
+            MoodIds: [],
+            GenreIds: [],
             PlatformLinks: [],
             Translations: new Dictionary<string, ShuffleLocalizedText> { ["en"] = new("Dune", "Sci-fi") });
 
@@ -50,7 +47,7 @@ public class RedisShufflePoolStoreTests
         var readBatchMock = new Mock<IBatch>();
         readBatchMock
             .Setup(b => b.HashGetAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue[]>(), It.IsAny<CommandFlags>()))
-            .ReturnsAsync([newerTicks.ToString(), "1", "", "", "", "Denis Villeneuve"]);
+            .ReturnsAsync([newerTicks.ToString(), "1"]);
 
         var writeBatchMock = new Mock<IBatch>();
 
@@ -75,28 +72,24 @@ public class RedisShufflePoolStoreTests
     }
 
     [Fact]
-    public async Task UpsertMediaBatchAsync_WhenPlatformRemovedAndRatingDropped_ShouldCleanStaleIndexesAndSafetyNet()
+    public async Task UpsertMediaBatchAsync_WhenKindChangedAndRatingDropped_ShouldCleanOldPoolAndSafetyNet()
     {
         var mediaId = Guid.NewGuid();
-        var oldPlatformId = Guid.NewGuid();
-        var keptPlatformId = Guid.NewGuid();
         var oldTicks = new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc).Ticks;
         var newTicks = new DateTime(2026, 11, 27, 11, 0, 0, DateTimeKind.Utc).Ticks;
 
-        var movie = CreateMovie(mediaId, imdbRating: 6.8, platforms: [keptPlatformId], safetyNet: false);
+        var movie = CreateMovie(mediaId, imdbRating: 6.8, safetyNet: false);
 
         var readBatchMock = new Mock<IBatch>();
         readBatchMock
             .Setup(b => b.HashGetAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue[]>(), It.IsAny<CommandFlags>()))
-            .ReturnsAsync([oldTicks.ToString(), "1", $"{oldPlatformId},{keptPlatformId}", "", "", "Denis Villeneuve"]);
+            .ReturnsAsync([oldTicks.ToString(), "2"]);
 
         var writeBatchMock = new Mock<IBatch>();
         writeBatchMock.Setup(b => b.HashSetAsync(It.IsAny<RedisKey>(), It.IsAny<HashEntry[]>(), It.IsAny<CommandFlags>())).Returns(Task.CompletedTask);
         writeBatchMock.Setup(b => b.KeyExpireAsync(It.IsAny<RedisKey>(), It.IsAny<TimeSpan?>(), It.IsAny<ExpireWhen>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
         writeBatchMock.Setup(b => b.SortedSetAddAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<double>(), It.IsAny<SortedSetWhen>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
         writeBatchMock.Setup(b => b.SortedSetRemoveAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-        writeBatchMock.Setup(b => b.SetAddAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-        writeBatchMock.Setup(b => b.SetRemoveAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
 
         var dbMock = new Mock<IDatabase>();
         dbMock.SetupSequence(d => d.CreateBatch(It.IsAny<object?>()))
@@ -111,62 +104,17 @@ public class RedisShufflePoolStoreTests
         await store.UpsertMediaBatchAsync([movie], newTicks);
 
         writeBatchMock.Verify(
-            b => b.SetRemoveAsync(
-                (RedisKey)$"test:shuffle:idx:platform:{oldPlatformId}:movies",
+            b => b.SortedSetRemoveAsync(
+                (RedisKey)"test:shuffle:pool:series",
                 (RedisValue)mediaId.ToString(),
                 It.IsAny<CommandFlags>()),
             Times.Once);
-        writeBatchMock.Verify(
-            b => b.SetRemoveAsync(
-                (RedisKey)$"test:shuffle:idx:platform:{keptPlatformId}:movies",
-                It.IsAny<RedisValue>(),
-                It.IsAny<CommandFlags>()),
-            Times.Never);
         writeBatchMock.Verify(
             b => b.SortedSetRemoveAsync(
                 (RedisKey)"test:shuffle:safety-net:movies",
                 (RedisValue)mediaId.ToString(),
                 It.IsAny<CommandFlags>()),
             Times.Once);
-    }
-
-    [Fact]
-    public async Task RemoveTaxonomyIndexAsync_WhenValidTaxonomy_ShouldDeleteAllThreeKindSets()
-    {
-        var moodId = Guid.NewGuid();
-        var dbMock = new Mock<IDatabase>();
-        dbMock.Setup(d => d.KeyDeleteAsync(It.IsAny<RedisKey[]>(), It.IsAny<CommandFlags>())).ReturnsAsync(3);
-
-        var redisMock = new Mock<IConnectionMultiplexer>();
-        redisMock.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object?>())).Returns(dbMock.Object);
-
-        var store = new RedisShufflePoolStore(redisMock.Object, Options.Create(new RedisOptions { InstanceName = "test:" }));
-
-        await store.RemoveTaxonomyIndexAsync("Mood", moodId);
-
-        dbMock.Verify(
-            d => d.KeyDeleteAsync(
-                It.Is<RedisKey[]>(keys =>
-                    keys.Length == 3 &&
-                    keys.Contains((RedisKey)$"test:shuffle:idx:mood:{moodId}:movies") &&
-                    keys.Contains((RedisKey)$"test:shuffle:idx:mood:{moodId}:series") &&
-                    keys.Contains((RedisKey)$"test:shuffle:idx:mood:{moodId}:episodes")),
-                It.IsAny<CommandFlags>()),
-            Times.Once);
-    }
-
-    [Fact]
-    public async Task RemoveTaxonomyIndexAsync_WhenUnknownTaxonomy_ShouldNotCallRedis()
-    {
-        var dbMock = new Mock<IDatabase>();
-        var redisMock = new Mock<IConnectionMultiplexer>();
-        redisMock.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object?>())).Returns(dbMock.Object);
-
-        var store = new RedisShufflePoolStore(redisMock.Object, Options.Create(new RedisOptions { InstanceName = "test:" }));
-
-        await store.RemoveTaxonomyIndexAsync("UnknownType", Guid.NewGuid());
-
-        dbMock.Verify(d => d.KeyDeleteAsync(It.IsAny<RedisKey[]>(), It.IsAny<CommandFlags>()), Times.Never);
     }
 
     [Fact]
@@ -202,7 +150,6 @@ public class RedisShufflePoolStoreTests
     {
         var freshId = Guid.NewGuid();
         var staleId = Guid.NewGuid();
-        var stalePlatformId = Guid.NewGuid();
         var syncTicks = new DateTime(2026, 11, 27, 12, 0, 0, DateTimeKind.Utc).Ticks;
         var oldTicks = syncTicks - TimeSpan.FromMinutes(10).Ticks;
 
@@ -220,15 +167,14 @@ public class RedisShufflePoolStoreTests
         var metaBatch = new Mock<IBatch>();
         metaBatch
             .Setup(b => b.HashGetAsync((RedisKey)$"test:shuffle:media:{freshId}", It.IsAny<RedisValue[]>(), It.IsAny<CommandFlags>()))
-            .ReturnsAsync([syncTicks.ToString(), "1", "", "", "", ""]);
+            .ReturnsAsync([syncTicks.ToString(), "1"]);
         metaBatch
             .Setup(b => b.HashGetAsync((RedisKey)$"test:shuffle:media:{staleId}", It.IsAny<RedisValue[]>(), It.IsAny<CommandFlags>()))
-            .ReturnsAsync([oldTicks.ToString(), "1", stalePlatformId.ToString(), "", "", ""]);
+            .ReturnsAsync([oldTicks.ToString(), "1"]);
 
         var writeBatch = new Mock<IBatch>();
         writeBatch.Setup(b => b.KeyDeleteAsync(It.IsAny<RedisKey>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
         writeBatch.Setup(b => b.SortedSetRemoveAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-        writeBatch.Setup(b => b.SetRemoveAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
 
         var dbMock = new Mock<IDatabase>();
         dbMock.SetupSequence(d => d.CreateBatch(It.IsAny<object?>()))
@@ -246,6 +192,5 @@ public class RedisShufflePoolStoreTests
         writeBatch.Verify(b => b.KeyDeleteAsync((RedisKey)$"test:shuffle:media:{staleId}", It.IsAny<CommandFlags>()), Times.Once);
         writeBatch.Verify(b => b.KeyDeleteAsync((RedisKey)$"test:shuffle:media:{freshId}", It.IsAny<CommandFlags>()), Times.Never);
         writeBatch.Verify(b => b.SortedSetRemoveAsync((RedisKey)"test:shuffle:pool:movies", (RedisValue)staleId.ToString(), It.IsAny<CommandFlags>()), Times.Once);
-        writeBatch.Verify(b => b.SetRemoveAsync((RedisKey)$"test:shuffle:idx:platform:{stalePlatformId}:movies", (RedisValue)staleId.ToString(), It.IsAny<CommandFlags>()), Times.Once);
     }
 }

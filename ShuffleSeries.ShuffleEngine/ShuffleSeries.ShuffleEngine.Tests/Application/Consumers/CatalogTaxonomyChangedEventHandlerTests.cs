@@ -8,10 +8,9 @@ namespace ShuffleSeries.ShuffleEngine.Tests.Application.Consumers;
 public class CatalogTaxonomyChangedEventHandlerTests
 {
     [Fact]
-    public async Task Handle_WhenTaxonomyDeleted_ShouldRemoveTaxonomyIndex()
+    public async Task Handle_WhenTaxonomyDeleted_ShouldInvalidateWarmMarker()
     {
-        var moodId = Guid.NewGuid();
-        var evt = new CatalogTaxonomyChangedEvent(Guid.NewGuid(), "Mood", moodId, "Deleted", DateTime.UtcNow);
+        var evt = new CatalogTaxonomyChangedEvent(Guid.NewGuid(), "Mood", Guid.NewGuid(), "Deleted", DateTime.UtcNow);
 
         var inboxMock = new Mock<IInboxIdempotencyService>();
         inboxMock
@@ -27,7 +26,6 @@ public class CatalogTaxonomyChangedEventHandlerTests
 
         await handler.Handle(evt, CancellationToken.None);
 
-        poolMock.Verify(x => x.RemoveTaxonomyIndexAsync("Mood", moodId, It.IsAny<CancellationToken>()), Times.Once);
         poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
@@ -54,6 +52,5 @@ public class CatalogTaxonomyChangedEventHandlerTests
         await handler.Handle(evt, CancellationToken.None);
 
         poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Exactly(expectedInvalidations));
-        poolMock.Verify(x => x.RemoveTaxonomyIndexAsync(It.IsAny<string>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }
