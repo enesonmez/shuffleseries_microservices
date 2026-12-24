@@ -31,6 +31,8 @@ public static class RedisServiceCollectionExtensions
             configurationOptions.AbortOnConnectFail = options.AbortOnConnectFail;
             configurationOptions.ConnectTimeout = options.ConnectTimeout;
             configurationOptions.SyncTimeout = options.SyncTimeout;
+            // Varsayılan ilke, bağlantı yokken her komutu zaman aşımına kadar bekletir ve Redis kesintisi tüm istekleri yavaşlatır.
+            configurationOptions.BacklogPolicy = BacklogPolicy.FailFast;
 
             return ConnectionMultiplexer.Connect(configurationOptions);
         });
