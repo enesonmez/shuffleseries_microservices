@@ -89,6 +89,8 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Veritabanı yarışını kaybeden komutların güncel veriyle bir kez tekrarlanması (Wolverine RetryOnce).
 * [x] Task 2.7: Güvenlik Denetimi (run-1) Düzeltmeleri
   * Refresh token'ların `SecurityStamp`'e bağlanması, giriş kilidi anahtarının hesap aramasıyla aynı normalizasyonu kullanması ve imzalı sosyal giriş token'larında claim eşleme hatasının giderilmesi.
+* [x] Refactor: Parola Hash Maliyeti (PBKDF2-HMAC-SHA512, 220.000 yineleme)
+  * Yineleme sayısının hash ile birlikte saklanması, eski hash'lerin başarılı girişte yenilenmesi ve ret süresinin eski, yeni ve olmayan hesaplarda eşitlenmesi.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

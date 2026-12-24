@@ -106,6 +106,37 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
     }
 
     [Fact]
+    public async Task Login_WithLegacyHash_ShouldUpgradeHash_AndKeepExistingSessions()
+    {
+        // Arrange: yineleme sayısı taşımayan, 100.000 yinelemeli eski hash
+        const string email = "legacyhash@shuffleseries.com";
+        const string password = "TestVectorPassword123!";
+        const string legacyHash = "AQIDBAUGBwgJCgsMDQ4PEA==:ti06sjaXeqguZRogVkA/CtarTvJNHrjB3YWOWwR+1C0=";
+        var existingSession = await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/register", new RegisterCommand(email, password)));
+        await ExecuteDbContextAsync(context => context.Users.Where(u => u.Email == email)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, legacyHash)));
+        Task<string?> ReadHashAsync() => ExecuteDbContextAsync(context =>
+            context.Users.Where(u => u.Email == email).Select(u => u.PasswordHash).SingleAsync());
+
+        // Act & Assert: yanlış parola hash'i değiştirmez, doğru parola bir kez yeniler
+        (await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, "WrongPassword123!")))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ReadHashAsync()).Should().Be(legacyHash);
+
+        await ReadOkAsync<AuthResponse>(await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, password)));
+        var upgradedHash = await ReadHashAsync();
+        upgradedHash.Should().StartWith("220000:");
+
+        await ReadOkAsync<AuthResponse>(await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, password)));
+        (await ReadHashAsync()).Should().Be(upgradedHash);
+
+        // Parola değişmedi: önceki oturum açık kalır
+        await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/refresh", new RefreshTokenCommand(existingSession.RefreshToken)));
+    }
+
+    [Fact]
     public async Task Login_AfterTenFailedAttemptsFromDifferentIps_ShouldLockAccountWith429_EvenForCorrectPassword()
     {
         // Arrange
