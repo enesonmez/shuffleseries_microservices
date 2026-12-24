@@ -35,6 +35,14 @@ jobs:
         with:
           fetch-depth: 0 # Full git history required for SonarQube analysis & blame
 
+      # Catches commits made without the local hook. Reads each commit, so a secret removed later still counts.
+      - name: 🔑 Check New Commits for Secrets
+        run: |
+          python3 -m unittest scripts/test_check_secrets.py
+          python3 scripts/check_secrets.py --range "${BASE:-HEAD^}..HEAD"
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+
       - name: ☕ Setup Java 21 (SonarScanner Requirement)
         uses: actions/setup-java@v6
         with:

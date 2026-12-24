@@ -22,5 +22,9 @@ Adopt the mindset of an AppSec security architect: Protect trust boundaries, iso
    - Restrict pagination (`MaxPageSize = 100`) and enforce YARP rate limiting to prevent Denial of Service.
 4. **Secrets & Information Disclosure (OWASP API8):**
    - Zero hardcoded secrets: All credentials reside in root `.env` (SSOT) and HashiCorp Vault.
+   - **Check for secrets before every commit.** `.githooks/pre-commit` runs `scripts/check_secrets.py` on the staged lines and stops the commit; CI repeats it for every new commit. Turn it on once per clone with `git config core.hooksPath .githooks`.
+   - Never skip it with `--no-verify`. On a false alarm, correct the pattern and add a test.
+   - The check knows key formats and forbidden files. It cannot find short passwords, emails or real user data, so also read `git diff --cached`.
+   - A leaked secret is revoked first and removed second: see `SECURITY.md`.
    - Never expose stack traces or internal exception details to clients; strictly return sanitized RFC 7807 `ProblemDetails`.
    - Mask sensitive fields (passwords, tokens, payment data) in Serilog via destructuring policies.
