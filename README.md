@@ -392,6 +392,7 @@ flowchart LR
 - **Cold Start**: The first deck of a new user comes only from the Safety Net pool.
 - **Never a Blank Screen**: When no card is left, the response suggests the closest mood and how many cards other platforms have.
 - **Premium Check on Fresh Data**: The subscription record in Redis wins over the token, so new subscribers do not wait for a token refresh.
+- **Keeps Dealing When Redis Is Down**: Every pod remembers the 100 best titles of each kind. If Redis fails, cards come from this list and the response says `isFallback: true`. A Polly circuit breaker skips a hanging Redis, and queue messages wait on RabbitMQ until Redis is back.
 
 ---
 

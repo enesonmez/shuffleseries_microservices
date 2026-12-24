@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
+using ShuffleSeries.ShuffleEngine.Application.Common.Models;
 using ShuffleSeries.ShuffleEngine.Domain.Enums;
 using ShuffleSeries.ShuffleEngine.Domain.Exceptions;
 using ShuffleSeries.ShuffleEngine.Domain.Models;
@@ -10,10 +11,13 @@ internal sealed class ShuffleCandidateIndex(
     IShufflePoolStore poolStore,
     TimeProvider timeProvider) : IShuffleCandidateIndex
 {
+    // Enough for every mood and platform to have cards, small enough to keep in every pod.
+    private const int FeaturedTitles = 100;
+
     private static readonly TimeSpan _lifetime = TimeSpan.FromSeconds(60);
     private static readonly SemaphoreSlim _loadLock = new(1, 1);
 
-    private readonly ConcurrentDictionary<ShuffleMediaKind, (IReadOnlyList<ShuffleCandidate> Candidates, DateTimeOffset ExpiresAt)> _pools = new();
+    private readonly ConcurrentDictionary<ShuffleMediaKind, (ShuffleShowcase Showcase, DateTimeOffset ExpiresAt)> _pools = new();
 
     public async Task<IReadOnlyList<ShuffleCandidate>> GetAsync(
         ShuffleMediaKind kind,
@@ -24,8 +28,14 @@ internal sealed class ShuffleCandidateIndex(
             return fresh;
         }
 
-        // One loader at a time: concurrent requests must not read the whole pool from Redis together.
-        await _loadLock.WaitAsync(cancellationToken);
+        // One loader at a time. The others keep using the old data: queueing behind a loader that waits for a hanging
+        // Redis would add its timeout once per queued request.
+        var hasOldData = _pools.TryGetValue(kind, out var old);
+        if (!await _loadLock.WaitAsync(hasOldData ? TimeSpan.Zero : Timeout.InfiniteTimeSpan, cancellationToken))
+        {
+            return old.Showcase.Titles;
+        }
+
         try
         {
             if (TryGetFresh(kind, out fresh))
@@ -33,17 +43,16 @@ internal sealed class ShuffleCandidateIndex(
                 return fresh;
             }
 
-            var loaded = await poolStore.GetCandidatesAsync(kind, cancellationToken);
-            if (loaded.Count == 0)
+            var titles = await poolStore.GetCandidatesAsync(kind, cancellationToken);
+            if (titles.Count == 0 && !await poolStore.IsPoolWarmedAsync(cancellationToken))
             {
-                // Not cached, so the engine recovers as soon as the pool is filled.
-                return await poolStore.IsPoolWarmedAsync(cancellationToken)
-                    ? loaded
-                    : throw new ShufflePoolNotReadyException();
+                throw new ShufflePoolNotReadyException();
             }
 
-            _pools[kind] = (loaded, timeProvider.GetUtcNow() + _lifetime);
-            return loaded;
+            // An empty pool expires at once, so new titles show up as soon as they are synced.
+            var lifetime = titles.Count == 0 ? TimeSpan.Zero : _lifetime;
+            _pools[kind] = (await LoadShowcaseAsync(kind, titles, cancellationToken), timeProvider.GetUtcNow() + lifetime);
+            return titles;
         }
         finally
         {
@@ -51,12 +60,44 @@ internal sealed class ShuffleCandidateIndex(
         }
     }
 
-    public void Invalidate() => _pools.Clear();
+    public ShuffleShowcase GetShowcase(ShuffleMediaKind kind) =>
+        _pools.TryGetValue(kind, out var pool) ? pool.Showcase : throw new ShufflePoolNotReadyException();
 
-    private bool TryGetFresh(ShuffleMediaKind kind, out IReadOnlyList<ShuffleCandidate> candidates)
+    public void Invalidate()
+    {
+        foreach (var (kind, pool) in _pools)
+        {
+            _pools.TryUpdate(kind, (pool.Showcase, DateTimeOffset.MinValue), pool);
+        }
+    }
+
+    /// <summary>Also drops the showcase. Only tests need a pod that has never seen the pool.</summary>
+    internal void Clear() => _pools.Clear();
+
+    private async Task<ShuffleShowcase> LoadShowcaseAsync(
+        ShuffleMediaKind kind,
+        IReadOnlyList<ShuffleCandidate> titles,
+        CancellationToken cancellationToken)
+    {
+        var best = titles.OrderByDescending(t => t.BaseScore).Take(FeaturedTitles).ToList();
+        var ids = best.ConvertAll(t => t.Id);
+
+        var media = kind == ShuffleMediaKind.StandaloneEpisode ? [] : await poolStore.GetMediaByIdsAsync(ids, cancellationToken);
+        var episodes = kind == ShuffleMediaKind.StandaloneEpisode ? await poolStore.GetEpisodesByIdsAsync(ids, cancellationToken) : [];
+        var mediaById = media.ToDictionary(m => m.Id);
+        var episodesById = episodes.ToDictionary(e => e.EpisodeId);
+
+        return new ShuffleShowcase(
+            titles,
+            best.FindAll(t => mediaById.ContainsKey(t.Id) || episodesById.ContainsKey(t.Id)),
+            mediaById,
+            episodesById);
+    }
+
+    private bool TryGetFresh(ShuffleMediaKind kind, out IReadOnlyList<ShuffleCandidate> titles)
     {
         var isFresh = _pools.TryGetValue(kind, out var pool) && pool.ExpiresAt > timeProvider.GetUtcNow();
-        candidates = isFresh ? pool.Candidates : [];
+        titles = isFresh ? pool.Showcase.Titles : [];
         return isFresh;
     }
 }

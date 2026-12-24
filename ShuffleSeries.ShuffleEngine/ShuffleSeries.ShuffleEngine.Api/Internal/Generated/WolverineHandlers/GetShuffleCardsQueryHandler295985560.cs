@@ -16,16 +16,18 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> _loggerForMessage;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex _shuffleCandidateIndex;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore _shufflePoolStore;
+        private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleStoreGuard _shuffleStoreGuard;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore _userShuffleStateStore;
         private readonly System.TimeProvider _timeProvider;
         private readonly Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> _failureActionOfGetShuffleCardsQuery;
 
-        public GetShuffleCardsQueryHandler295985560(FluentValidation.IValidator<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> validatorOfGetShuffleCardsQuery, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> loggerForMessage, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex shuffleCandidateIndex, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore shufflePoolStore, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore userShuffleStateStore, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> failureActionOfGetShuffleCardsQuery)
+        public GetShuffleCardsQueryHandler295985560(FluentValidation.IValidator<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> validatorOfGetShuffleCardsQuery, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> loggerForMessage, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex shuffleCandidateIndex, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore shufflePoolStore, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleStoreGuard shuffleStoreGuard, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore userShuffleStateStore, System.TimeProvider timeProvider, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery> failureActionOfGetShuffleCardsQuery)
         {
             _validatorOfGetShuffleCardsQuery = validatorOfGetShuffleCardsQuery;
             _loggerForMessage = loggerForMessage;
             _shuffleCandidateIndex = shuffleCandidateIndex;
             _shufflePoolStore = shufflePoolStore;
+            _shuffleStoreGuard = shuffleStoreGuard;
             _userShuffleStateStore = userShuffleStateStore;
             _timeProvider = timeProvider;
             _failureActionOfGetShuffleCardsQuery = failureActionOfGetShuffleCardsQuery;
@@ -44,7 +46,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQueryHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQueryHandler");
                 await Wolverine.FluentValidation.Internals.FluentValidationExecutor.ExecuteOne<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQuery>(_validatorOfGetShuffleCardsQuery, _failureActionOfGetShuffleCardsQuery, getShuffleCardsQuery).ConfigureAwait(false);
-                var getShuffleCardsQueryHandler = new ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQueryHandler(_shuffleCandidateIndex, _userShuffleStateStore, shuffleCardDealer, _timeProvider);
+                var getShuffleCardsQueryHandler = new ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards.GetShuffleCardsQueryHandler(_shuffleCandidateIndex, _userShuffleStateStore, _shuffleStoreGuard, shuffleCardDealer, _timeProvider);
                 
                 // The actual message execution
                 var outgoing1 = await getShuffleCardsQueryHandler.Handle(getShuffleCardsQuery, cancellation).ConfigureAwait(false);

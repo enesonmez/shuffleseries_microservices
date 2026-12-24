@@ -159,8 +159,12 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * Kart endpoint'lerinin yük altında gecikme (p95/p99), bellek tahsisi ve Redis çağrı sayısı ölçümü; Span<T>, Memory<T> ve ArrayPool<T> yalnızca ölçümün gösterdiği darboğazlarda kullanılır.
   * Softmax sıcaklığı, %75/%25 payı ve 50.000 oy eşiğinin gerçek katalogla yeniden ayarlanması.
   * Not: Kilitli önbellek ısıtma Task 4.1'de, aday başına bellek tahsis etmeyen seçim Task 4.2a'da tamamlandı.
-* [ ] Task 4.4: Polly ile Fallback (Circuit Breaker)
-  * Redis çökerse veya yanıt veremezse, Polly kullanılarak sistemin geçici olarak "Günün Popülerleri" (statik liste) dönmesini sağlayacak Fallback ve Circuit Breaker mekanizmasının kurulması.
+* [x] Task 4.4: Polly ile Fallback (Circuit Breaker)
+  * Yedek deste ("Günün Popülerleri"): Her pod, tür başına en yüksek skorlu 100 yapımın kart içeriğini bellekte tutar. Redis'e ulaşılamadığında veya havuz boşken kartlar buradan çekilir; yanıtta `isFallback: true` döner.
+  * Yedek destede platform, ruh hali, yıl ve `excludeIds` filtreleri çalışır; cooldown ve ilgi vektörü uygulanmaz, Premium kararı token'a göre verilir.
+  * Circuit Breaker: 10 saniyede en az 5 çağrının yarısı hata verirse 15 saniye boyunca Redis'e gidilmez.
+  * Tüm servislerde Redis bağlantısı yokken komutlar beklemeden hata verir (`BacklogPolicy.FailFast`).
+  * Kesintide gelen kuyruk mesajları DLQ'ya düşmez; Redis dönünce işlenir.
 
 # Milestone 5: Search Service
 Elasticsearch kullanarak hızlı ve Event-Driven metin arama sisteminin kurulması.

@@ -1,7 +1,7 @@
-using JasperFx.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Polly;
 using Quartz;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Infrastructure;
@@ -11,11 +11,11 @@ using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
+using ShuffleSeries.ShuffleEngine.Infrastructure.Configuration;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Grpc.Catalog;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Services;
 using Wolverine;
-using Wolverine.ErrorHandling;
 using Wolverine.HealthChecks;
 using Wolverine.RabbitMQ;
 
@@ -47,6 +47,8 @@ public static class DependencyInjection
         services.AddSingleton<IShufflePoolStore, RedisShufflePoolStore>();
         services.AddSingleton<IUserShuffleStateStore, RedisUserShuffleStateStore>();
         services.AddSingleton<IShuffleCandidateIndex, ShuffleCandidateIndex>();
+        services.AddResiliencePipeline(RedisStoreGuard.PipelineName, RedisStoreGuard.Configure);
+        services.AddSingleton<IShuffleStoreGuard, RedisStoreGuard>();
 
         // Internal Catalog gRPC Client (HTTP/2 Cleartext h2c + Microsoft Standard Resilience)
         var catalogGrpcAddress = configuration["CatalogGrpc:Address"] ?? "http://localhost:5012";
@@ -97,9 +99,7 @@ public static class DependencyInjection
         opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
 
-        // Poison Message Resilience: MaxRetries = 3 with exponential backoff -> Dead Letter Queue
-        opts.Policies.OnException<Exception>()
-            .RetryWithCooldown(100.Milliseconds(), 500.Milliseconds(), 2.Seconds());
+        opts.Policies.Add<IntegrationEventFailurePolicy>();
 
         // Inbound Event Choreography Subscriptions (Bounded Prefetch = 32 against Consumer OOM)
         opts.ListenToRabbitQueue(InboundQueueName, queue =>

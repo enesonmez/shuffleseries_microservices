@@ -15,15 +15,17 @@ namespace Internal.Generated.WolverineHandlers
         private readonly Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> _loggerForMessage;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex _shuffleCandidateIndex;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore _shufflePoolStore;
+        private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleStoreGuard _shuffleStoreGuard;
         private readonly ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore _userShuffleStateStore;
         private readonly Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> _failureActionOfGetSimilarCardsQuery;
 
-        public GetSimilarCardsQueryHandler169026008(FluentValidation.IValidator<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> validatorOfGetSimilarCardsQuery, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> loggerForMessage, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex shuffleCandidateIndex, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore shufflePoolStore, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore userShuffleStateStore, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> failureActionOfGetSimilarCardsQuery)
+        public GetSimilarCardsQueryHandler169026008(FluentValidation.IValidator<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> validatorOfGetSimilarCardsQuery, Microsoft.Extensions.Logging.ILogger<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> loggerForMessage, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleCandidateIndex shuffleCandidateIndex, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShufflePoolStore shufflePoolStore, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IShuffleStoreGuard shuffleStoreGuard, ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IUserShuffleStateStore userShuffleStateStore, Wolverine.FluentValidation.IFailureAction<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery> failureActionOfGetSimilarCardsQuery)
         {
             _validatorOfGetSimilarCardsQuery = validatorOfGetSimilarCardsQuery;
             _loggerForMessage = loggerForMessage;
             _shuffleCandidateIndex = shuffleCandidateIndex;
             _shufflePoolStore = shufflePoolStore;
+            _shuffleStoreGuard = shuffleStoreGuard;
             _userShuffleStateStore = userShuffleStateStore;
             _failureActionOfGetSimilarCardsQuery = failureActionOfGetSimilarCardsQuery;
         }
@@ -41,7 +43,7 @@ namespace Internal.Generated.WolverineHandlers
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("message.handler", "ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQueryHandler");
                 Wolverine.Runtime.WolverineTracing.MessageActivity(context.Envelope)?.SetTag("handler.type", "ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQueryHandler");
                 await Wolverine.FluentValidation.Internals.FluentValidationExecutor.ExecuteOne<ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQuery>(_validatorOfGetSimilarCardsQuery, _failureActionOfGetSimilarCardsQuery, getSimilarCardsQuery).ConfigureAwait(false);
-                var getSimilarCardsQueryHandler = new ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQueryHandler(_shuffleCandidateIndex, shuffleCardDealer);
+                var getSimilarCardsQueryHandler = new ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards.GetSimilarCardsQueryHandler(_shuffleCandidateIndex, _shuffleStoreGuard, shuffleCardDealer);
                 
                 // The actual message execution
                 var outgoing1 = await getSimilarCardsQueryHandler.Handle(getSimilarCardsQuery, cancellation).ConfigureAwait(false);

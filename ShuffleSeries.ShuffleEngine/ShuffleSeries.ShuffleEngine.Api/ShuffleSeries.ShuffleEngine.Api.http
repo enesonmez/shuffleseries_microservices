@@ -114,10 +114,14 @@ Authorization: Bearer {{standardToken}}
 GET {{gateway}}/api/shuffle/similar/ffffffff-ffff-ffff-ffff-ffffffffffff
 Authorization: Bearer {{standardToken}}
 
-### 24. Not Ready: Redis Pool Never Filled (503 SHUFFLE_POOL_NOT_READY, only right after a cold start)
+### 24. Not Ready: Pod Has Never Seen a Filled Pool (503 SHUFFLE_POOL_NOT_READY, only right after a cold start)
 GET {{direct}}/api/shuffle/movies
 Authorization: Bearer {{standardToken}}
 
-### 25. Rate Limit: More Than 100 Requests per Second and User (429 RATE_LIMIT_EXCEEDED)
+### 25. Fallback: Stop Redis First (docker stop shuffleseries_redis) (200 OK, "isFallback": true)
+GET {{gateway}}/api/shuffle/movies?count=3
+Authorization: Bearer {{standardToken}}
+
+### 26. Rate Limit: More Than 100 Requests per Second and User (429 RATE_LIMIT_EXCEEDED)
 GET {{gateway}}/api/shuffle/movies
 Authorization: Bearer {{standardToken}}

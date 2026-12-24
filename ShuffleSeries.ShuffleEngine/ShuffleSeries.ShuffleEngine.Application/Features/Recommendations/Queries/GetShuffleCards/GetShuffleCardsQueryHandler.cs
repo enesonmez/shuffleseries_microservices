@@ -11,77 +11,99 @@ namespace ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queri
 public sealed class GetShuffleCardsQueryHandler(
     IShuffleCandidateIndex candidateIndex,
     IUserShuffleStateStore userStateStore,
+    IShuffleStoreGuard storeGuard,
     ShuffleCardDealer dealer,
     TimeProvider timeProvider)
 {
-    public async Task<ShuffleCardsResponse> Handle(GetShuffleCardsQuery query, CancellationToken cancellationToken)
+    public Task<ShuffleCardsResponse> Handle(GetShuffleCardsQuery query, CancellationToken cancellationToken) =>
+        storeGuard.ExecuteAsync(
+            token => DealAsync(query, token),
+            () => DealFromShowcase(query),
+            cancellationToken);
+
+    private async Task<ShuffleCardsResponse> DealAsync(GetShuffleCardsQuery query, CancellationToken cancellationToken)
     {
-        if (query.Mode == ShuffleMode.VipWeekend || query.MinRating is not null)
+        if (NeedsPremium(query))
         {
-            await EnsurePremiumAsync(query, cancellationToken);
+            // The subscription event reaches Redis before the user's token is renewed, so the stored entitlement wins over the claim.
+            var entitlement = await userStateStore.GetEntitlementAsync(query.UserId, cancellationToken);
+            EnsurePremium(entitlement?.IsCurrentlyPremium(timeProvider.GetUtcNow().UtcDateTime) ?? query.HasPremiumClaim);
         }
 
-        var candidates = await GetCandidatesAsync(query, cancellationToken);
-        var filter = new ShuffleFilter(
-            query.PlatformIds,
-            query.ExcludeIds.ToHashSet(),
-            query.MoodId,
-            query.Year,
-            query.MinRating,
-            query.SeriesId,
-            SafetyNetOnly: query.Mode == ShuffleMode.VipWeekend);
+        if (query.Mode == ShuffleMode.SeriesEpisodes)
+        {
+            EnsureSeriesExists(query, await candidateIndex.GetAsync(ShuffleMediaKind.Series, cancellationToken));
+        }
 
-        return await dealer.DealAsync(
-            new ShuffleDeal(
-                query.UserId,
-                query.Language,
-                query.Count,
-                candidates,
-                filter,
-                PreferShortEpisodes: query.Mode == ShuffleMode.EpisodeRoulette),
-            cancellationToken);
+        var candidates = query.Mode == ShuffleMode.VipWeekend
+            ?
+            [
+                .. await candidateIndex.GetAsync(ShuffleMediaKind.Movie, cancellationToken),
+                .. await candidateIndex.GetAsync(ShuffleMediaKind.Series, cancellationToken)
+            ]
+            : await candidateIndex.GetAsync(KindOf(query.Mode), cancellationToken);
+
+        return await dealer.DealAsync(CreateDeal(query, candidates), cancellationToken);
     }
 
-    // The subscription event reaches Redis before the user's token is renewed, so the stored entitlement wins over the claim.
-    private async Task EnsurePremiumAsync(GetShuffleCardsQuery query, CancellationToken cancellationToken)
+    private ShuffleCardsResponse DealFromShowcase(GetShuffleCardsQuery query)
     {
-        var entitlement = await userStateStore.GetEntitlementAsync(query.UserId, cancellationToken);
-        var isPremium = entitlement?.IsCurrentlyPremium(timeProvider.GetUtcNow().UtcDateTime) ?? query.HasPremiumClaim;
+        if (NeedsPremium(query))
+        {
+            EnsurePremium(query.HasPremiumClaim);
+        }
+
+        if (query.Mode == ShuffleMode.SeriesEpisodes)
+        {
+            EnsureSeriesExists(query, candidateIndex.GetShowcase(ShuffleMediaKind.Series).Titles);
+        }
+
+        ShuffleShowcase[] showcases = query.Mode == ShuffleMode.VipWeekend
+            ? [candidateIndex.GetShowcase(ShuffleMediaKind.Movie), candidateIndex.GetShowcase(ShuffleMediaKind.Series)]
+            : [candidateIndex.GetShowcase(KindOf(query.Mode))];
+
+        return ShuffleCardDealer.DealFromShowcase(CreateDeal(query, candidates: []), showcases);
+    }
+
+    private static ShuffleDeal CreateDeal(GetShuffleCardsQuery query, IReadOnlyList<ShuffleCandidate> candidates) =>
+        new(
+            query.UserId,
+            query.Language,
+            query.Count,
+            candidates,
+            new ShuffleFilter(
+                query.PlatformIds,
+                query.ExcludeIds.ToHashSet(),
+                query.MoodId,
+                query.Year,
+                query.MinRating,
+                query.SeriesId,
+                SafetyNetOnly: query.Mode == ShuffleMode.VipWeekend),
+            PreferShortEpisodes: query.Mode == ShuffleMode.EpisodeRoulette);
+
+    private static ShuffleMediaKind KindOf(ShuffleMode mode) => mode switch
+    {
+        ShuffleMode.Movies => ShuffleMediaKind.Movie,
+        ShuffleMode.Series => ShuffleMediaKind.Series,
+        _ => ShuffleMediaKind.StandaloneEpisode
+    };
+
+    private static bool NeedsPremium(GetShuffleCardsQuery query) =>
+        query.Mode == ShuffleMode.VipWeekend || query.MinRating is not null;
+
+    private static void EnsurePremium(bool isPremium)
+    {
         if (!isPremium)
         {
             throw new PremiumRequiredException();
         }
     }
 
-    private async Task<IReadOnlyList<ShuffleCandidate>> GetCandidatesAsync(
-        GetShuffleCardsQuery query,
-        CancellationToken cancellationToken)
+    private static void EnsureSeriesExists(GetShuffleCardsQuery query, IReadOnlyList<ShuffleCandidate> series)
     {
-        switch (query.Mode)
+        if (!series.Any(s => s.Id == query.SeriesId))
         {
-            case ShuffleMode.Movies:
-                return await candidateIndex.GetAsync(ShuffleMediaKind.Movie, cancellationToken);
-
-            case ShuffleMode.Series:
-                return await candidateIndex.GetAsync(ShuffleMediaKind.Series, cancellationToken);
-
-            case ShuffleMode.VipWeekend:
-                return
-                [
-                    .. await candidateIndex.GetAsync(ShuffleMediaKind.Movie, cancellationToken),
-                    .. await candidateIndex.GetAsync(ShuffleMediaKind.Series, cancellationToken)
-                ];
-
-            case ShuffleMode.SeriesEpisodes:
-                var series = await candidateIndex.GetAsync(ShuffleMediaKind.Series, cancellationToken);
-                if (!series.Any(s => s.Id == query.SeriesId))
-                {
-                    throw new ShuffleItemNotFoundException(query.SeriesId.GetValueOrDefault());
-                }
-
-                break;
+            throw new ShuffleItemNotFoundException(query.SeriesId.GetValueOrDefault());
         }
-
-        return await candidateIndex.GetAsync(ShuffleMediaKind.StandaloneEpisode, cancellationToken);
     }
 }
