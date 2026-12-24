@@ -1,4 +1,5 @@
 using ShuffleSeries.ShuffleEngine.Application.Common.Models;
+using ShuffleSeries.ShuffleEngine.Domain.Enums;
 using ShuffleSeries.ShuffleEngine.Domain.Models;
 
 namespace ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
@@ -44,6 +45,20 @@ public interface IShufflePoolStore
 
     Task<ShuffleEpisodeSnapshot?> GetEpisodeByIdAsync(
         Guid episodeId,
+        CancellationToken cancellationToken = default);
+
+    Task<IReadOnlyList<ShuffleCandidate>> GetCandidatesAsync(
+        ShuffleMediaKind kind,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the titles in the requested order and leaves out the ones no longer in the pool.</summary>
+    Task<IReadOnlyList<ShuffleMediaSnapshot>> GetMediaByIdsAsync(
+        IReadOnlyList<Guid> mediaIds,
+        CancellationToken cancellationToken = default);
+
+    /// <inheritdoc cref="GetMediaByIdsAsync"/>
+    Task<IReadOnlyList<ShuffleEpisodeSnapshot>> GetEpisodesByIdsAsync(
+        IReadOnlyList<Guid> episodeIds,
         CancellationToken cancellationToken = default);
 
     Task<bool> IsPoolWarmedAsync(CancellationToken cancellationToken = default);

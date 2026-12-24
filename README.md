@@ -186,10 +186,10 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 │   ├── ShuffleSeries.Identity.Tests/              # Unit test suite (Domain, PBKDF2 Hasher, Token Rotation, Resolvers)
 │   └── ShuffleSeries.Identity.IntegrationTests/   # Real DB integration tests (Testcontainers PostgreSQL, Respawn)
 ├── ShuffleSeries.ShuffleEngine/        # Shuffle Engine & Real-Time Recommendation Core bounded context
-│   ├── ShuffleSeries.ShuffleEngine.Domain/        # Quality score calculator, UserFeatureVector, Entitlement & Snapshots
-│   ├── ShuffleSeries.ShuffleEngine.Application/   # CQRS CacheSync features & 11 Inbox-guarded Wolverine event consumers
+│   ├── ShuffleSeries.ShuffleEngine.Domain/        # Quality score, card selector, UserFeatureVector, Entitlement & Snapshots
+│   ├── ShuffleSeries.ShuffleEngine.Application/   # CQRS CacheSync & Recommendations features, 11 Inbox-guarded event consumers
 │   ├── ShuffleSeries.ShuffleEngine.Infrastructure/# Pipelined Redis stores (ZSet/Hash/Set/Lua), Catalog gRPC client & Inbox
-│   ├── ShuffleSeries.ShuffleEngine.Api/           # Minimal API admin sync endpoints (/api/shuffle) & OpenAPI specification
+│   ├── ShuffleSeries.ShuffleEngine.Api/           # Minimal API card and admin sync endpoints (/api/shuffle) & OpenAPI
 │   ├── ShuffleSeries.ShuffleEngine.Tests/         # 1:1 SUT-mirrored unit tests (Domain, Consumers, Warming, gRPC client)
 │   └── ShuffleSeries.ShuffleEngine.IntegrationTests/ # Real Testcontainers (PostgreSQL, Redis & RabbitMQ) integration suite
 ├── ShuffleSeries.ArchitectureTests/    # Centralized Architecture Dependency Tests (NetArchTest.Rules)
@@ -372,7 +372,30 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 
 ---
 
-### 16. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
+### 16. 🎲 Recommendation Engine & Card Endpoints (`ShuffleSeries.ShuffleEngine`)
+Six read-only endpoints deal 1 to 5 cards per request: `movies`, `series`, `episodes/roulette`, `series/{seriesId}/episodes`, `similar/{mediaId}` and `vip-weekend` (Premium). Drawing cards is free and writes nothing, so mobile clients can prefetch safely.
+
+```mermaid
+flowchart LR
+    A["📱 Request"] --> B["In-process candidate index\n(60 s)"]
+    A --> C["Redis: cooldown\n& taste vector"]
+    B --> D["1. Hard filters"]
+    C --> D
+    D --> E["2. Score x taste"]
+    E --> F["3. Softmax draw\n75% main pool, 25% hidden gems"]
+    F --> G["Redis: content of\nthe drawn cards"]
+```
+
+- **Softmax Draw Without Repeats (Gumbel top-k)**: Good titles come up far more often than weak ones, but the wheel stays surprising. One pass over the pool, no allocation per candidate.
+- **Hidden Gems**: One card in four comes from well-rated titles with fewer than 50,000 votes.
+- **Fair Scoring**: IMDb ratings are weighted by vote count, and a sitcom with hundreds of episodes gets the same share of the episode wheel as a short anthology.
+- **Cold Start**: The first deck of a new user comes only from the Safety Net pool.
+- **Never a Blank Screen**: When no card is left, the response suggests the closest mood and how many cards other platforms have.
+- **Premium Check on Fresh Data**: The subscription record in Redis wins over the token, so new subscribers do not wait for a token refresh.
+
+---
+
+### 17. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
 
 ```mermaid
 flowchart LR
@@ -523,10 +546,10 @@ ShuffleSeries enforces a strict, multi-tiered testing strategy:
 - **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
 - **Architecture Dependency Tests (`ShuffleSeries.ArchitectureTests`):** Universal Architectural Fitness Functions (**107 tests**) via `NetArchTest.Rules` and `MicroserviceArchitectureTestBase` verifying layer boundaries (Domain, Application, Infrastructure, Api), cross-bounded-context isolation, command-validator pairings, aggregate root encapsulation, sealed handlers/validators, and CQRS/DDD conventions across all microservices.
 - **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
-- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 4 comprehensive black-box E2E and adversarial penetration suites (`232+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, and live Outbox -> RabbitMQ -> Inbox -> Redis synchronization.
+- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 4 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, and the shuffle card endpoints.
 
 ```bash
-# Run all 1,223+ tests across the entire solution
+# Run all 1,450+ tests across the entire solution
 dotnet test
 
 # Run Architecture Dependency Tests (Fitness Functions)

@@ -133,28 +133,32 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * Kullanıcı için 24 Saatlik Cooldown Seti (`cooldown:user:{userId}`) ve Kullanıcı İlgi Vektörü (Feature Vector) yapılarının Redis'te kurgulanması.
   * Yeni ve misafir kullanıcılar için IMDb > 7.5 "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) önbelleği.
   * Redis'in boş olması (Cold Start) durumunda, Shuffle Engine'in gRPC üzerinden Catalog servisine bağlanarak başlangıç verisini (Bulk) çekmesi ve Redis'i doldurması (Cache Warming).
-* [ ] Task 4.2: Shuffle Endpoint'leri, 3 Aşamalı Öneri Motoru ve Swipe Arenası
-  * GET /api/shuffle/movies?moodId={moodId}&platformIds={platformIds}&year={year}&minRating={minRating}: Film Gecesi modu için rulet.
-  * GET /api/shuffle/series?moodId={moodId}&platformIds={platformIds}&minRating={minRating}: Dizi Keşfet modu için rulet.
-  * GET /api/shuffle/episodes/roulette?moodId={moodId}&platformIds={platformIds}&minRating={minRating}: Bölüm Ruleti modu (Antoloji serileri ve durum komedisi bağımsız bölümlerinden - IsStandalone - 20-45 dakikalık çerezlik rastgele bölüm getirme).
+* [x] Task 4.2a: Öneri Motoru ve Kart Endpoint'leri
+  * Kart almak ücretsizdir ve hiçbir şey yazmaz. Ortak parametreler: `count` (1-5, prefetch için), `platformIds`, `excludeIds` (istemcinin elindeki kartlar).
+  * GET /api/shuffle/movies?moodId={moodId}&year={year}&minRating={minRating}: Film Gecesi modu için rulet.
+  * GET /api/shuffle/series?moodId={moodId}&minRating={minRating}: Dizi Keşfet modu için rulet.
+  * GET /api/shuffle/episodes/roulette?moodId={moodId}&minRating={minRating}: Bölüm Ruleti modu (IsStandalone bölümler). 20-45 dakika tercih edilir, sert filtre değildir; çok bölümlü dizi çarkı ele geçirmez.
   * GET /api/shuffle/series/{seriesId}/episodes: "Sadece Bu Diziyi Shuffle Yap" modu (Örn: Yalnızca Black Mirror bölümleri arasında rulet).
   * GET /api/shuffle/similar/{mediaId}: Detay sayfası ve Akıllı Köprü (Smart Bridge) için benzer ruh halindeki yapımlardan rulet formatında öneri getirme.
-  * GET /api/shuffle/vip-weekend: "Hafta Sonu Garantili Başyapıtlar" VIP arenası (Yalnızca Premium kullanıcılara özel).
-  * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
-  * 3 Aşamalı Akıllı Öneri Boru Hattı:
-    * 1. Sert Filtreleme: Platform, mod, mood eşleşmesi; kütüphanedekilerin kalıcı muafiyeti ve 24 saatlik Cooldown seti kontrolü.
-    * 2. Uygunluk Skorlaması: Temel Kalite (IMDb x 0.5 + Popülerlik x 0.3 + Yenilik x 0.2) x Kullanıcı Afinite Artışı (+%30 Çift Başparmak, +%15 Onboarding) x Ceza Katsayısı (-%50 Beğenmedim).
-    * 3. Ağırlıklı Rastgele Seçim (Rulet Çarkı / Softmax): %70-80 yüksek skorlu başyapıt, %20-30 sürpriz keşif (hidden gem) dengesi.
-  * Sıfır Sonuç Durumu (Zero-Result Fallback): Aday havuzu tükendiğinde en yakın moddan veya genişletilmiş platformlardan akıllı öneri sunumu.
-  * Mobil Prefetch Tamponu: İstemcinin sıfır gecikmeli (0 ms) kaydırma yapabilmesi için arka planda 3-5 kartlık önbellek desteği.
-  * POST /api/shuffle/swipe-action: Swipe Arenası aksiyon yönetimi:
-    * Çarka ilk basışta ve sola kaydırmada (yeni kart talebi) 1 bilet düşüşü; pas geçilen içeriğin 24 saatlik Cooldown'a alınması (Bilet sıfırsa kıtlık kancası yanıtı).
+  * GET /api/shuffle/vip-weekend: "Hafta Sonu Garantili Başyapıtlar" VIP arenası (Yalnızca Premium). `minRating` filtresi de Premium'a özeldir (PRD 7, Derinlik Kancası).
+  * 3 Aşamalı Akıllı Öneri Boru Hattı (ayrıntı: PRD 6.2):
+    * 1. Sert Filtreleme: Platform, mod, ruh hali, `excludeIds` ve 24 saatlik Cooldown seti. Adaylar pod belleğindeki 60 saniyelik hafif dizinden okunur.
+    * 2. Uygunluk Skorlaması: Temel Kalite (oy sayısıyla ağırlıklı IMDb x 0.5 + Popülerlik x 0.3 + Yenilik x 0.2). İlgi vektörü, yapımın tür, mod ve yönetmen ağırlıklarının ortalamasıyla çıkma olasılığını değiştirir.
+    * 3. Ağırlıklı Rastgele Seçim: Softmax ile iki katman; %75 ana havuz, %25 gizli cevher (ağırlıklı puan >= 7.0, oy < 50.000).
+  * Soğuk Başlangıç: Oyu, cooldown'ı ve elinde kartı olmayan kullanıcının ilk destesi yalnızca "Güvenli Başyapıtlar Havuzu"ndan gelir.
+  * Sıfır Sonuç Durumu: Aday kalmadığında boş liste ile birlikte, katalogda en çok birlikte geçen ruh hali ve diğer platformlardaki kart sayısı önerilir.
+* [ ] Task 4.2b: Swipe Arenası, Bilet Doğrulaması ve Listemden Shuffle (Bağımlılık: Task 7.1 ve 8.1)
+  * POST /api/shuffle/swipe-action (idempotency anahtarı ile): Swipe Arenası aksiyon yönetimi:
+    * Bilet, kart çekilirken değil gösterilirken düşer: çarka ilk basışta ve sola kaydırmada 1 bilet; pas geçilen içeriğin 24 saatlik Cooldown'a alınması (Bilet sıfırsa kıtlık kancası yanıtı).
     * Sağa kaydırmada (Listeme Ekle) bilet düşmemesi (0 bilet); içeriğin rulet havuzundan kalıcı çıkarılması ve platform derin bağlantılı ("Hemen İzle" Deep Link) yanıt dönülmesi.
     * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketenler: Ticket Economy, History & Analytics).
-  * Çark çevrilmeden önce kullanıcının bilet bakiyesinin (veya Premium sınırsızlık durumunun) doğrulanması.
-* [ ] Task 4.3: Performans (Heap Allocation Minimizasyonu)
-  * Performanslı array ve bellek manipülasyonları için C#'ın Span<T>, Memory<T> ve ArrayPool<T> yapılarının kullanılması (GC yükünün minimize edilmesi).
-  * Cache Stampede (Yığılma) problemine karşı Distributed Locking veya Background Cache Warming stratejilerinin uygulanması.
+  * Kart gösterilmeden önce kullanıcının bilet bakiyesinin (veya Premium sınırsızlık durumunun) doğrulanması.
+  * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan kalıcı muafiyeti.
+  * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
+* [ ] Task 4.3: Yük Testi ve Ölçüme Dayalı Performans İyileştirmesi
+  * Kart endpoint'lerinin yük altında gecikme (p95/p99), bellek tahsisi ve Redis çağrı sayısı ölçümü; Span<T>, Memory<T> ve ArrayPool<T> yalnızca ölçümün gösterdiği darboğazlarda kullanılır.
+  * Softmax sıcaklığı, %75/%25 payı ve 50.000 oy eşiğinin gerçek katalogla yeniden ayarlanması.
+  * Not: Kilitli önbellek ısıtma Task 4.1'de, aday başına bellek tahsis etmeyen seçim Task 4.2a'da tamamlandı.
 * [ ] Task 4.4: Polly ile Fallback (Circuit Breaker)
   * Redis çökerse veya yanıt veremezse, Polly kullanılarak sistemin geçici olarak "Günün Popülerleri" (statik liste) dönmesini sağlayacak Fallback ve Circuit Breaker mekanizmasının kurulması.
 

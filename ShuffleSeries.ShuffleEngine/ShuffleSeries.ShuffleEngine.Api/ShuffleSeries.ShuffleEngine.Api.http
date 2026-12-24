@@ -2,6 +2,11 @@
 @direct = http://localhost:5013
 @adminToken = REPLACE_WITH_ADMIN_JWT
 @standardToken = REPLACE_WITH_STANDARD_JWT
+@premiumToken = REPLACE_WITH_PREMIUM_JWT
+@moodId = 00000000-0000-0000-0000-000000000001
+@platformId = 00000000-0000-0000-0000-000000000002
+@mediaId = 00000000-0000-0000-0000-000000000003
+@seriesId = 00000000-0000-0000-0000-000000000004
 
 ### 1. Direct Liveness Probe (200 OK)
 GET {{direct}}/health/live
@@ -55,3 +60,64 @@ Content-Type: application/json
   "forceRebuild": false,
   "triggerReason": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 }
+
+### 11. Cards: Draw One Movie (200 OK)
+GET {{gateway}}/api/shuffle/movies
+Authorization: Bearer {{standardToken}}
+Accept-Language: tr
+
+### 12. Cards: Prefetch 5 Movies with Filters, Skipping a Card the Client Holds (200 OK)
+GET {{gateway}}/api/shuffle/movies?count=5&moodId={{moodId}}&year=2010&platformIds={{platformId}}&excludeIds={{mediaId}}
+Authorization: Bearer {{standardToken}}
+Accept-Language: en
+
+### 13. Cards: Series Discovery (200 OK)
+GET {{gateway}}/api/shuffle/series?count=3
+Authorization: Bearer {{standardToken}}
+
+### 14. Cards: Episode Roulette (200 OK)
+GET {{gateway}}/api/shuffle/episodes/roulette?count=3
+Authorization: Bearer {{standardToken}}
+
+### 15. Cards: Shuffle Only This Series (200 OK)
+GET {{gateway}}/api/shuffle/series/{{seriesId}}/episodes?count=3
+Authorization: Bearer {{standardToken}}
+
+### 16. Cards: Similar Titles (200 OK)
+GET {{gateway}}/api/shuffle/similar/{{mediaId}}?count=3
+Authorization: Bearer {{standardToken}}
+
+### 17. Cards: VIP Weekend (200 OK for Premium)
+GET {{gateway}}/api/shuffle/vip-weekend?count=3
+Authorization: Bearer {{premiumToken}}
+
+### 18. Cards: Pool Used Up (200 OK, empty cards and an "exhausted" suggestion)
+GET {{gateway}}/api/shuffle/movies?year=1888&moodId={{moodId}}&platformIds={{platformId}}
+Authorization: Bearer {{standardToken}}
+
+### 19. Security: Missing Token (401 Unauthorized)
+GET {{gateway}}/api/shuffle/movies
+
+### 20. Security: VIP Weekend without Premium (403 PREMIUM_REQUIRED)
+GET {{gateway}}/api/shuffle/vip-weekend
+Authorization: Bearer {{standardToken}}
+
+### 21. Security: Rating Filter without Premium (403 PREMIUM_REQUIRED)
+GET {{gateway}}/api/shuffle/movies?minRating=8
+Authorization: Bearer {{standardToken}}
+
+### 22. Validation: Count above 5 (400 Bad Request)
+GET {{gateway}}/api/shuffle/movies?count=6
+Authorization: Bearer {{standardToken}}
+
+### 23. Not Found: Unknown Title (404 SHUFFLE_ITEM_NOT_FOUND)
+GET {{gateway}}/api/shuffle/similar/ffffffff-ffff-ffff-ffff-ffffffffffff
+Authorization: Bearer {{standardToken}}
+
+### 24. Not Ready: Redis Pool Never Filled (503 SHUFFLE_POOL_NOT_READY, only right after a cold start)
+GET {{direct}}/api/shuffle/movies
+Authorization: Bearer {{standardToken}}
+
+### 25. Rate Limit: More Than 100 Requests per Second and User (429 RATE_LIMIT_EXCEEDED)
+GET {{gateway}}/api/shuffle/movies
+Authorization: Bearer {{standardToken}}

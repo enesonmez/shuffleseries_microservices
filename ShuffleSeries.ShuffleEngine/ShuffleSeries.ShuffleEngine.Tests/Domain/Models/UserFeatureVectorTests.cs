@@ -22,35 +22,50 @@ public class UserFeatureVectorTests
     }
 
     [Fact]
-    public void CalculateSuitabilityMultiplier_ShouldApplyBoostsAndDislikePenalties()
+    public void CalculateSuitabilityMultiplier_ShouldAverageTheWeightsOfAllFeatures()
     {
-        var userId = Guid.NewGuid();
-        var favMoodId = Guid.NewGuid();
-        var dislikedGenreId = Guid.NewGuid();
-        var onboardingMoodId = Guid.NewGuid();
+        var likedMood = Guid.NewGuid();
+        var dislikedGenre = Guid.NewGuid();
+        var onboardingMood = Guid.NewGuid();
 
         var vector = new UserFeatureVector(
-            userId,
-            new Dictionary<Guid, double> { [favMoodId] = 0.30 },
-            new Dictionary<Guid, double> { [dislikedGenreId] = -0.50 },
+            Guid.NewGuid(),
+            new Dictionary<Guid, double> { [likedMood] = 0.30 },
+            new Dictionary<Guid, double> { [dislikedGenre] = -0.50 },
             new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase) { ["christopher nolan"] = 0.30 },
-            new HashSet<Guid> { onboardingMoodId },
+            new HashSet<Guid> { onboardingMood },
             DateTime.UtcNow);
 
-        // Positive boost only (+30% -> 1.30x)
-        vector.CalculateSuitabilityMultiplier([favMoodId], [], "Christopher Nolan")
-            .Should().Be(1.30);
+        // Every feature matches: the full PRD effect
+        vector.CalculateSuitabilityMultiplier([likedMood], [], "Christopher Nolan").Should().BeApproximately(1.30, 1e-9);
+        vector.CalculateSuitabilityMultiplier([], [dislikedGenre], null).Should().BeApproximately(0.50, 1e-9);
+        vector.CalculateSuitabilityMultiplier([onboardingMood], [], null).Should().BeApproximately(1.15, 1e-9);
 
-        // Onboarding boost only (+15% -> 1.15x)
-        vector.CalculateSuitabilityMultiplier([onboardingMoodId], [], null)
-            .Should().Be(1.15);
+        // One disliked genre among four features does not halve the title
+        vector.CalculateSuitabilityMultiplier([Guid.NewGuid(), Guid.NewGuid()], [dislikedGenre, Guid.NewGuid()], null)
+            .Should().BeApproximately(0.875, 1e-9);
+    }
 
-        // Penalty only (-50% -> 0.50x)
-        vector.CalculateSuitabilityMultiplier([], [dislikedGenreId], null)
-            .Should().Be(0.50);
+    [Fact]
+    public void CalculateSuitabilityMultiplier_WithoutFeaturesOrRatings_ShouldBeNeutral()
+    {
+        var vector = UserFeatureVector.Empty(Guid.NewGuid(), DateTime.UtcNow);
 
-        // Boost (+30%) combined with Penalty (-50%) -> 1.30 * 0.50 = 0.65
-        vector.CalculateSuitabilityMultiplier([favMoodId], [dislikedGenreId], null)
-            .Should().Be(0.65);
+        vector.HasRatings.Should().BeFalse();
+        vector.CalculateSuitabilityMultiplier([], [], null).Should().Be(1.0);
+        vector.CalculateSuitabilityMultiplier([Guid.NewGuid()], [Guid.NewGuid()], "Anyone").Should().Be(1.0);
+    }
+
+    [Fact]
+    public void CalculateSuitabilityMultiplier_AtTheLowestWeights_ShouldStayPositive()
+    {
+        var genre = Guid.NewGuid();
+        var vector = UserFeatureVector.Empty(Guid.NewGuid(), DateTime.UtcNow) with
+        {
+            GenreWeights = new Dictionary<Guid, double> { [genre] = ShuffleDomainConstants.MinFeatureWeight }
+        };
+
+        vector.HasRatings.Should().BeTrue();
+        vector.CalculateSuitabilityMultiplier([], [genre], null).Should().BeGreaterThan(0);
     }
 }

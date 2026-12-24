@@ -46,6 +46,19 @@ internal sealed class RedisShufflePoolStore(
         FieldGenreIds
     ];
 
+    private static readonly RedisValue[] _candidateFields =
+    [
+        "imdbRating",
+        "imdbVotes",
+        "releaseYear",
+        "runtimeMinutes",
+        "director",
+        FieldPlatformIds,
+        FieldMoodIds,
+        FieldGenreIds,
+        "seriesId"
+    ];
+
     private readonly record struct RedisIndexWriteContext(
         IBatch Batch,
         List<Task> Tasks,
@@ -686,6 +699,121 @@ internal sealed class RedisShufflePoolStore(
 
         return JsonSerializer.Deserialize<ShuffleEpisodeSnapshot>((byte[])payload!, _jsonOptions);
     }
+
+    public async Task<IReadOnlyList<ShuffleCandidate>> GetCandidatesAsync(
+        ShuffleMediaKind kind,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var db = redis.GetDatabase();
+        var prefix = Prefix;
+        var pool = await db.SortedSetRangeByRankWithScoresAsync(ShuffleRedisKeys.PoolZSet(prefix, kind));
+        if (pool.Length == 0)
+        {
+            return [];
+        }
+
+        var batch = db.CreateBatch();
+        var reads = new List<(Guid Id, double Score, Task<RedisValue[]> Fields)>(pool.Length);
+        foreach (var entry in pool)
+        {
+            if (Guid.TryParse((string?)entry.Element, out var id))
+            {
+                reads.Add((id, entry.Score, batch.HashGetAsync(ItemHash(prefix, kind, id), _candidateFields)));
+            }
+        }
+
+        batch.Execute();
+        await Task.WhenAll(reads.Select(r => r.Fields));
+
+        var candidates = new List<ShuffleCandidate>(reads.Count);
+        foreach (var (id, score, fields) in reads)
+        {
+            var values = await fields;
+            // Every stored item writes platformIds, so a missing field means the hash itself is gone.
+            if (values[5].HasValue)
+            {
+                candidates.Add(MapCandidate(id, kind, score, values));
+            }
+        }
+
+        return kind == ShuffleMediaKind.StandaloneEpisode ? WithSeriesPoolSizes(candidates) : candidates;
+    }
+
+    private static ShuffleCandidate MapCandidate(Guid id, ShuffleMediaKind kind, double score, RedisValue[] values)
+    {
+        var director = (string?)values[4];
+
+        return new ShuffleCandidate(
+            id,
+            kind,
+            score,
+            ImdbRating: (double?)NullIfEmpty(values[0]),
+            ImdbVotes: (int?)NullIfEmpty(values[1]),
+            ReleaseYear: (int?)NullIfEmpty(values[2]),
+            RuntimeMinutes: (int?)NullIfEmpty(values[3]),
+            DirectorKey: string.IsNullOrWhiteSpace(director) ? null : UserFeatureVector.NormalizeDirectorKey(director),
+            PlatformIds: [.. ParseGuids(values[5])],
+            MoodIds: [.. ParseGuids(values[6])],
+            GenreIds: [.. ParseGuids(values[7])],
+            SeriesId: Guid.TryParse((string?)values[8], out var seriesId) ? seriesId : null);
+    }
+
+    private static RedisValue NullIfEmpty(RedisValue value) => value.IsNullOrEmpty ? RedisValue.Null : value;
+
+    private static List<ShuffleCandidate> WithSeriesPoolSizes(List<ShuffleCandidate> episodes)
+    {
+        var sizes = episodes.CountBy(e => e.SeriesId ?? Guid.Empty).ToDictionary();
+        return episodes.ConvertAll(e => e with { SeriesPoolSize = sizes[e.SeriesId ?? Guid.Empty] });
+    }
+
+    public Task<IReadOnlyList<ShuffleMediaSnapshot>> GetMediaByIdsAsync(
+        IReadOnlyList<Guid> mediaIds,
+        CancellationToken cancellationToken = default) =>
+        GetPayloadsAsync<ShuffleMediaSnapshot>(mediaIds, ShuffleRedisKeys.MediaHash, cancellationToken);
+
+    public Task<IReadOnlyList<ShuffleEpisodeSnapshot>> GetEpisodesByIdsAsync(
+        IReadOnlyList<Guid> episodeIds,
+        CancellationToken cancellationToken = default) =>
+        GetPayloadsAsync<ShuffleEpisodeSnapshot>(episodeIds, ShuffleRedisKeys.EpisodeHash, cancellationToken);
+
+    private async Task<IReadOnlyList<T>> GetPayloadsAsync<T>(
+        IReadOnlyList<Guid> ids,
+        Func<string, Guid, string> keyFactory,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var batch = redis.GetDatabase().CreateBatch();
+        var reads = new Task<RedisValue>[ids.Count];
+        for (var i = 0; i < ids.Count; i++)
+        {
+            reads[i] = batch.HashGetAsync(keyFactory(Prefix, ids[i]), FieldPayload);
+        }
+
+        batch.Execute();
+        var payloads = await Task.WhenAll(reads);
+
+        var items = new List<T>(ids.Count);
+        foreach (var payload in payloads)
+        {
+            if (payload.HasValue && JsonSerializer.Deserialize<T>((byte[])payload!, _jsonOptions) is { } item)
+            {
+                items.Add(item);
+            }
+        }
+
+        return items;
+    }
+
+    private static string ItemHash(string prefix, ShuffleMediaKind kind, Guid id) =>
+        kind == ShuffleMediaKind.StandaloneEpisode
+            ? ShuffleRedisKeys.EpisodeHash(prefix, id)
+            : ShuffleRedisKeys.MediaHash(prefix, id);
 
     public async Task<bool> IsPoolWarmedAsync(CancellationToken cancellationToken = default)
     {

@@ -14,6 +14,7 @@ namespace ShuffleSeries.ShuffleEngine.Infrastructure.Services;
 
 internal sealed class ShuffleCacheWarmingService(
     IShufflePoolStore poolStore,
+    IShuffleCandidateIndex candidateIndex,
     ICatalogSyncGrpcClient catalogClient,
     IConnectionMultiplexer redis,
     IOptions<RedisOptions> redisOptions,
@@ -86,6 +87,7 @@ internal sealed class ShuffleCacheWarmingService(
                 await poolStore.MarkPoolWarmedAsync(
                     new ShufflePoolWarmState(moviesSynced, seriesSynced, episodesSynced, totalSafetyNet, warmedAtUtc),
                     cancellationToken);
+                candidateIndex.Invalidate();
 
                 stopwatch.Stop();
 

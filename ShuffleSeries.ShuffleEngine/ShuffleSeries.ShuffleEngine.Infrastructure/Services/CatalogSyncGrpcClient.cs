@@ -218,7 +218,7 @@ internal sealed class CatalogSyncGrpcClient(
             imdbVotes,
             model.ReleaseYear,
             currentYear);
-        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(imdbRating);
+        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(imdbRating, imdbVotes);
 
         var translations = new Dictionary<string, ShuffleLocalizedText>(
             model.Translations.Count,
