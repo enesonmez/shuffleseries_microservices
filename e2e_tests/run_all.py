@@ -5,6 +5,8 @@ Orchestrates and executes all API Gateway black-box E2E test suites:
 1. API Gateway Edge Capabilities & Resilience (test_api_gateway.py)
 2. Identity Service E2E Lifecycle & Security (test_identity_api_gateway.py)
 3. Catalog Service CQRS, Taxonomies & CMS (test_catalog_api_gateway.py)
+4. Shuffle Engine Event Sync & Card Endpoints (test_shuffle_engine_api_gateway.py)
+5. User Library Watchlist & Watched Titles (test_user_library_api_gateway.py)
 """
 
 import subprocess
@@ -40,6 +42,11 @@ SUITES = [
         "name": "Shuffle Engine & Event Sync Suite",
         "file": "test_shuffle_engine_api_gateway.py",
         "description": "Cold-Start gRPC Cache Warming, Safety Net Pool, Edge RBAC, Live Outbox->RabbitMQ->Inbox->Redis Sync, Card Endpoints"
+    },
+    {
+        "name": "User Library Suite",
+        "file": "test_user_library_api_gateway.py",
+        "description": "Watchlist, Watched Titles, Moving, User Isolation, Guest Library, Catalog Sync, Erasure on Account Deletion"
     }
 ]
 

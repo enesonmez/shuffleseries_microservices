@@ -21,7 +21,8 @@ public class ShuffleEngineArchitectureTests : MicroserviceArchitectureTestBase
     protected override IEnumerable<string> ForbiddenBoundedContextPrefixes =>
     [
         "ShuffleSeries.Catalog",
-        "ShuffleSeries.Identity"
+        "ShuffleSeries.Identity",
+        "ShuffleSeries.UserLibrary"
     ];
 
     protected override IEnumerable<Type> AggregateRootTypes => [];
@@ -37,8 +38,7 @@ public class ShuffleEngineArchitectureTests : MicroserviceArchitectureTestBase
             typeof(IShuffleCandidateIndex),
             typeof(IShuffleStoreGuard),
             typeof(ICatalogSyncGrpcClient),
-            typeof(IShuffleCacheWarmingService),
-            typeof(IInboxIdempotencyService)
+            typeof(IShuffleCacheWarmingService)
         ];
 
         foreach (var contract in coreInterfaces)

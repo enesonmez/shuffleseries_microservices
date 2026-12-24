@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Npgsql" />
+        <PackageReference Include="Respawn" />
+        <PackageReference Include="Azure.Identity" />
+        <PackageReference Include="SSH.NET" />
+        <PackageReference Include="System.Drawing.Common" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.RabbitMq" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit" />
+        <Using Include="AwesomeAssertions" />
+        <Using Include="ShuffleSeries.Shared.Core.Domain.Constants" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Api\ShuffleSeries.UserLibrary.Api.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Domain\ShuffleSeries.UserLibrary.Domain.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Infrastructure\ShuffleSeries.UserLibrary.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

@@ -128,13 +128,15 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         problem.Extensions["code"]?.ToString().Should().Be("AUTH_UNAUTHORIZED");
     }
 
-    [Fact]
-    public async Task ShuffleRoute_WithoutAuthToken_ShouldReturn401Unauthorized_AtGatewayEdge()
+    [Theory]
+    [InlineData("/api/shuffle/admin/pool-status")]
+    [InlineData("/api/library/watchlist")]
+    public async Task ServiceRoute_WithoutAuthToken_ShouldReturn401Unauthorized_AtGatewayEdge(string path)
     {
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.45");
 
-        var response = await client.GetAsync("/api/shuffle/admin/pool-status");
+        var response = await client.GetAsync(path);
 
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
@@ -152,6 +154,8 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
     [InlineData("/identity-api/scalar/v1")]
     [InlineData("/shuffle-api/swagger/index.html")]
     [InlineData("/shuffle-api/scalar/v1")]
+    [InlineData("/library-api/swagger/index.html")]
+    [InlineData("/library-api/scalar/v1")]
     [InlineData("/api/search/anything")]
     public async Task RemovedSubServiceUiRoutes_ShouldReturn404NotFound(string removedPath)
     {

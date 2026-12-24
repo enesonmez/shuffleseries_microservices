@@ -92,6 +92,8 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Refactor: Parola Hash'inin Argon2id'ye Geçişi
   * PBKDF2 yerine Argon2id (19 MiB, 2 geçiş); maliyetin hash ile saklanması ve farklı maliyetli hash'in başarılı girişte yenilenmesi.
   * Parola hash'i hesaplayan endpoint'lere ortak eşzamanlılık sınırı: çok adresli saldırıda diğer endpoint'lerin çalışmaya devam etmesi.
+* [x] Refactor: Misafir Temizliğinin Diğer Servislere Duyurulması
+  * 60 gündür kullanılmayan misafirler silinirken her biri için aynı transaction'da outbox kaydı yazılması ve `UserAccountDeletedEvent` yayınlanması.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.
@@ -205,22 +207,22 @@ Kullanıcının uygulamadaki "kişiliğini" (platformları, his profili ve bildi
 
 # Milestone 7: User Library ("Listem") Service
 Kullanıcıların "İzleyeceklerim" ve "İzlediklerim" arşivlerini, alt kategori filtrelerini ve 3 durumlu oylama mekanizmasını yöneten bağımsız Bounded Context.
-* [ ] Task 7.1: İzleyeceklerim (Watchlist) ve İzlediklerim Yönetimi
+* [x] Task 7.1: İzleyeceklerim (Watchlist) ve İzlediklerim Yönetimi
   * GET /api/library/watchlist?type={all|movies|series|episodes}&page=&pageSize=: "İzleyeceklerim" sekmesi (16:9 yatay afiş kartı, platform logosu, klasik tür ve eklenme sebebi ruh hali modu etiketi, sayfalı liste).
   * POST /api/library/watchlist: Listeye içerik ekleme (Swipe Arenası sağa kaydırma eyleminden veya detay sayfasından tetiklenir).
   * DELETE /api/library/watchlist/{mediaId}: Listeden içerik silme (Liste içi sola kaydırma eylemi).
   * POST /api/library/watched: İçeriği "İzlediklerim" sekmesine taşıma (Liste içi sağa kaydırma eylemi) veya doğrudan izlendi olarak kaydetme.
   * DELETE /api/library/watched/{mediaId}: İçeriği "İzlediklerim" sekmesinden çıkarma / silme.
   * GET /api/library/watched?type={all|movies|series|episodes}&page=&pageSize=: "İzlediklerim" sekmesi listesi.
-  * "Listemden Shuffle" (FAB) tetiklenmeden önce listede minimum 3 içerik kontrolü ve 3'ten az ise boş durum rehberliği.
+  * "Listemden Shuffle" (FAB) tetiklenmeden önce listede minimum 3 içerik kontrolü ve 3'ten az ise boş durum rehberliği. İzleyeceklerim yanıtındaki `itemsNeededForShuffle` eksik sayıyı verir; çevirmeyi engelleyen kontrol Task 4.2b'dedir.
+  * Liste satırları, kaydedilen içeriğin yerel kopyasından gelir: ilk kayıtta Catalog'dan gRPC ile okunur, `Media*` ve `Episode*` olaylarıyla güncellenir. Catalog'dan silinen içerik listede gizlenir.
+  * UserAccountDeletedEvent: Kullanıcı hesabını sildiğinde kütüphane verilerinin kalıcı olarak temizlenmesi (Task 7.2'den alındı).
 * [ ] Task 7.2: 3 Durumlu Oylama Sistemi ve Event-Driven Entegrasyon
   * POST /api/library/watched/{mediaId}/rate: "İzlediklerim" sekmesindeki içeriği oylama ("Çift Başparmak / Beğendim / Beğenmedim" formatında 3 durumlu puanlama).
   * Outbox Pattern ile Event Fırlatma:
     * MediaAddedToWatchlistEvent: İçerik listeye eklendiğinde fırlatılır (Tüketenler: Search Service -> Günün Popüler Ruletleri sayaç artırımı, History & Analytics -> Kaydetme telemetrisi).
     * MediaWatchedEvent: İçerik izlendiğinde fırlatılır (Tüketenler: History & Analytics -> İzleme geçmişi zaman çizgisi).
     * MediaRatedEvent: İçerik puanlandığında fırlatılır ("Çift Başparmak" +%30, "Beğendim" +%10, "Beğenmedim" -%50 katsayıları ile; Tüketenler: Ticket Economy -> Her 3 oylamada +3 bilet tanımlama, Shuffle Engine -> Kullanıcı afinite ilgi vektörünü güncelleme, History & Analytics -> Öneri modeli besleme).
-  * InBox Consumer'ları:
-    * UserAccountDeletedEvent: Kullanıcı hesabını sildiğinde kütüphane verilerinin kalıcı olarak temizlenmesi.
   * Shuffle Engine için gRPC Uç Noktası: "Listemden Shuffle" özelliği için kullanıcının watchlist ID listesini ultra-hızlı dönen gRPC metodunun sunulması.
 
 # Milestone 8: Ticket Economy, Gamification & Premium Subscription Service

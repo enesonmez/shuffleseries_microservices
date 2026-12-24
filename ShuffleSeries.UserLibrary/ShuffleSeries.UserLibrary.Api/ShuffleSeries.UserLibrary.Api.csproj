@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Scalar.AspNetCore" />
+        <PackageReference Include="WolverineFx" />
+        <PackageReference Include="WolverineFx.FluentValidation" />
+        <PackageReference Include="WolverineFx.RabbitMQ" />
+    </ItemGroup>
+
+    <!-- Roslyn is needed only to compile Wolverine handlers at runtime (local runs, "codegen write").
+         Release output, hence the container image, runs the code committed under Internal/Generated. -->
+    <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="ShuffleSeries.Shared.Core.Application.Common.Interfaces" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\ShuffleSeries.Shared.Core\ShuffleSeries.Shared.Core.Web\ShuffleSeries.Shared.Core.Web.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary.Infrastructure\ShuffleSeries.UserLibrary.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

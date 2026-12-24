@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using ShuffleSeries.Shared.Core.Domain.Constants;
 using ShuffleSeries.Shared.Core.Web.Extensions;
@@ -14,6 +15,7 @@ public static class ShuffleEndpoints
 {
     private const int DefaultCount = 1;
 
+    [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "Lambda parameters are query parameters and injected services. Grouping them would rename query parameters in the OpenAPI schema clients generate types from.")]
     public static void MapShuffleEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("api/shuffle")

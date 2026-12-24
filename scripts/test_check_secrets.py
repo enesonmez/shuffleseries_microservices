@@ -18,7 +18,7 @@ SECRETS = {
     "Vault token": "hvs" + f".{LONG}",
     "AWS key": "AKIA" + "ABCD" * 4,
     "Azure key": "AccountKey" + f"={LONG}",
-    "password in an address": "amqp://admin" + ":hunter22@mq",
+    "login in an address": "amqp://admin" + ":hunter22@mq",
     "long secret value": "JwtSecret" + f' = "{LONG}"',
 }
 

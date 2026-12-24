@@ -134,7 +134,41 @@ services:
           - shuffleengine.api
           - shuffleengine-api
 
-  # 4. YARP API Gateway (Reverse Proxy, Route Management, Swagger Aggregation)
+  # 4. User Library Mikroservisi (Watchlist & Watched Titles)
+  userlibrary-api:
+    build:
+      context: .
+      dockerfile: ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *service-limits
+    container_name: shuffleseries_userlibrary_api
+    ports:
+      - "127.0.0.1:5014:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - ASPNETCORE_URLS=http://+:8080
+      - Vault__Address=http://vault:8200
+      - Vault__Token=${VAULT_ROOT_TOKEN:-root}
+      - Vault__MountPoint=secret
+      - Vault__Optional=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+      vault_init:
+        condition: service_completed_successfully
+      catalog-api:
+        condition: service_started
+    networks:
+      shuffle_network:
+        aliases:
+          - userlibrary.api
+          - userlibrary-api
+
+  # 5. YARP API Gateway (Reverse Proxy, Route Management, Swagger Aggregation)
   api-gateway:
     build:
       context: .
@@ -157,6 +191,8 @@ services:
       identity-api:
         condition: service_started
       shuffleengine-api:
+        condition: service_started
+      userlibrary-api:
         condition: service_started
       vault:
         condition: service_healthy

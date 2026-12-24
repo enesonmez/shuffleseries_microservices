@@ -16,7 +16,7 @@ http-client.private.env.json
 .sonarqube/
 .dotnet_home/
 .local/
-Library/
+/Library/
 scratch/
 .dotnet/
 graphify-out/

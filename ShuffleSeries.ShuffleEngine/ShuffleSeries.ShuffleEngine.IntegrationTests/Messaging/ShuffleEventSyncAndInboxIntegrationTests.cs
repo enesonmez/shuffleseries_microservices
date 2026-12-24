@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using ShuffleSeries.Shared.Core.Application.Common.Interfaces;
 using ShuffleSeries.Shared.Core.Domain.Enums;
 using ShuffleSeries.Shared.Core.Domain.Events;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;

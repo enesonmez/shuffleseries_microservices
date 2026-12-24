@@ -213,7 +213,7 @@ public class ShuffleEndpointsIntegrationTests(ShuffleEngineApiFactory factory)
         await scope.ServiceProvider.GetRequiredService<IShuffleCacheWarmingService>().EnsureWarmedAsync();
     }
 
-    private Task SetEntitlementAsync(bool isPremium, long ticks) =>
+    private Task<bool> SetEntitlementAsync(bool isPremium, long ticks) =>
         UserState.SetEntitlementAsync(new UserShuffleEntitlement(_userId, isPremium, "monthly", null, ticks, DateTime.UtcNow));
 
     private static async Task<ShuffleCardsResponse> DrawAsync(HttpClient client, string path) =>

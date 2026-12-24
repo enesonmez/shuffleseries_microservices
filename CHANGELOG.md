@@ -14,8 +14,10 @@ Work towards the first version. Nothing has been released yet.
 - **Identity:** guest sessions, sign-up and sign-in with email, Apple or Google, token refresh, password change and account deletion.
 - Guests can become registered users without losing their account, with email or with Apple and Google (`POST /api/auth/convert-guest/social`).
 - **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
+- **User Library:** a watchlist and a list of watched titles for every user, guests included (`/api/library/watchlist`, `/api/library/watched`). Both can be filtered by type and read in pages, and titles can be moved between them. Every write can be repeated safely.
 - **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
 - Events between services that survive restarts, with automatic repeats.
+- To run the User Library locally: port `5014`, and the database `shuffleseries_library`, which the service creates on its first start. `POSTGRES_LIBRARY_DB_NAME` changes the name.
 - `GATEWAY_BIND_ADDRESS`, which opens the local Gateway to a phone on the same Wi-Fi. It is closed by default.
 
 ### Changed
@@ -29,9 +31,11 @@ Work towards the first version. Nothing has been released yet.
 
 - Apple and Google sign-in rejected every valid token.
 - Under load, a finished Shuffle Engine warm-up could keep its lock, and `POST /api/shuffle/admin/warm-cache` was then skipped for up to two minutes.
+- Guests removed after 60 days without a session now also send `UserAccountDeletedEvent`, so other services delete their data too. The cleanup runs every hour and removes up to 500 guests each time.
 
 ### Security
 
+- Deleting an account also erases the user's watchlist and watched titles.
 - Passwords and tokens of failed commands are no longer written to the logs.
 - A sign-in that ran during a password change could keep a session that should have ended.
 - The limit on failed sign-ins could be bypassed with a look-alike letter in the email address.

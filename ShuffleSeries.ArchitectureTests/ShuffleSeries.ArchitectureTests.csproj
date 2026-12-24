@@ -38,6 +38,10 @@
         <ProjectReference Include="..\ShuffleSeries.ShuffleEngine\ShuffleSeries.ShuffleEngine.Application\ShuffleSeries.ShuffleEngine.Application.csproj" />
         <ProjectReference Include="..\ShuffleSeries.ShuffleEngine\ShuffleSeries.ShuffleEngine.Infrastructure\ShuffleSeries.ShuffleEngine.Infrastructure.csproj" />
         <ProjectReference Include="..\ShuffleSeries.ShuffleEngine\ShuffleSeries.ShuffleEngine.Api\ShuffleSeries.ShuffleEngine.Api.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Domain\ShuffleSeries.UserLibrary.Domain.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Infrastructure\ShuffleSeries.UserLibrary.Infrastructure.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Api\ShuffleSeries.UserLibrary.Api.csproj" />
     </ItemGroup>
 
 </Project>

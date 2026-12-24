@@ -21,7 +21,8 @@ public class CatalogArchitectureTests : MicroserviceArchitectureTestBase
     protected override IEnumerable<string> ForbiddenBoundedContextPrefixes =>
     [
         "ShuffleSeries.Identity",
-        "ShuffleSeries.ShuffleEngine"
+        "ShuffleSeries.ShuffleEngine",
+        "ShuffleSeries.UserLibrary"
     ];
 
     protected override IEnumerable<Type> AggregateRootTypes =>

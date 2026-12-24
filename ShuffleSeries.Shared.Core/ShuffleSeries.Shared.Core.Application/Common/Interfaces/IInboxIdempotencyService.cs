@@ -1,6 +1,6 @@
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 
-namespace ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
+namespace ShuffleSeries.Shared.Core.Application.Common.Interfaces;
 
 public interface IInboxIdempotencyService
 {
