@@ -106,6 +106,55 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
     }
 
     [Fact]
+    public async Task Login_WithCheaperHash_ShouldUpgradeHash_AndKeepExistingSessions()
+    {
+        // Arrange: güncel maliyetten ucuz, geçerli bir Argon2id hash'i
+        const string email = "cheaperhash@shuffleseries.com";
+        const string password = "TestVectorPassword123!";
+        const string cheaperHash = "$argon2id$v=19$m=8192,t=1,p=1$AQIDBAUGBwgJCgsMDQ4PEA$Abus1T+q6P3mxkTlN98dLpLkqtp3j+Vc8/SNZRWDPlQ";
+        var existingSession = await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/register", new RegisterCommand(email, password)));
+        await ExecuteDbContextAsync(context => context.Users.Where(u => u.Email == email)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, cheaperHash)));
+        Task<string?> ReadHashAsync() => ExecuteDbContextAsync(context =>
+            context.Users.Where(u => u.Email == email).Select(u => u.PasswordHash).SingleAsync());
+
+        // Act & Assert: yanlış parola hash'i değiştirmez, doğru parola bir kez yeniler
+        (await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, "WrongPassword123!")))
+            .StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        (await ReadHashAsync()).Should().Be(cheaperHash);
+
+        await ReadOkAsync<AuthResponse>(await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, password)));
+        var upgradedHash = await ReadHashAsync();
+        upgradedHash.Should().StartWith("$argon2id$v=19$m=19456,");
+
+        await ReadOkAsync<AuthResponse>(await Client.PostAsJsonAsync("api/auth/login", new LoginCommand(email, password)));
+        (await ReadHashAsync()).Should().Be(upgradedHash);
+
+        // Parola değişmedi: önceki oturum açık kalır
+        await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/refresh", new RefreshTokenCommand(existingSession.RefreshToken)));
+    }
+
+    [Fact]
+    public async Task Login_WhenFloodedFromManyAddresses_ShouldShedLoad_AndKeepOtherEndpointsWorking()
+    {
+        // Act: her istek farklı hesap, bu yüzden hesap kilidi devreye girmez
+        var flood = Enumerable.Range(0, 300)
+            .Select(i => Client.PostAsJsonAsync("api/auth/login", new LoginCommand($"flood{i}@shuffleseries.com", "WrongPassword123!")))
+            .ToList();
+        var guest = await Client.PostAsync("api/auth/guest", null);
+        var responses = await Task.WhenAll(flood);
+
+        // Assert
+        guest.StatusCode.Should().Be(HttpStatusCode.OK);
+        responses.Select(r => r.StatusCode).Distinct()
+            .Should().BeEquivalentTo([HttpStatusCode.Unauthorized, HttpStatusCode.TooManyRequests]);
+        await ShouldFailAsync(
+            responses.First(r => r.StatusCode == HttpStatusCode.TooManyRequests), HttpStatusCode.TooManyRequests, "RATE_LIMIT_EXCEEDED");
+    }
+
+    [Fact]
     public async Task Login_AfterTenFailedAttemptsFromDifferentIps_ShouldLockAccountWith429_EvenForCorrectPassword()
     {
         // Arrange

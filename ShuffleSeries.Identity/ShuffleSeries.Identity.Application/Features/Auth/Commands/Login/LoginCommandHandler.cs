@@ -25,8 +25,6 @@ public sealed class LoginCommandHandler
         _authResponseService = authResponseService;
     }
 
-    private const string DummyVerificationHash = "AQIDBAUGBwgJCgsMDQ4PEA==:AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
-
     public async Task<AuthResponse> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
         var email = request.Email.Trim().ToLowerInvariant();
@@ -41,7 +39,7 @@ public sealed class LoginCommandHandler
 
         if (user is null || user.PasswordHash is null || user.Status != UserStatus.Active)
         {
-            _passwordHasher.VerifyPassword(request.Password, DummyVerificationHash);
+            _passwordHasher.VerifyPassword(request.Password, _passwordHasher.DummyPasswordHash);
             await _loginAttemptLimiter.RegisterFailureAsync(email, cancellationToken);
             throw new InvalidCredentialsException();
         }
@@ -53,6 +51,13 @@ public sealed class LoginCommandHandler
         }
 
         await _loginAttemptLimiter.ResetAsync(email, cancellationToken);
+
+        if (_passwordHasher.NeedsRehash(user.PasswordHash))
+        {
+            await _userRepository.UpgradePasswordHashAsync(
+                user.Id, user.PasswordHash, _passwordHasher.HashPassword(request.Password), cancellationToken);
+        }
+
         return await _authResponseService.CreateAuthResponseAsync(user, request.IpAddress, cancellationToken);
     }
 }

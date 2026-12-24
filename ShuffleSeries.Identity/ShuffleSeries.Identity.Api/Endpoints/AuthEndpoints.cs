@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using ShuffleSeries.Identity.Api.Contracts.Requests.Auth;
+using ShuffleSeries.Identity.Api.RateLimiting;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.ChangePassword;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuest;
 using ShuffleSeries.Identity.Application.Features.Auth.Commands.ConvertGuestSocial;
@@ -38,9 +39,11 @@ public static class AuthEndpoints
                 return Results.Ok(response);
             })
             .WithName("Register")
+            .RequireRateLimiting(PasswordHashingLimiter.PolicyName)
             .WithSummary("Registers a new standard user with email and password")
             .Produces<AuthResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status500InternalServerError);
 
@@ -57,6 +60,7 @@ public static class AuthEndpoints
                 return Results.Ok(response);
             })
             .WithName("Login")
+            .RequireRateLimiting(PasswordHashingLimiter.PolicyName)
             .WithSummary("Authenticates user credentials and returns JWT with refresh token")
             .Produces<AuthResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
@@ -163,10 +167,12 @@ public static class AuthEndpoints
                 return Results.Ok(response);
             })
             .WithName("ConvertGuest")
+            .RequireRateLimiting(PasswordHashingLimiter.PolicyName)
             .WithSummary("Converts an active guest session to a permanent account preserving existing UserId")
             .RequireAuthorization()
             .Produces<AuthResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesSecurityAndErrorProblems();
 
@@ -203,10 +209,12 @@ public static class AuthEndpoints
                 return Results.NoContent();
             })
             .WithName("ChangePassword")
+            .RequireRateLimiting(PasswordHashingLimiter.PolicyName)
             .WithSummary("Changes the password for the current authenticated user and revokes active sessions")
             .RequireAuthorization()
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests)
             .ProducesSecurityAndErrorProblems();
 
         // 10. GET: Get current user profile & effective permissions

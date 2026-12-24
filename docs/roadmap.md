@@ -77,7 +77,7 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Task 2.5: Identity Sıkılaştırma (Hardening), ConvertFromGuest Mimarisi ve Üretim Hazırlığı
   * MergeGuestAccount ve UserMergedEvent mimarisinin tamamen kaldırılarak, sektör standardı sürtünmesiz ConvertFromGuest (In-Place Elevation) mimarisine geçilmesi (UserId korunarak veritabanında yerinde dönüşüm, dağıtık mikroservislerde veri taşıma ihtiyacının sıfırlanması).
   * POST /api/auth/convert-guest: Misafir oturumunun aynı UserId ile kalıcı e-posta/şifre hesabına dönüştürülmesi ve UserRegisteredEvent fırlatılması.
-  * POST /api/auth/change-password: Mevcut şifre doğrulaması, yeni şifre PBKDF2 hashleme ve oturumların iptali ile şifre güncelleme desteği.
+  * POST /api/auth/change-password: Mevcut şifre doğrulaması, yeni şifre hashleme ve oturumların iptali ile şifre güncelleme desteği.
   * Sosyal Giriş Güvenlik Sıkılaştırması: BaseJwtSocialAuthProvider içinde email_verified claim denetimi ile Pre-Account Takeover koruması.
   * Zamanlama Saldırısı Koruması: LoginCommandHandler içinde kullanıcı bulunamadığında sahte hash (DummyHash) ile sabit zamanlı (constant-time) yanıt eşitliği.
   * API Gateway Güvenlik Altyapısı: Program.cs içinde UseForwardedHeaders middleware'i ile reverse proxy arkasında gerçek istemci IP çözümlemesi.
@@ -89,6 +89,9 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Veritabanı yarışını kaybeden komutların güncel veriyle bir kez tekrarlanması (Wolverine RetryOnce).
 * [x] Task 2.7: Güvenlik Denetimi (run-1) Düzeltmeleri
   * Refresh token'ların `SecurityStamp`'e bağlanması, giriş kilidi anahtarının hesap aramasıyla aynı normalizasyonu kullanması ve imzalı sosyal giriş token'larında claim eşleme hatasının giderilmesi.
+* [x] Refactor: Parola Hash'inin Argon2id'ye Geçişi
+  * PBKDF2 yerine Argon2id (19 MiB, 2 geçiş); maliyetin hash ile saklanması ve farklı maliyetli hash'in başarılı girişte yenilenmesi.
+  * Parola hash'i hesaplayan endpoint'lere ortak eşzamanlılık sınırı: çok adresli saldırıda diğer endpoint'lerin çalışmaya devam etmesi.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

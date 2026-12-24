@@ -94,6 +94,13 @@ internal sealed class UserRepository : IUserRepository
             .AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken);
     }
 
+    public async Task UpgradePasswordHashAsync(Guid userId, string currentHash, string upgradedHash, CancellationToken cancellationToken = default)
+    {
+        await _context.Users
+            .Where(u => u.Id == userId && u.PasswordHash == currentHash)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.PasswordHash, upgradedHash), cancellationToken);
+    }
+
     public async Task ScrubRefreshTokenIpsByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         await _context.RefreshTokens

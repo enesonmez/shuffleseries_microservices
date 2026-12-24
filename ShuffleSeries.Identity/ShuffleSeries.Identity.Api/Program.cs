@@ -1,5 +1,6 @@
 using JasperFx;
 using ShuffleSeries.Identity.Api.Endpoints;
+using ShuffleSeries.Identity.Api.RateLimiting;
 using ShuffleSeries.Identity.Application;
 using ShuffleSeries.Identity.Infrastructure;
 using ShuffleSeries.Identity.Infrastructure.Persistence;
@@ -69,6 +70,8 @@ builder.Services.AddSharedExceptionHandling();
 
 builder.Services.AddSharedForwardedHeaders(builder.Configuration);
 
+builder.Services.AddPasswordHashingLimiter();
+
 var app = builder.Build();
 
 app.UseForwardedHeaders();
@@ -81,6 +84,7 @@ app.UseSharedCors();
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapSharedHealthChecks();
 
