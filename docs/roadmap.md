@@ -92,6 +92,8 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Refactor: Parola Hash'inin Argon2id'ye Geçişi
   * PBKDF2 yerine Argon2id (19 MiB, 2 geçiş); maliyetin hash ile saklanması ve farklı maliyetli hash'in başarılı girişte yenilenmesi.
   * Parola hash'i hesaplayan endpoint'lere ortak eşzamanlılık sınırı: çok adresli saldırıda diğer endpoint'lerin çalışmaya devam etmesi.
+* [x] Refactor: Misafir Temizliğinin Diğer Servislere Duyurulması
+  * 60 gündür kullanılmayan misafirler silinirken her biri için aynı transaction'da outbox kaydı yazılması ve `UserAccountDeletedEvent` yayınlanması.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

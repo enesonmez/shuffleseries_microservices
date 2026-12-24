@@ -30,6 +30,7 @@ Work towards the first version. Nothing has been released yet.
 ### Fixed
 
 - Apple and Google sign-in rejected every valid token.
+- Guests removed after 60 days without a session now also send `UserAccountDeletedEvent`, so other services delete their data too. The cleanup runs every hour and removes up to 500 guests each time.
 
 ### Security
 
