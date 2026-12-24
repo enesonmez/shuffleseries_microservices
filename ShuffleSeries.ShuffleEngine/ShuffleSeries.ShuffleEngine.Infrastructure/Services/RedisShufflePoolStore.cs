@@ -30,20 +30,13 @@ internal sealed class RedisShufflePoolStore(
     private static readonly RedisValue[] _mediaMetaFields =
     [
         "occurredAtTicks",
-        "kind",
-        FieldPlatformIds,
-        FieldMoodIds,
-        FieldGenreIds,
-        "director"
+        "kind"
     ];
 
     private static readonly RedisValue[] _episodeMetaFields =
     [
         "occurredAtTicks",
-        "seriesId",
-        FieldPlatformIds,
-        FieldMoodIds,
-        FieldGenreIds
+        "seriesId"
     ];
 
     private static readonly RedisValue[] _candidateFields =
@@ -64,12 +57,12 @@ internal sealed class RedisShufflePoolStore(
         List<Task> Tasks,
         string Prefix,
         string MemberId,
-        HashSet<string>? SharedKeysWithTtl = null)
+        HashSet<string> SharedKeysWithTtl)
     {
-        // Havuz/indeks gibi paylaşılan anahtarlara parti başına tek EXPIRE: N öğe için N yinelenen komut gönderilmez.
+        // Havuz gibi paylaşılan anahtarlara parti başına tek EXPIRE: N öğe için N yinelenen komut gönderilmez.
         public void ExpireShared(string key, TimeSpan ttl)
         {
-            if (SharedKeysWithTtl is null || SharedKeysWithTtl.Add(key))
+            if (SharedKeysWithTtl.Add(key))
             {
                 Tasks.Add(Batch.KeyExpireAsync(key, ttl));
             }
@@ -92,7 +85,7 @@ internal sealed class RedisShufflePoolStore(
         var db = redis.GetDatabase();
         var prefix = Prefix;
 
-        // Pass 1: Pipelined read of existing metadata to prevent N+1 roundtrips and detect stale/removed tags
+        // Pass 1: Pipelined read of existing metadata to prevent N+1 roundtrips and detect out-of-order events
         var readBatch = db.CreateBatch();
         var readTasks = new Task<RedisValue[]>[items.Count];
         for (var i = 0; i < items.Count; i++)
@@ -103,7 +96,7 @@ internal sealed class RedisShufflePoolStore(
         readBatch.Execute();
         var existingMetaList = await Task.WhenAll(readTasks);
 
-        // Pass 2: Single pipelined write batch updating hashes, ZSets, Safety Net, and Set indexes atomically
+        // Pass 2: Single pipelined write batch updating hashes, ZSets and Safety Net
         var writeBatch = db.CreateBatch();
         var writeTasks = new List<Task>(items.Count * 8);
         var sharedKeysWithTtl = new HashSet<string>(StringComparer.Ordinal);
@@ -174,10 +167,6 @@ internal sealed class RedisShufflePoolStore(
         {
             writeTasks.Add(writeBatch.SortedSetRemoveAsync(safetyKey, itemIdStr));
         }
-
-        QueueIndexAdditions(indexCtx, item.Kind, item.PlatformIds, ttl, ShuffleRedisKeys.PlatformIndexSet);
-        QueueIndexAdditions(indexCtx, item.Kind, item.MoodIds, ttl, ShuffleRedisKeys.MoodIndexSet);
-        QueueIndexAdditions(indexCtx, item.Kind, item.GenreIds, ttl, ShuffleRedisKeys.GenreIndexSet);
     }
 
     private static bool IsNewerVersionStored(RedisValue existingTicksValue, long incomingTicks) =>
@@ -203,10 +192,6 @@ internal sealed class RedisShufflePoolStore(
             indexCtx.Tasks.Add(indexCtx.Batch.SortedSetRemoveAsync(ShuffleRedisKeys.PoolZSet(indexCtx.Prefix, oldKind), indexCtx.MemberId));
             indexCtx.Tasks.Add(indexCtx.Batch.SortedSetRemoveAsync(ShuffleRedisKeys.SafetyNetZSet(indexCtx.Prefix, oldKind), indexCtx.MemberId));
         }
-
-        QueueStaleIndexRemovals(indexCtx, oldKind, item.Kind, existing[2], item.PlatformIds, ShuffleRedisKeys.PlatformIndexSet);
-        QueueStaleIndexRemovals(indexCtx, oldKind, item.Kind, existing[3], item.MoodIds, ShuffleRedisKeys.MoodIndexSet);
-        QueueStaleIndexRemovals(indexCtx, oldKind, item.Kind, existing[4], item.GenreIds, ShuffleRedisKeys.GenreIndexSet);
     }
 
     public async Task RemoveMediaAsync(Guid mediaId, CancellationToken cancellationToken = default)
@@ -217,14 +202,7 @@ internal sealed class RedisShufflePoolStore(
         var mediaKey = ShuffleRedisKeys.MediaHash(prefix, mediaId);
         var seriesEpisodesKey = ShuffleRedisKeys.SeriesEpisodesSet(prefix, mediaId);
 
-        var readBatch = db.CreateBatch();
-        var metaTask = readBatch.HashGetAsync(mediaKey, _mediaMetaFields);
-        var episodeIdsTask = readBatch.SetMembersAsync(seriesEpisodesKey);
-        readBatch.Execute();
-        await Task.WhenAll(metaTask, episodeIdsTask);
-
-        var existing = await metaTask;
-        var childEpisodeValues = await episodeIdsTask;
+        var childEpisodeValues = await db.SetMembersAsync(seriesEpisodesKey);
 
         // If this Series had indexed standalone episodes, read their metadata in a single batch to prevent Ghost Active Episodes
         var childEpisodeMeta = new List<(Guid EpisodeId, RedisValue[] Meta)>();
@@ -257,16 +235,6 @@ internal sealed class RedisShufflePoolStore(
         writeTasks.Add(writeBatch.SortedSetRemoveAsync(ShuffleRedisKeys.PoolZSet(prefix, ShuffleMediaKind.Series), mediaIdStr));
         writeTasks.Add(writeBatch.SortedSetRemoveAsync(ShuffleRedisKeys.SafetyNetZSet(prefix, ShuffleMediaKind.Movie), mediaIdStr));
         writeTasks.Add(writeBatch.SortedSetRemoveAsync(ShuffleRedisKeys.SafetyNetZSet(prefix, ShuffleMediaKind.Series), mediaIdStr));
-
-        if (existing[1].HasValue &&
-            int.TryParse((string?)existing[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var kindInt))
-        {
-            var kind = (ShuffleMediaKind)kindInt;
-            var removeCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, mediaIdStr);
-            QueueAllIndexRemovals(removeCtx, kind, existing[2], ShuffleRedisKeys.PlatformIndexSet);
-            QueueAllIndexRemovals(removeCtx, kind, existing[3], ShuffleRedisKeys.MoodIndexSet);
-            QueueAllIndexRemovals(removeCtx, kind, existing[4], ShuffleRedisKeys.GenreIndexSet);
-        }
 
         foreach (var (epId, epMeta) in childEpisodeMeta)
         {
@@ -320,13 +288,6 @@ internal sealed class RedisShufflePoolStore(
             var epKey = ShuffleRedisKeys.EpisodeHash(prefix, item.EpisodeId);
             var indexCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, epIdStr, sharedKeysWithTtl);
 
-            if (existing[1].HasValue)
-            {
-                QueueStaleIndexRemovals(indexCtx, ShuffleMediaKind.StandaloneEpisode, ShuffleMediaKind.StandaloneEpisode, existing[2], item.PlatformIds, ShuffleRedisKeys.PlatformIndexSet);
-                QueueStaleIndexRemovals(indexCtx, ShuffleMediaKind.StandaloneEpisode, ShuffleMediaKind.StandaloneEpisode, existing[3], item.MoodIds, ShuffleRedisKeys.MoodIndexSet);
-                QueueStaleIndexRemovals(indexCtx, ShuffleMediaKind.StandaloneEpisode, ShuffleMediaKind.StandaloneEpisode, existing[4], item.GenreIds, ShuffleRedisKeys.GenreIndexSet);
-            }
-
             var payloadBytes = JsonSerializer.SerializeToUtf8Bytes(item, _jsonOptions);
             HashEntry[] entries =
             [
@@ -364,10 +325,6 @@ internal sealed class RedisShufflePoolStore(
             var seriesEpKey = ShuffleRedisKeys.SeriesEpisodesSet(prefix, item.SeriesId);
             writeTasks.Add(writeBatch.SetAddAsync(seriesEpKey, epIdStr));
             indexCtx.ExpireShared(seriesEpKey, ttl);
-
-            QueueIndexAdditions(indexCtx, ShuffleMediaKind.StandaloneEpisode, item.PlatformIds, ttl, ShuffleRedisKeys.PlatformIndexSet);
-            QueueIndexAdditions(indexCtx, ShuffleMediaKind.StandaloneEpisode, item.MoodIds, ttl, ShuffleRedisKeys.MoodIndexSet);
-            QueueIndexAdditions(indexCtx, ShuffleMediaKind.StandaloneEpisode, item.GenreIds, ttl, ShuffleRedisKeys.GenreIndexSet);
         }
 
         writeBatch.Execute();
@@ -581,16 +538,6 @@ internal sealed class RedisShufflePoolStore(
             writeTasks.Add(writeBatch.KeyDeleteAsync(ShuffleRedisKeys.SeriesEpisodesSet(prefix, mediaId)));
             writeTasks.Add(writeBatch.SortedSetRemoveAsync(ShuffleRedisKeys.PoolZSet(prefix, poolKind), mediaIdStr));
             writeTasks.Add(writeBatch.SortedSetRemoveAsync(ShuffleRedisKeys.SafetyNetZSet(prefix, poolKind), mediaIdStr));
-
-            var kind = meta[1].HasValue &&
-                       int.TryParse((string?)meta[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsedKind)
-                ? (ShuffleMediaKind)parsedKind
-                : poolKind;
-
-            var removeCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, mediaIdStr);
-            QueueAllIndexRemovals(removeCtx, kind, meta[2], ShuffleRedisKeys.PlatformIndexSet);
-            QueueAllIndexRemovals(removeCtx, kind, meta[3], ShuffleRedisKeys.MoodIndexSet);
-            QueueAllIndexRemovals(removeCtx, kind, meta[4], ShuffleRedisKeys.GenreIndexSet);
         }
     }
 
@@ -610,38 +557,6 @@ internal sealed class RedisShufflePoolStore(
                 QueueEpisodeDeletion(writeBatch, writeTasks, prefix, episodeCandidates[i], meta);
             }
         }
-    }
-
-    public async Task RemoveTaxonomyIndexAsync(
-        string taxonomyType,
-        Guid taxonomyId,
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var db = redis.GetDatabase();
-        var prefix = Prefix;
-
-        Func<string, Guid, ShuffleMediaKind, string>? keyBuilder = taxonomyType.ToLowerInvariant() switch
-        {
-            "platform" => ShuffleRedisKeys.PlatformIndexSet,
-            "mood" => ShuffleRedisKeys.MoodIndexSet,
-            "genre" => ShuffleRedisKeys.GenreIndexSet,
-            _ => null
-        };
-
-        if (keyBuilder is null)
-        {
-            return;
-        }
-
-        RedisKey[] keys =
-        [
-            keyBuilder(prefix, taxonomyId, ShuffleMediaKind.Movie),
-            keyBuilder(prefix, taxonomyId, ShuffleMediaKind.Series),
-            keyBuilder(prefix, taxonomyId, ShuffleMediaKind.StandaloneEpisode)
-        ];
-
-        await db.KeyDeleteAsync(keys);
     }
 
     public async Task<ShuffleMediaAffinityContext?> GetMediaAffinityContextAsync(
@@ -890,69 +805,6 @@ internal sealed class RedisShufflePoolStore(
         if (existing[1].HasValue && Guid.TryParse((string?)existing[1], out var seriesId))
         {
             writeTasks.Add(writeBatch.SetRemoveAsync(ShuffleRedisKeys.SeriesEpisodesSet(prefix, seriesId), epIdStr));
-        }
-
-        var removeCtx = new RedisIndexWriteContext(writeBatch, writeTasks, prefix, epIdStr);
-        QueueAllIndexRemovals(removeCtx, ShuffleMediaKind.StandaloneEpisode, existing[2], ShuffleRedisKeys.PlatformIndexSet);
-        QueueAllIndexRemovals(removeCtx, ShuffleMediaKind.StandaloneEpisode, existing[3], ShuffleRedisKeys.MoodIndexSet);
-        QueueAllIndexRemovals(removeCtx, ShuffleMediaKind.StandaloneEpisode, existing[4], ShuffleRedisKeys.GenreIndexSet);
-    }
-
-    private static void QueueIndexAdditions(
-        RedisIndexWriteContext ctx,
-        ShuffleMediaKind kind,
-        IReadOnlyList<Guid> ids,
-        TimeSpan ttl,
-        Func<string, Guid, ShuffleMediaKind, string> keyFactory)
-    {
-        for (var i = 0; i < ids.Count; i++)
-        {
-            var setKey = keyFactory(ctx.Prefix, ids[i], kind);
-            ctx.Tasks.Add(ctx.Batch.SetAddAsync(setKey, ctx.MemberId));
-            ctx.ExpireShared(setKey, ttl);
-        }
-    }
-
-    private static void QueueStaleIndexRemovals(
-        RedisIndexWriteContext ctx,
-        ShuffleMediaKind oldKind,
-        ShuffleMediaKind newKind,
-        RedisValue oldCsv,
-        IReadOnlyList<Guid> newIds,
-        Func<string, Guid, ShuffleMediaKind, string> keyFactory)
-    {
-        if (!oldCsv.HasValue)
-        {
-            return;
-        }
-
-        var oldIds = ParseGuids(oldCsv);
-        if (oldIds.Count == 0)
-        {
-            return;
-        }
-
-        var newSet = newIds.Count > 0 ? new HashSet<Guid>(newIds) : null;
-        for (var i = 0; i < oldIds.Count; i++)
-        {
-            var oldId = oldIds[i];
-            if (oldKind != newKind || newSet is null || !newSet.Contains(oldId))
-            {
-                ctx.Tasks.Add(ctx.Batch.SetRemoveAsync(keyFactory(ctx.Prefix, oldId, oldKind), ctx.MemberId));
-            }
-        }
-    }
-
-    private static void QueueAllIndexRemovals(
-        RedisIndexWriteContext ctx,
-        ShuffleMediaKind kind,
-        RedisValue oldCsv,
-        Func<string, Guid, ShuffleMediaKind, string> keyFactory)
-    {
-        var oldIds = ParseGuids(oldCsv);
-        for (var i = 0; i < oldIds.Count; i++)
-        {
-            ctx.Tasks.Add(ctx.Batch.SetRemoveAsync(keyFactory(ctx.Prefix, oldIds[i], kind), ctx.MemberId));
         }
     }
 

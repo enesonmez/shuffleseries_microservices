@@ -30,11 +30,6 @@ public interface IShufflePoolStore
         long minOccurredAtTicks,
         CancellationToken cancellationToken = default);
 
-    Task RemoveTaxonomyIndexAsync(
-        string taxonomyType,
-        Guid taxonomyId,
-        CancellationToken cancellationToken = default);
-
     Task<ShuffleMediaAffinityContext?> GetMediaAffinityContextAsync(
         Guid mediaId,
         CancellationToken cancellationToken = default);

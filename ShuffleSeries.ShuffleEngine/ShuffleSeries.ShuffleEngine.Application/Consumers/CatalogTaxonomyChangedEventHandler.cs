@@ -15,7 +15,6 @@ public sealed class CatalogTaxonomyChangedEventHandler(
             {
                 if (string.Equals(integrationEvent.Action, "Deleted", StringComparison.OrdinalIgnoreCase))
                 {
-                    await poolStore.RemoveTaxonomyIndexAsync(integrationEvent.TaxonomyType, integrationEvent.ItemId, ct);
                     // Öneri motoru kimlikleri içerik kayıtlarından okur; silinen kimlik oradan ancak yeniden kurulumla çıkar.
                     await poolStore.ClearWarmMarkerAsync(ct);
                     return;

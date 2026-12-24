@@ -73,11 +73,12 @@ public class ShuffleEventSyncAndInboxIntegrationTests(ShuffleEngineApiFactory fa
             DateTime.UtcNow));
 
         var db = Factory.Redis.GetDatabase();
-        var primeSetKey = $"shuffleseries:shuffle:idx:platform:{FakeCatalogSyncGrpcClient.SeedPlatformPrimeId}:movies";
         var safetyMoviesKey = "shuffleseries:shuffle:safety-net:movies";
 
-        // Prime Video stale index membership and Safety Net membership MUST be atomically removed!
-        (await db.SetContainsAsync(primeSetKey, FakeCatalogSyncGrpcClient.SeedMovieInceptionId.ToString())).Should().BeFalse();
+        // The candidate must lose Prime Video and its Safety Net membership together.
+        (await poolStore.GetCandidatesAsync(ShuffleMediaKind.Movie))
+            .Single(c => c.Id == FakeCatalogSyncGrpcClient.SeedMovieInceptionId)
+            .PlatformIds.Should().Equal(FakeCatalogSyncGrpcClient.SeedPlatformNetflixId);
         (await db.SortedSetScoreAsync(safetyMoviesKey, FakeCatalogSyncGrpcClient.SeedMovieInceptionId.ToString())).Should().BeNull();
 
         // 3. MediaDeletedEvent on Series MUST cascade-remove child standalone episodes (Zero Ghost Active Episodes!)
