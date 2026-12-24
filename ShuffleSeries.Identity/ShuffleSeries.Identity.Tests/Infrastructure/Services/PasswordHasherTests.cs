@@ -65,10 +65,8 @@ public class PasswordHasherTests
     [InlineData("$argon2id$v=19$m=0,t=0,p=1$AQIDBAUGBwgJCgsMDQ4PEA$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY")]
     [InlineData("$argon2id$v=19$m=19456,t=2,p=1$AQID$D6tFILs+CyO1ZK8IDRWx5HTmzvvz+TlAmeEppWpIbIY")]
     [InlineData("$argon2id$v=19$m=19456,t=2,p=1$A$A")]
-    public void VerifyPassword_WithMalformedOrUnsupportedHash_ShouldReturnFalse(string malformedHash)
-    {
+    public void VerifyPassword_WithMalformedOrUnsupportedHash_ShouldReturnFalse(string malformedHash) =>
         _hasher.VerifyPassword(VectorPassword, malformedHash).Should().BeFalse();
-    }
 
     [Fact]
     public void NeedsRehash_ShouldBeTrueOnlyWhenTheCostDiffers()

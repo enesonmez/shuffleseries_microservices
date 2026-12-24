@@ -128,10 +128,7 @@ public static class ShuffleCardSelector
         var shared = 0;
         foreach (var id in left)
         {
-            if (right.Contains(id))
-            {
-                shared++;
-            }
+            shared += right.Contains(id) ? 1 : 0;
         }
 
         return shared;
