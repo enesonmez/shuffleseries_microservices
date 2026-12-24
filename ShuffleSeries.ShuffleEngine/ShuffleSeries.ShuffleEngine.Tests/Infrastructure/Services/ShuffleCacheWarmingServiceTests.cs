@@ -13,6 +13,8 @@ namespace ShuffleSeries.ShuffleEngine.Tests.Infrastructure.Services;
 
 public class ShuffleCacheWarmingServiceTests
 {
+    private readonly Mock<IShuffleCandidateIndex> _candidateIndex = new();
+
     [Fact]
     public async Task EnsureWarmedAsync_WhenAlreadyWarmedAndNotForced_ShouldSkipImmediately()
     {
@@ -27,6 +29,7 @@ public class ShuffleCacheWarmingServiceTests
 
         var service = new ShuffleCacheWarmingService(
             poolMock.Object,
+            _candidateIndex.Object,
             catalogMock.Object,
             redisMock.Object,
             Options.Create(new RedisOptions()),
@@ -84,6 +87,7 @@ public class ShuffleCacheWarmingServiceTests
 
         var service = new ShuffleCacheWarmingService(
             poolMock.Object,
+            _candidateIndex.Object,
             catalogMock.Object,
             redisMock.Object,
             Options.Create(new RedisOptions()),
@@ -127,6 +131,7 @@ public class ShuffleCacheWarmingServiceTests
 
         var service = new ShuffleCacheWarmingService(
             poolMock.Object,
+            _candidateIndex.Object,
             catalogMock.Object,
             redisMock.Object,
             Options.Create(new RedisOptions()),
@@ -160,6 +165,7 @@ public class ShuffleCacheWarmingServiceTests
 
         var service = new ShuffleCacheWarmingService(
             poolMock.Object,
+            _candidateIndex.Object,
             catalogMock.Object,
             redisMock.Object,
             Options.Create(new RedisOptions()),
@@ -172,6 +178,7 @@ public class ShuffleCacheWarmingServiceTests
         poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Once);
         poolMock.Verify(x => x.PruneStaleEntriesAsync(It.IsAny<long>(), It.IsAny<CancellationToken>()), Times.Once);
         poolMock.Verify(x => x.MarkPoolWarmedAsync(It.IsAny<ShufflePoolWarmState>(), It.IsAny<CancellationToken>()), Times.Once);
+        _candidateIndex.Verify(x => x.Invalidate(), Times.Once);
         dbMock.Verify(x => x.LockReleaseAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<CommandFlags>()), Times.Once);
     }
 }

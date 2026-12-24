@@ -46,6 +46,7 @@ public static class DependencyInjection
         services.AddSharedRedisHealthCheck();
         services.AddSingleton<IShufflePoolStore, RedisShufflePoolStore>();
         services.AddSingleton<IUserShuffleStateStore, RedisUserShuffleStateStore>();
+        services.AddSingleton<IShuffleCandidateIndex, ShuffleCandidateIndex>();
 
         // Internal Catalog gRPC Client (HTTP/2 Cleartext h2c + Microsoft Standard Resilience)
         var catalogGrpcAddress = configuration["CatalogGrpc:Address"] ?? "http://localhost:5012";

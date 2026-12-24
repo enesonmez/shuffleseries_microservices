@@ -38,81 +38,44 @@ public sealed record UserFeatureVector(
     public static double ClampWeight(double value) =>
         Math.Round(Math.Clamp(value, ShuffleDomainConstants.MinFeatureWeight, ShuffleDomainConstants.MaxFeatureWeight), 4);
 
+    public bool HasRatings => MoodWeights.Count > 0 || GenreWeights.Count > 0 || DirectorWeights.Count > 0;
+
     /// <summary>
-    /// Computes the composite `(1 + AffinityBoost) * PenaltyFactor` multiplier per PRD Section 6.2.
+    /// How much more (or less) likely this user should see a title, per PRD Section 6.2: 1 + average feature weight + onboarding boost.
+    /// Features the user never rated count as 0, so one dislike does not suppress a whole genre.
+    /// Always positive because weights are clamped at <see cref="ShuffleDomainConstants.MinFeatureWeight"/>.
     /// </summary>
     public double CalculateSuitabilityMultiplier(
-        IReadOnlyCollection<Guid> moodIds,
-        IReadOnlyCollection<Guid> genreIds,
+        ReadOnlySpan<Guid> moodIds,
+        ReadOnlySpan<Guid> genreIds,
         string? director)
     {
-        var maxPositiveBoost = 0.0;
-        var hasPenalty = false;
+        var hasDirector = !string.IsNullOrWhiteSpace(director);
+        var featureCount = moodIds.Length + genreIds.Length + (hasDirector ? 1 : 0);
+        if (featureCount == 0)
+        {
+            return 1.0;
+        }
 
-        EvaluateMoodSignals(moodIds, ref maxPositiveBoost, ref hasPenalty);
-        EvaluateDictionarySignals(genreIds, GenreWeights, ref maxPositiveBoost, ref hasPenalty);
-        EvaluateDirectorSignal(director, ref maxPositiveBoost, ref hasPenalty);
+        var totalWeight = 0.0;
+        var matchesOnboarding = false;
 
-        var boostFactor = 1.0 + Math.Min(maxPositiveBoost, ShuffleDomainConstants.DoubleThumbsUpBoost + ShuffleDomainConstants.OnboardingBoost);
-        var penaltyFactor = hasPenalty ? 1.0 + ShuffleDomainConstants.DislikedPenalty : 1.0;
-
-        return Math.Round(boostFactor * penaltyFactor, 4);
-    }
-
-    private void EvaluateMoodSignals(IReadOnlyCollection<Guid> moodIds, ref double maxPositiveBoost, ref bool hasPenalty)
-    {
         foreach (var moodId in moodIds)
         {
-            if (OnboardingMoodIds.Contains(moodId))
-            {
-                maxPositiveBoost = Math.Max(maxPositiveBoost, ShuffleDomainConstants.OnboardingBoost);
-            }
-
-            if (MoodWeights.TryGetValue(moodId, out var weight))
-            {
-                MergeSignalWeight(weight, ref maxPositiveBoost, ref hasPenalty);
-            }
-        }
-    }
-
-    private static void EvaluateDictionarySignals<TKey>(
-        IReadOnlyCollection<TKey> keys,
-        IReadOnlyDictionary<TKey, double> weights,
-        ref double maxPositiveBoost,
-        ref bool hasPenalty)
-        where TKey : notnull
-    {
-        foreach (var key in keys)
-        {
-            if (weights.TryGetValue(key, out var weight))
-            {
-                MergeSignalWeight(weight, ref maxPositiveBoost, ref hasPenalty);
-            }
-        }
-    }
-
-    private void EvaluateDirectorSignal(string? director, ref double maxPositiveBoost, ref bool hasPenalty)
-    {
-        if (string.IsNullOrWhiteSpace(director))
-        {
-            return;
+            totalWeight += MoodWeights.GetValueOrDefault(moodId);
+            matchesOnboarding |= OnboardingMoodIds.Contains(moodId);
         }
 
-        if (DirectorWeights.TryGetValue(NormalizeDirectorKey(director), out var dirWeight))
+        foreach (var genreId in genreIds)
         {
-            MergeSignalWeight(dirWeight, ref maxPositiveBoost, ref hasPenalty);
+            totalWeight += GenreWeights.GetValueOrDefault(genreId);
         }
-    }
 
-    private static void MergeSignalWeight(double weight, ref double maxPositiveBoost, ref bool hasPenalty)
-    {
-        if (weight > 0)
+        if (hasDirector)
         {
-            maxPositiveBoost = Math.Max(maxPositiveBoost, weight);
+            totalWeight += DirectorWeights.GetValueOrDefault(NormalizeDirectorKey(director!));
         }
-        else if (weight < 0)
-        {
-            hasPenalty = true;
-        }
+
+        return 1.0 + (totalWeight / featureCount) + (matchesOnboarding ? ShuffleDomainConstants.OnboardingBoost : 0.0);
     }
 }

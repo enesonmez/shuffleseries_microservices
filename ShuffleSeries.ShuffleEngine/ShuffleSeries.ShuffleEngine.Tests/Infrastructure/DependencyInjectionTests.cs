@@ -25,6 +25,7 @@ public class DependencyInjectionTests
         services.Any(s => s.ServiceType == typeof(ShuffleEngineDbContext)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IShufflePoolStore)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IUserShuffleStateStore)).Should().BeTrue();
+        services.Any(s => s.ServiceType == typeof(IShuffleCandidateIndex)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(ICatalogSyncGrpcClient)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IShuffleCacheWarmingService)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IInboxIdempotencyService)).Should().BeTrue();

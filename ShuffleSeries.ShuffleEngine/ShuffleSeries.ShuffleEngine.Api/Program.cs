@@ -6,6 +6,7 @@ using ShuffleSeries.Shared.Core.Web.Authentication;
 using ShuffleSeries.Shared.Core.Web.Correlation;
 using ShuffleSeries.Shared.Core.Web.Cors;
 using ShuffleSeries.Shared.Core.Web.Health;
+using ShuffleSeries.Shared.Core.Web.Localization;
 using ShuffleSeries.Shared.Core.Web.Logging;
 using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
@@ -35,6 +36,7 @@ builder.Host.ConfigureServices((context, services) =>
 });
 
 builder.Services.AddSharedCorrelation();
+builder.Services.AddSharedLocalization();
 builder.Services.AddSharedOpenTelemetry(builder.Configuration, "ShuffleEngine.Api");
 builder.Services.AddSharedHealthChecks();
 
@@ -71,6 +73,7 @@ if (app.Environment.IsDevelopment())
         (context, _) => ShuffleEngineDbSeeder.SeedAsync(context));
 }
 
+app.MapShuffleEndpoints();
 app.MapShuffleAdminEndpoints();
 
 // JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated

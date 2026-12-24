@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using ShuffleSeries.Shared.Core.Application;
 using ShuffleSeries.Shared.Core.Application.Middlewares;
+using ShuffleSeries.ShuffleEngine.Application.Common.Services;
 using Wolverine;
 using Wolverine.FluentValidation;
 
@@ -15,6 +16,7 @@ public static class DependencyInjection
 
         services.AddSharedApplication();
         services.AddValidatorsFromAssembly(assembly);
+        services.AddScoped<ShuffleCardDealer>();
 
         return services;
     }

@@ -28,7 +28,7 @@ public class CatalogTaxonomyChangedEventHandlerTests
         await handler.Handle(evt, CancellationToken.None);
 
         poolMock.Verify(x => x.RemoveTaxonomyIndexAsync("Mood", moodId, It.IsAny<CancellationToken>()), Times.Once);
-        poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Never);
+        poolMock.Verify(x => x.ClearWarmMarkerAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Theory]

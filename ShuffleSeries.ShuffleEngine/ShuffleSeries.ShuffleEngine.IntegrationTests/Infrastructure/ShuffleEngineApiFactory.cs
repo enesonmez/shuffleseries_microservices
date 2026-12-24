@@ -127,6 +127,7 @@ public class ShuffleEngineApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public async Task ResetStateAsync()
     {
         FakeCatalogClient.ResetToSeedCatalog();
+        Services.GetRequiredService<IShuffleCandidateIndex>().Invalidate();
 
         if (_dbConnection != default!)
         {
