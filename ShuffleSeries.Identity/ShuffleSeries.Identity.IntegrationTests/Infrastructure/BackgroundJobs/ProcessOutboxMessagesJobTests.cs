@@ -217,7 +217,7 @@ public class ProcessOutboxMessagesJobTests(IdentityApiFactory factory) : Identit
         mockContext.Setup(c => c.CancellationToken).Returns(CancellationToken.None);
 
         mockPublish.Setup(p => p.PublishAsync(It.IsAny<UserRegisteredEvent>(), It.IsAny<DeliveryOptions>()))
-            .ThrowsAsync(new InvalidOperationException("RabbitMQ connection down"));
+            .ThrowsAsync(new InvalidOperationException("The message cannot be serialized"));
 
         var domainEvent = new UserRegisteredDomainEvent(Guid.NewGuid(), "test@shuffleseries.com", IsGuest: false);
         var message = new OutboxMessage
@@ -241,7 +241,7 @@ public class ProcessOutboxMessagesJobTests(IdentityApiFactory factory) : Identit
         var updated = await dbContext.OutboxMessages.FirstAsync(m => m.Id == message.Id);
         updated.ProcessedOnUtc.Should().BeNull();
         updated.RetryCount.Should().Be(2);
-        updated.Error.Should().Be("RabbitMQ connection down");
+        updated.Error.Should().Be("The message cannot be serialized");
     }
 
     [Fact]

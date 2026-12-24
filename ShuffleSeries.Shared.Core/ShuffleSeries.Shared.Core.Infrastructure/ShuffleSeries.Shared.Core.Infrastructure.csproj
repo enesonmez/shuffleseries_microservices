@@ -21,6 +21,7 @@
       <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
       <PackageReference Include="RabbitMQ.Client" />
       <PackageReference Include="StackExchange.Redis" />
+      <PackageReference Include="WolverineFx.RabbitMQ" />
     </ItemGroup>
 
     <ItemGroup>

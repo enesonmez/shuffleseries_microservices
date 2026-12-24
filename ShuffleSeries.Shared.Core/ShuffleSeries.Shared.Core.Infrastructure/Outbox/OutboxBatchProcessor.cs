@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using ShuffleSeries.Shared.Core.Domain.Outbox;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 
 namespace ShuffleSeries.Shared.Core.Infrastructure.Outbox;
 
@@ -57,9 +58,18 @@ public static class OutboxBatchProcessor
             return;
         }
 
-        foreach (var outboxMessage in messages)
+        try
         {
-            await ProcessSingleMessageAsync(outboxMessage, domainAssembly, timeProvider, logger, publishDelegate, cancellationToken);
+            foreach (var outboxMessage in messages)
+            {
+                await ProcessSingleMessageAsync(outboxMessage, domainAssembly, timeProvider, logger, publishDelegate, cancellationToken);
+            }
+        }
+        catch (BrokerUnavailableException ex)
+        {
+            // An outage is not the message's fault: this row and the ones behind it keep their retries for the next run.
+            // shortcut: a message that RabbitMQ can never accept would hold up the rows behind it; add a next-attempt time per row if one ever appears.
+            logger.LogWarning(ex, "RabbitMQ is unavailable. The remaining outbox messages stay pending until the next run.");
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
@@ -120,7 +130,7 @@ public static class OutboxBatchProcessor
                     publishTypeName);
             }
         }
-        catch (Exception ex)
+        catch (Exception ex) when (ex is not BrokerUnavailableException)
         {
             outboxMessage.Error = ex.Message;
             outboxMessage.RetryCount++;

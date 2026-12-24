@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
-using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
@@ -78,8 +76,7 @@ public static class DependencyInjection
 
     public static void AddUserLibraryMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {
-        opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
-            .AutoProvision();
+        opts.UseSharedRabbitMq(configuration, "shuffleseries.userlibrary");
 
         opts.Policies.Add(new IntegrationEventFailurePolicy(DependencyOutage.Matches));
 
@@ -94,12 +91,5 @@ public static class DependencyInjection
                 queue.BindExchange("shuffleseries.identity");
             })
             .PreFetchCount(32);
-
-        // Strictly IIntegrationEvent, so that domain events never leave the service
-        opts.Publish(rule =>
-        {
-            rule.MessagesImplementing<IIntegrationEvent>()
-                .ToRabbitExchange("shuffleseries.userlibrary");
-        });
     }
 }
