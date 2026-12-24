@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-ShuffleSeries Shuffle Engine & API Gateway End-to-End Test Suite (Task 4.1)
+ShuffleSeries Shuffle Engine & API Gateway End-to-End Test Suite (Task 4.1, 4.2a)
 Tests Shuffle Engine infrastructure, Cold-Start Cache Warming via Catalog gRPC,
-RBAC/Security boundaries, and Live Event-Driven Choreography (Catalog Outbox -> RabbitMQ -> ShuffleEngine Inbox -> Redis)
-through the YARP API Gateway (http://localhost:5001).
+RBAC/Security boundaries, Live Event-Driven Choreography (Catalog Outbox -> RabbitMQ -> ShuffleEngine Inbox -> Redis)
+and the card endpoints of the recommendation engine through the YARP API Gateway (http://localhost:5001).
 """
 
 import os
@@ -16,6 +16,7 @@ import hashlib
 import base64
 import urllib.request
 import urllib.error
+from concurrent.futures import ThreadPoolExecutor
 
 GATEWAY_BASE_URL = os.environ.get("GATEWAY_BASE_URL", "http://localhost:5001")
 from dev_tokens import JWT_SECRET  # root .env is the single source
@@ -92,6 +93,10 @@ TAMPERED_TOKEN = create_jwt(
 )
 NONE_ALG_TOKEN = create_none_alg_jwt({"role": ["Admin"], "permission": ALL_PERMISSIONS})
 
+PREMIUM_TOKEN = create_jwt({"role": ["Premium"], "permission": ["shuffle:basic", "shuffle:vip"]})
+NO_SHUFFLE_TOKEN = create_jwt({"role": ["Standard"], "permission": ["catalog:movies:read"]})
+TAXONOMY_TOKEN = create_jwt({"role": ["Standard"], "permission": ["catalog:moods:read", "catalog:platforms:read"]})
+
 test_results = []
 
 
@@ -143,6 +148,104 @@ def test_case(category: str, name: str, method: str, path: str, expected_status:
 
     record_result(category, name, passed, detail)
     return resp_body, headers
+
+
+def wait_for_movie_count(expected: int, timeout: float = 18.0) -> bool:
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        status, body, _ = request("GET", "/api/shuffle/admin/pool-status", token=ADMIN_TOKEN)
+        if status == 200 and body.get("moviesCount") == expected:
+            return True
+        time.sleep(0.75)
+    return False
+
+
+def has_code(code: str):
+    return lambda b, _: (isinstance(b, dict) and b.get("code") == code, f"code={b.get('code') if isinstance(b, dict) else b}")
+
+
+def deals(expected_ids):
+    """The deck holds exactly these titles, each once."""
+    def validate(body, _):
+        ids = [c["id"] for c in body["cards"]]
+        return sorted(ids) == sorted(expected_ids), f"{len(ids)} card(s)"
+    return validate
+
+
+def run_card_tests():
+    print(f"\n{BOLD}6. Recommendation Engine: Card Endpoints{RESET}")
+    cards = "/api/shuffle"
+    unknown = str(uuid.uuid4())
+
+    # Boundaries that need no data
+    for path in ("movies", "series", "episodes/roulette", "vip-weekend", f"series/{unknown}/episodes", f"similar/{unknown}"):
+        test_case("CARDS-SECURITY", f"No Token on {path.split('/')[0]} -> 401", "GET", f"{cards}/{path}", 401)
+    test_case("CARDS-SECURITY", "Token without shuffle:basic -> 403", "GET", f"{cards}/movies", 403, token=NO_SHUFFLE_TOKEN)
+    test_case("CARDS-SECURITY", "Standard User on VIP Weekend -> 403", "GET", f"{cards}/vip-weekend", 403, token=STANDARD_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
+    test_case("CARDS-SECURITY", "Guest User with minRating -> 403", "GET", f"{cards}/movies?minRating=8", 403, token=GUEST_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
+    for query in ("count=0", "count=6", "platformIds=abc", "year=1700", "&".join(f"excludeIds={uuid.uuid4()}" for _ in range(21))):
+        test_case("CARDS-VALIDATION", f"movies?{query[:24]} -> 400", "GET", f"{cards}/movies?{query}", 400, token=STANDARD_TOKEN)
+    test_case("CARDS-VALIDATION", "Unknown Title on Similar -> 404", "GET", f"{cards}/similar/{unknown}", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
+    test_case("CARDS-VALIDATION", "Unknown Series -> 404", "GET", f"{cards}/series/{unknown}/episodes", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
+
+    # Seeded catalog: Black Mirror and its standalone episodes
+    roulette, headers = test_case(
+        "CARDS", "Guest Spins the Episode Roulette (200 OK)", "GET", f"{cards}/episodes/roulette?lang=en", 200, token=GUEST_TOKEN,
+        validate_fn=lambda b, h: (len(b["cards"]) == 1 and b["cards"][0]["episode"] is not None and h.get("Cache-Control") == "no-store", b["cards"][0]["title"]))
+    if isinstance(roulette, dict) and roulette.get("cards"):
+        series_id = roulette["cards"][0]["episode"]["seriesId"]
+        test_case(
+            "CARDS", "Shuffle Only This Series (200 OK)", "GET", f"{cards}/series/{series_id}/episodes?count=3", 200, token=STANDARD_TOKEN,
+            validate_fn=lambda b, _: (len({c["id"] for c in b["cards"]}) == 3 and all(c["episode"]["seriesId"] == series_id for c in b["cards"]), "3 distinct episodes"))
+    test_case("CARDS", "Series Discovery (200 OK)", "GET", f"{cards}/series", 200, token=STANDARD_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 1, ""))
+    test_case("CARDS", "Premium User on VIP Weekend (200 OK)", "GET", f"{cards}/vip-weekend?count=2", 200, token=PREMIUM_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 2, ""))
+
+    # Own movies, isolated from the rest of the catalog by a release year nothing else uses
+    _, moods, _ = request("GET", "/api/catalog/moods", token=TAXONOMY_TOKEN)
+    _, platforms, _ = request("GET", "/api/catalog/platforms", token=TAXONOMY_TOKEN)
+    _, pool, _ = request("GET", "/api/shuffle/admin/pool-status", token=ADMIN_TOKEN)
+    mood, (netflix, prime) = moods[0]["id"], [p["id"] for p in platforms[:2]]
+    year = 1931
+    seed = int(time.time() * 1000) % 8000000 + 1000000
+    created = []
+    try:
+        for i, (rating, votes, platform) in enumerate([(8.8, 900000, netflix), (8.6, 700000, netflix), (7.6, 9000, prime)]):
+            body, _ = test_case("CARDS", f"Create Movie {rating}/{votes} (201 Created)", "POST", "/api/catalog/movies", 201, token=ADMIN_TOKEN, body={
+                "tmdbId": seed + i, "imdbId": f"tt{seed + i:07d}", "releaseYear": year, "runtimeMinutes": 100,
+                "posterUrl": "https://image.tmdb.org/t/p/original/e2e.jpg", "languageCode": "en", "title": f"Cards E2E {seed + i}",
+                "overview": "Recommendation engine verification movie.", "director": "E2E", "imdbRating": rating, "imdbVotes": votes,
+                "platformIds": [platform], "moodIds": [mood], "genreIds": []})
+            if isinstance(body, str):
+                created.append(body)
+
+        record_result("CARDS", "New Movies Reached the Pool", len(created) == 3 and wait_for_movie_count(pool["moviesCount"] + 3))
+        # Also drops the one-minute in-process index, so the new movies can be dealt right away
+        request("POST", "/api/shuffle/admin/warm-cache", token=ADMIN_TOKEN, body={"forceRebuild": True, "triggerReason": "E2E cards"})
+
+        first, second, gem = created
+        movies = f"{cards}/movies?year={year}"
+        test_case("CARDS", "Prefetch of 5 Deals Each Match Once", "GET", f"{movies}&count=5", 200, token=STANDARD_TOKEN, validate_fn=deals(created))
+        test_case("CARDS", "First Card of a New User Is a Proven Title", "GET", movies, 200, token=GUEST_TOKEN,
+                  validate_fn=lambda b, _: (b["cards"][0]["id"] in (first, second), b["cards"][0]["title"]))
+        test_case("CARDS", "Platform Filter", "GET", f"{movies}&count=5&platformIds={prime}", 200, token=STANDARD_TOKEN, validate_fn=deals([gem]))
+        test_case("CARDS", "excludeIds Skips Cards the Client Holds", "GET", f"{movies}&count=5&excludeIds={first}&excludeIds={second}", 200, token=STANDARD_TOKEN, validate_fn=deals([gem]))
+        test_case("CARDS", "Premium minRating Filter", "GET", f"{movies}&count=5&minRating=8", 200, token=PREMIUM_TOKEN, validate_fn=deals([first, second]))
+        test_case("CARDS", "Empty Pool Suggests Other Platforms", "GET", f"{movies}&moodId={mood}&platformIds={prime}&excludeIds={gem}", 200, token=STANDARD_TOKEN,
+                  validate_fn=lambda b, _: (b["cards"] == [] and b["exhausted"]["otherPlatformsCardCount"] == 2, str(b["exhausted"])))
+        test_case("CARDS", "Similar Titles Exclude the Title Itself", "GET", f"{cards}/similar/{first}?count=5", 200, token=STANDARD_TOKEN,
+                  validate_fn=lambda b, _: (len(b["cards"]) >= 2 and first not in [c["id"] for c in b["cards"]], f"{len(b['cards'])} card(s)"))
+    finally:
+        for movie_id in created:
+            test_case("CARDS", "Delete Movie (204 NoContent)", "DELETE", f"/api/catalog/movies/{movie_id}", 204, token=ADMIN_TOKEN)
+
+    record_result("CARDS", "Deleted Movies Left the Pool", wait_for_movie_count(pool["moviesCount"]))
+    test_case("CARDS", "Deleted Movies Are Never Dealt", "GET", f"{cards}/movies?year={year}&count=5", 200, token=STANDARD_TOKEN, validate_fn=deals([]))
+
+    # Global limiter: 100 requests per second and user
+    burst_token = create_jwt({"role": ["Standard"], "permission": ["shuffle:basic"]})
+    with ThreadPoolExecutor(max_workers=50) as executor:
+        statuses = list(executor.map(lambda _: request("GET", f"{cards}/movies", token=burst_token)[0], range(400)))
+    record_result("CARDS-RATELIMIT", "Burst of 400 Draws Hits the Per-User Limit (429)", set(statuses) == {200, 429}, f"{statuses.count(200)} x 200, {statuses.count(429)} x 429")
 
 
 def run_all_tests() -> int:
@@ -341,6 +444,8 @@ def run_all_tests() -> int:
                 synced_delete,
                 f"movies->{latest_movies}, safetyNet->{latest_sn}",
             )
+
+    run_card_tests()
 
     passed_count = sum(1 for r in test_results if r["passed"])
     total_count = len(test_results)

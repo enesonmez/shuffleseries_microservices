@@ -129,8 +129,9 @@ Accept: application/json
 
 
 ###############################################################################
-# 6. GATEWAY SEVİYESİNDE ROL TABANLI YETKİLENDİRME (RBAC POLICY ENFORCEMENT)
-# Hedef: /api/shuffle/vip-weekend (Gateway appsettings'te RequirePremiumRole ile korunur)
+# 6. PREMIUM ROTA YETKİLENDİRMESİ
+# Hedef: /api/shuffle/vip-weekend
+# Gateway yalnız token'ı doğrular. Premium kararını ShuffleEngine verir: Redis'teki abonelik kaydı token'dan günceldir.
 ###############################################################################
 
 ### 🔴 6.1 Token Olmadan VIP Rotaya Erişim -> 401 Unauthorized (AUTH_UNAUTHORIZED)
@@ -153,19 +154,18 @@ GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
 Authorization: Bearer {{TamperedToken}}
 Accept: application/json
 
-### 🔴 6.5 Standard Rolü ile VIP Rotaya Erişim -> 403 Forbidden (AUTH_FORBIDDEN)
-# Beklenen: 403 Forbidden -> code: "AUTH_FORBIDDEN" (RequirePremiumRole kuralı Gateway seviyesinde denetlenir)
+### 🔴 6.5 Standard Rolü ile VIP Rotaya Erişim -> 403 Forbidden (PREMIUM_REQUIRED)
+# Beklenen: 403 Forbidden -> code: "PREMIUM_REQUIRED" (ShuffleEngine denetler)
 GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
 Authorization: Bearer {{StandardToken}}
 Accept: application/json
 
-### 🔴 6.6 Guest Rolü ile VIP Rotaya Erişim -> 403 Forbidden (AUTH_FORBIDDEN)
+### 🔴 6.6 Guest Rolü ile VIP Rotaya Erişim -> 403 Forbidden (PREMIUM_REQUIRED)
 GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
-### 🟢 6.7 Premium Rolü ile VIP Rotaya Erişim -> Auth Başarılı (200 veya 502 Downstream)
-# Beklenen: Yetkilendirme Gateway sınırında başarıyla geçer, istek shuffle servisine yönlendirilir.
+### 🟢 6.7 Premium Rolü ile VIP Rotaya Erişim -> 200 OK
 GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
 Authorization: Bearer {{PremiumToken}}
 Accept: application/json

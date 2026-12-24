@@ -39,7 +39,7 @@ SUITES = [
     {
         "name": "Shuffle Engine & Event Sync Suite",
         "file": "test_shuffle_engine_api_gateway.py",
-        "description": "Cold-Start gRPC Cache Warming, Safety Net Pool, Edge RBAC, Live Outbox->RabbitMQ->Inbox->Redis Sync"
+        "description": "Cold-Start gRPC Cache Warming, Safety Net Pool, Edge RBAC, Live Outbox->RabbitMQ->Inbox->Redis Sync, Card Endpoints"
     }
 ]
 
