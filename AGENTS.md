@@ -94,6 +94,10 @@ Yazdığın kodlarda "Security by Design" prensibini benimse ve güncel OWASP We
 6. Her görev tamamlandığında [docs/roadmap.md](./docs/roadmap.md) dosyasındaki ilgili checkbox `[x]` olarak güncellenmelidir.
 7. Her tamamlanan iş, hata çözümü veya refactor sonrasında kazanılan mimari tecrübeler vakit kaybetmeden [docs/lessons.md](./docs/lessons.md) dosyasına kaydedilmelidir. `docs/lessons.md` dosyasına yeni bir öğrenim eklenirken veya mevcut maddeler güncellenirken, AI agent'ların dosyayı hızlı, doğru ve çelişkisiz tüketebilmesi için eski ve geçersiz olan tecrübeler silinmelidir. Her yeni eklenen tecrübe ilgili dikey alan ile etiketlenmelidir.
 8. Her geliştirme sonrası README.md dosyasını güncelle, kullanılan yeni teknolojileri, yeni pattern'leri, yeni eklenen veya güncellenen servisler ile ilgili bilgi güncellemesi, her eklenen mimari yapı sonucu mimari şemanın düzenlenmesi, system use case diayagramının güncellenmesi vb. Readme dosya standartlarına uy. İkon, resim vb kullan anlatımı güçlendirmek için. İngilizce yaz. Basit bir dille yaz.
+9. **Mobil Sözleşme Devri:** Görev, mobil istemcinin kullandığı bir endpoint'i ekler veya değiştirirse PR birleştikten sonra `../ShuffleSeries.Mobile` deposunda ayrı bir PR açılır:
+    * `docs/api-contract.md` içinde endpoint'in durumu, karşılanan "B" istekleri ve yeni hata kodları; `docs/roadmap.md` içinde ilgili `Backend:` satırları güncellenir.
+    * Mobilde yalnızca bu dokümanlara dokunulur. Tipleri (`npm run api:types`) ve kodu mobil kendi görevinde günceller.
+    * Endpoint'in şekli için tek doğru kaynak Gateway'in OpenAPI şemasıdır; sözleşme dosyası yalnızca neyin hazır olduğunu ve şemada görünmeyen kuralları tutar.
 # İletişim ve Tone
 *	Cevapların net, profesyonel ve teknik derinliğe sahip olmalıdır.
 *	"Şunu yapıyorum, bunu yapıyorum" gibi gereksiz açıklamalardan kaçın, doğrudan koda, mimariye ve eğitici kısma odaklan.
