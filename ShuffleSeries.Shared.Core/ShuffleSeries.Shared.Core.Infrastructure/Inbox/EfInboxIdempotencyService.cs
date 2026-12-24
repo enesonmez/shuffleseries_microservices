@@ -1,15 +1,15 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using ShuffleSeries.Shared.Core.Application.Common.Interfaces;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
-using ShuffleSeries.Shared.Core.Infrastructure.Inbox;
-using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
-using ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
 
-namespace ShuffleSeries.ShuffleEngine.Infrastructure.Services;
+namespace ShuffleSeries.Shared.Core.Infrastructure.Inbox;
 
-internal sealed class EfInboxIdempotencyService(
-    ShuffleEngineDbContext dbContext,
+internal sealed class EfInboxIdempotencyService<TDbContext>(
+    TDbContext dbContext,
     TimeProvider timeProvider,
-    ILogger<EfInboxIdempotencyService> logger) : IInboxIdempotencyService
+    ILogger<EfInboxIdempotencyService<TDbContext>> logger) : IInboxIdempotencyService
+    where TDbContext : DbContext
 {
     public Task<bool> ExecuteIdempotentAsync<TEvent>(
         TEvent integrationEvent,

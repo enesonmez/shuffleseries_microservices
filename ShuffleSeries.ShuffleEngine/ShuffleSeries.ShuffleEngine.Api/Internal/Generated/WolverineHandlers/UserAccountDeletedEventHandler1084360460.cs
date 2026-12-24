@@ -27,9 +27,9 @@ namespace Internal.Generated.WolverineHandlers
             Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<Wolverine.Runtime.ScopedMessageContextHolder>(serviceScope.ServiceProvider).Context = context;
             
             /*
-            * Concrete type ShuffleSeries.ShuffleEngine.Infrastructure.Services.EfInboxIdempotencyService is not public, so requires service location
+            * Concrete type ShuffleSeries.Shared.Core.Infrastructure.Inbox.EfInboxIdempotencyService<ShuffleSeries.ShuffleEngine.Infrastructure.Persistence.ShuffleEngineDbContext> is not public, so requires service location
             */
-            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.ShuffleEngine.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
+            var inboxIdempotencyService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.Shared.Core.Application.Common.Interfaces.IInboxIdempotencyService>(serviceScope.ServiceProvider);
             // The actual message body
             var userAccountDeletedEvent = (ShuffleSeries.Shared.Core.Domain.Events.UserAccountDeletedEvent)context.Envelope.Message;
 

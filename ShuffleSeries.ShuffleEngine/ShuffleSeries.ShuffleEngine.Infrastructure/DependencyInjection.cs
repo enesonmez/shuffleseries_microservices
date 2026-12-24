@@ -9,6 +9,7 @@ using ShuffleSeries.Shared.Core.Infrastructure.Configuration.RabbitMq;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
 using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
+using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Configuration;
@@ -39,7 +40,7 @@ public static class DependencyInjection
         });
 
         services.AddSharedDatabaseHealthCheck<ShuffleEngineDbContext>();
-        services.AddScoped<IInboxIdempotencyService, EfInboxIdempotencyService>();
+        services.AddSharedInbox<ShuffleEngineDbContext>();
 
         // Redis In-Memory Pool & User State Stores
         services.AddSharedRedis(configuration);
@@ -99,7 +100,7 @@ public static class DependencyInjection
         opts.UseRabbitMq(factory => factory.ConfigureFrom(configuration))
             .AutoProvision();
 
-        opts.Policies.Add<IntegrationEventFailurePolicy>();
+        opts.Policies.Add(new IntegrationEventFailurePolicy(RedisFailure.Matches));
 
         // Inbound Event Choreography Subscriptions (Bounded Prefetch = 32 against Consumer OOM)
         opts.ListenToRabbitQueue(InboundQueueName, queue =>
