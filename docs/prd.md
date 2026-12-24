@@ -150,25 +150,28 @@ Aşama 1: Sert Filtreleme (Candidate Generation / Hard Filtering)
   * Kullanıcının son 24 saat içinde sola kaydırdığı (pas geçtiği) yapımlar Redis Cooldown setinden kontrol edilerek elenir.
 
 Aşama 2: Ağırlıklı Uygunluk Skorlaması (Suitability Scoring)
-Filtreleri geçen aday havuzundaki her içeriğe aşağıdaki formülle bir Uygunluk Skoru (S) atanır:
-$$S = \text{Temel Kalite Skoru} \times (1 + \text{Kullanıcı İlgi Katsayısı}) \times \text{Ceza Katsayısı}$$
-- Temel Kalite Skoru: $(\text{IMDb Puanı} \times 0.5) + (\text{Popülerlik Metriği} \times 0.3) + (\text{Yenilik Çarpanı} \times 0.2)$.
-- Kullanıcı İlgi Katsayısı (Affinity Boost):
-  * İçeriğin türü, yönetmeni veya başrol oyuncusu, kullanıcının daha önce "Çift Başparmak" ile oyladığı bir yapımla eşleşiyorsa: +%30 Boost.
-  * İçerik, kullanıcının onboarding'de dokunduğu görsel tercihlerle örtüşüyorsa: +%15 Boost.
-- Ceza Katsayısı (Penalty Factor):
-  * İçeriğin teması veya türü, kullanıcının daha önce "Beğenmedim" dediği yapımlarla benzeşiyorsa: -%50 Ceza Katsayısı uygulanır.
+Filtreleri geçen her adaya bir Temel Kalite Skoru (S) ve bir Olasılık Çarpanı (A) atanır:
+- Temel Kalite Skoru: $S = (\text{Ağırlıklı IMDb} \times 0.5) + (\text{Popülerlik Metriği} \times 0.3) + (\text{Yenilik Çarpanı} \times 0.2)$.
+  * Ağırlıklı IMDb: $(oy \times puan + 2000 \times 6.5) / (oy + 2000)$. Az oyla şişmiş puanlar ortalamaya çekilir; oy sayısı bilinmiyorsa puan olduğu gibi kullanılır.
+- Olasılık Çarpanı: $A = 1 + \text{ortalama(yapımın tür, ruh hali ve yönetmen ağırlıkları)} + \text{Onboarding Artışı}$.
+  * Ağırlıklar her oyda birikir: "Çift Başparmak" +%30, "Beğendim" +%10, "Beğenmedim" -%50. Yapımın kullanıcının oylamadığı özellikleri 0 sayılır; böylece tek bir "Beğenmedim" o türdeki her yapımı bastırmaz, tüm özellikleri aynı olan yapıma tam etki eder.
+  * İçeriğin ruh hali, kullanıcının onboarding'de dokunduğu görsel tercihlerle örtüşüyorsa: +%15.
+- Bölüm Ruleti'nde A, dizinin havuzdaki bölüm sayısına bölünür (çok bölümlü dizi çarkı ele geçirmez) ve 20-45 dakika dışındaki bölümlerde yarıya iner (sert filtre değildir).
+- Benzer içerik önerisinde S, ortak ruh hali, tür ve yönetmen oranıyla çarpılır.
 
 Aşama 3: Ağırlıklı Rastgele Seçim (Weighted Random / Serendipity Selection)
 - Rulet ruhunu korumak ve öngörülebilirliği (sıkıcılığı) kırmak amacıyla sistem asla en yüksek puanlı 1 numaralı içeriği doğrudan getirmez.
-- Adaylar, hesaplanan skorları (S) oranında bir olasılık dağılımına (Roulette-Wheel / Softmax Selection) tabi tutulur:
-  * Yüksek skorlu başyapıtların gelme olasılığı çok daha yüksektir (havuzun %70-80'lik dilimi).
-  * Ancak kaliteli fakat az bilinen sürpriz yapımların (hidden gems) çıkma şansı da (%20-30) canlı tutulur. Böylece kullanıcı her çark çevirişte hem güvenli bir öneri alır hem de keşif hazzını yaşar.
+- Adaylar $A \times e^{S / 0.5}$ ağırlığıyla (Softmax Selection) tekrarsız çekilir. Skorla doğrudan orantılı seçim kullanılmaz: skorlar birbirine yakın olduğundan zayıf yapımları iyilerle neredeyse aynı sıklıkta getirir.
+- Her kart iki katmandan birinden gelir:
+  * %75 olasılıkla ana havuz: Softmax yüksek skorlu yapımları belirgin biçimde öne çıkarır.
+  * %25 olasılıkla kaliteli fakat az bilinen sürpriz yapımlar (hidden gems): Ağırlıklı IMDb >= 7.0 ve 50.000'den az oy. Böylece kullanıcı her çark çevirişte hem güvenli bir öneri alır hem de keşif hazzını yaşar.
+  * Bir katmanda aday kalmadıysa kart diğerinden gelir.
 
 6.3. Soğuk Başlangıç Stratejisi (Cold-Start Problem)
 Henüz izleme veya oylama geçmişi bulunmayan misafir veya yeni kayıtlı kullanıcılar için:
 - Onboarding'in 1. adımında dokunulan thumbnail karelerinden ilk ilgi vektörü oluşturulur.
-- IMDb puanı 7.5 ve üzeri olan, platformların en popüler içeriklerinden oluşan "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) devreye sokulur; kullanıcının ilk deneyimde zayıf bir içerikle karşılaşması önlenir.
+- Ağırlıklı IMDb puanı 7.5 ve üzeri olan içeriklerden oluşan "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) devreye sokulur; kullanıcının ilk deneyimde zayıf bir içerikle karşılaşması önlenir.
+- Bu havuz yalnızca ilk desteyi belirler: kullanıcının oyu, son 24 saatte pas geçtiği kartı veya elinde kartı varsa normal boru hattı çalışır. Böylece hiç oy vermeyen kullanıcı da sürpriz yapımları görür.
 
 6.4. Sürekli Öğrenme ve Olay Güdümlü Geri Besleme (Feedback Loop)
 - Kullanıcı bir kartı sağa veya sola kaydırdığında ya da oyladığında, sistem arka planda Domain/Integration Event'leri (CardSkippedEvent, CardAddedToWatchlistEvent, MediaVotedEvent) fırlatır.
@@ -206,13 +209,13 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 10. Teknik ve Operasyonel Kurallar Özeti (Mimari Kriterler)
 | Kriter / Parametre | Değer / Kural | Açıklama |
 | :--- | :--- | :--- |
-| **Bilet Tüketim Kuralı** | 1 Bilet / Yeni Öneri | Çarka basıldığında ve pas geçilip yeni kart istendiğinde 1 bilet düşer; sağa kaydırıp listeye eklemek bedavadır (0 bilet). |
+| **Bilet Tüketim Kuralı** | 1 Bilet / Gösterilen Yeni Öneri | Çarka basıldığında ve pas geçilip yeni kart gösterildiğinde 1 bilet düşer; sağa kaydırıp listeye eklemek ve istemcinin kartları önceden çekmesi bedavadır (0 bilet). |
 | **Misafir Oturumu (Guest TTL)** | 30 Gün (Sliding) | Cihazını değiştirmeyen veya silmeyen misafir kullanıcının tercihleri ve biletleri 30 gün boyunca korunur. |
 | **Pas Geçme Soğuma Süresi** | 24 Saat (1 Gün) | Sola kaydırılan içerik 24 saat boyunca aynı kullanıcıya tekrar önerilmez. |
 | **Listeye Eklenen İçerik** | Kalıcı Muafiyet | Sağa kaydırılan veya listeye eklenen yapımlar ana rulet havuzundan tamamen çıkarılır. |
 | **Listemden Shuffle Barajı** | Minimum 3 İçerik | İzleyeceklerim listesinde 3'ten az içerik varsa rulet başlatılmaz, boş durum rehberi açılır. |
 | **Derin Bağlantı (Deep Link)** | Native App Scheme -> Web Fallback | "Hemen İzle" butonu cihazda yüklü platform uygulamasını (`nflx://` vb.) doğrudan ilgili içerikte açar. |
 | **Ön Yükleme (Prefetch Buffer)** | 3 - 5 Kart | İstemci sıfır gecikmeli kaydırma için sonraki kartları arka planda önceden belleğe alır. |
-| **Sıfır Sonuç (Zero-Result)** | Akıllı Gevşetme (Fallback) | Havuz tükendiğinde beyaz ekran yerine en yakın benzer mod veya platform genişletme önerisi sunulur. |
-| **Oylama Ağırlıkları (Weight Feedback)** | +%30 / +%10 / -%50 | Çift Başparmak (+%30), Beğendim (+%10), Beğenmedim (-%50 ceza katsayısı) algoritmayı besler. |
-| **Seçim Dağılımı (Sampling)** | Rulet Çarkı (Weighted Random) | En skorer kart yerine olasılık ağırlıklı seçim yapılır (%70-80 top tier, %20-30 hidden gem). |
+| **Sıfır Sonuç (Zero-Result)** | Akıllı Öneri (Fallback) | Havuz tükendiğinde beyaz ekran yerine katalogda en çok birlikte geçen ruh hali ve platform genişletme önerisi sunulur. |
+| **Oylama Ağırlıkları (Weight Feedback)** | +%30 / +%10 / -%50 | Çift Başparmak (+%30), Beğendim (+%10), Beğenmedim (-%50) yapımın tür, ruh hali ve yönetmen ağırlıklarında birikir ve çıkma olasılığını değiştirir. |
+| **Seçim Dağılımı (Sampling)** | Softmax, iki katman | En skorer kart yerine olasılık ağırlıklı seçim yapılır (%75 ana havuz, %25 hidden gem). |
