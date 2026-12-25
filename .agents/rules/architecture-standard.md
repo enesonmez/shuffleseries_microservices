@@ -101,3 +101,11 @@ ShuffleSeries.{ServiceName}/
 
 ### 2.4. Evrensel Mimari Test Mirası
 * Yeni her servis için `ShuffleSeries.ArchitectureTests/{ServiceName}ArchitectureTests.cs` oluşturulmalı ve `MicroserviceArchitectureTestBase` sınıfından türetilmelidir.
+
+### 2.5. Shared.Core Genel Kalır
+* `ShuffleSeries.Shared.Core` tek bir servisin veya özelliğin adını, kuralını ya da parametresini bilemez. Ortak kodda `"country"`, `"platform"` gibi bir iş adı geçiyorsa kod yanlış yerdedir.
+* Ortak katman, adı veya değeri dışarıdan alan genel araç sunar; onu hangi alan için kullanacağını servis ya da uç nokta kendi kodunda söyler:
+  * Yanlış: `Shared.Core` içindeki OpenAPI ayarında `if (parameter.Name == "country")`
+  * Doğru: `Shared.Core` içinde `RequiresQueryParameter(string name)`, uç noktada `.RequiresQueryParameter("country")`
+* İstisna, birden fazla servisin aynı biçimde kullanmak zorunda olduğu ortak sözleşmelerdir: `Domain/Events/` altındaki entegrasyon olayları, `Domain/Constants/` altındaki rol, izin ve politika adları, `LanguageCode` ve `CountryCode` gibi uluslararası standart kodlar.
+* Ortak koda bir şey eklemeden önce sor: "Bunu, bu alanı hiç bilmeyen başka bir servis de olduğu gibi kullanabilir mi?" Cevap hayırsa kod servise aittir.
