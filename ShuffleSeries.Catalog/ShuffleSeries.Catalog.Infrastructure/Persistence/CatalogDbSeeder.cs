@@ -72,7 +72,7 @@ public static class CatalogDbSeeder
             if (existingCodes.Contains(m.Code))
                 continue;
 
-            var mood = Mood.Create(m.Code, m.Color, m.Icon, m.Order);
+            var mood = Mood.Create(m.Code, m.Color, m.Icon, m.Order, imageUrl: $"/assets/moods/{m.Code}-v1.webp");
             mood.AddOrUpdateTranslation(LanguageCode.Turkish, m.Item5.TrName, m.Item5.TrDesc, m.Item5.TrTags);
             mood.AddOrUpdateTranslation(LanguageCode.English, m.Item6.EnName, m.Item6.EnDesc, m.Item6.EnTags);
             mood.ClearDomainEvents();

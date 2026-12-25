@@ -16,7 +16,7 @@ Work towards the first version. Nothing has been released yet.
 - **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
 - **User Library:** a watchlist and a list of watched titles for every user, guests included (`/api/library/watchlist`, `/api/library/watched`). Both can be filtered by type and read in pages, and titles can be moved between them. Every write can be repeated safely.
 - **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
-- Moods have an optional `imageUrl` for the mood card, and platforms have an optional `brandColorHex` (`#RRGGBB`). Admin requests accept both. `imageUrl` is `null` until the artwork is ready; it can be a path such as `/assets/moods/x-v1.webp`, which clients resolve against the Gateway.
+- Moods have an optional `imageUrl` for the mood card, and platforms have an optional `brandColorHex` (`#RRGGBB`). Admin requests accept both. The nine moods come with their own artwork. `imageUrl` is a path such as `/assets/moods/beyin-yakanlar-v1.webp`, which clients resolve against the Gateway, and it can be `null`.
 - `GET /assets/...` serves mood artwork without a token.
 - `GET /api/catalog/countries` lists the countries that have at least one platform.
 - Events between services that survive restarts, with automatic repeats.

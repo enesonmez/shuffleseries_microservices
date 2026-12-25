@@ -139,7 +139,6 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Task 3.5.1: Ruh Hali Görseli ve Platform Rengi
   * Ruh hali yanıtında `imageUrl`, platform yanıtında `brandColorHex`; ikisi de boş olabilir.
   * Görsellerin Catalog tarafından `/assets/moods/` altında, token istemeden sunulması.
-  * Açık kalan: 9 görsel dosyası ve adreslerinin yazılması.
 * [ ] Task 3.6: Kaynaktan Bağımsız Puan Alanı
   * `ImdbRating` ve `ImdbVotes` alanlarının `Rating` ve `VoteCount` olması. IMDb verisinin ticari kullanımı lisans ister.
 * [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)

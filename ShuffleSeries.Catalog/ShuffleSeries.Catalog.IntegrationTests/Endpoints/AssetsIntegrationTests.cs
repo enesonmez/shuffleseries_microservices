@@ -1,12 +1,29 @@
 using System.Net;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using ShuffleSeries.Catalog.Application.Features.Moods.Responses;
 using ShuffleSeries.Catalog.IntegrationTests.Infrastructure;
 
 namespace ShuffleSeries.Catalog.IntegrationTests.Endpoints;
 
 public class AssetsIntegrationTests(CatalogApiFactory factory) : CatalogIntegrationTestBase(factory)
 {
+    [Fact]
+    public async Task EverySeededMood_ShouldPointToAnExistingImage()
+    {
+        var moods = await Client.GetFromJsonAsync<MoodResponse[]>("api/catalog/moods");
+        using var anonymous = CreateUnauthorizedClient();
+
+        moods.Should().HaveCount(9);
+        foreach (var mood in moods!)
+        {
+            var response = await anonymous.GetAsync(mood.ImageUrl);
+            response.StatusCode.Should().Be(HttpStatusCode.OK, mood.Code);
+            response.Content.Headers.ContentType!.MediaType.Should().Be("image/webp");
+        }
+    }
+
     [Fact]
     public async Task MoodArtwork_ShouldBeServedWithoutAToken_AndCachedForGood()
     {

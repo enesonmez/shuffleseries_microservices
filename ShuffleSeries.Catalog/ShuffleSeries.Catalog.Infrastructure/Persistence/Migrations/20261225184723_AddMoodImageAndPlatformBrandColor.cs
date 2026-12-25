@@ -24,7 +24,7 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                 maxLength: 500,
                 nullable: true);
 
-            // Platforms added by hand keep no color; clients show a neutral one.
+            // Rows added by hand keep no color and no image; clients show a neutral color.
             migrationBuilder.Sql("""
                 UPDATE "Platforms" AS p
                 SET "BrandColorHex" = c.color
@@ -35,6 +35,11 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                     ('apple-tv', '#000000'),
                     ('hbo-max', '#000000')) AS c(slug, color)
                 WHERE p."Slug" = c.slug;
+
+                UPDATE "Moods"
+                SET "ImageUrl" = '/assets/moods/' || "Code" || '-v1.webp'
+                WHERE "Code" IN ('kafa-dagitmalik', 'icini-isitanlar', 'beyin-yakanlar', 'zeka-oyunlari', 'gaza-getirenler',
+                    'gerim-gerim-gerenler', 'dunyadan-uzaklas', 'gozyasi-garantili', 'ufkunu-genislet');
                 """);
         }
 

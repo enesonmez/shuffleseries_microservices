@@ -30,6 +30,10 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
         platforms.Single(p => p.Id == _localId).CountryCodes.Should().Equal("TR");
         platforms.Single(p => p.Id == _localId).BrandColorHex.Should().BeNull();
 
+        var images = await context.Moods.AsNoTracking().ToDictionaryAsync(x => x.Code, x => x.ImageUrl);
+        images["beyin-yakanlar"].Should().Be("/assets/moods/beyin-yakanlar-v1.webp");
+        images["custom"].Should().BeNull();
+
         var link = (await context.Set<Domain.Entities.MediaPlatform>().AsNoTracking().ToListAsync()).Should().ContainSingle().Subject;
         (link.MediaId, link.PlatformId, link.CountryCode).Should().Be((_movieId, _bluTvId, "TR"));
     }
@@ -64,6 +68,8 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
             INSERT INTO "Platforms" ("Id", "Name", "Slug", "LogoUrl", "InactiveLogoUrl", "BaseWebUrl", "BaseAppSchemeUrl", "DisplayOrder", "CreatedAtUtc")
             VALUES ({_bluTvId}, 'BluTV', 'blutv', 'https://b', 'https://bi', 'https://www.blutv.com', 'blutv://', 5, now()),
                    ({_localId}, 'Local', 'local', 'https://l', 'https://li', 'https://local.tv', NULL, 6, now());
+            INSERT INTO "Moods" ("Id", "Code", "AmbientColorHex", "DisplayOrder", "CreatedAtUtc")
+            VALUES ({Guid.NewGuid()}, 'beyin-yakanlar', '#8B5CF6', 3, now()), ({Guid.NewGuid()}, 'custom', '#112233', 10, now());
             INSERT INTO "Media" ("Id", "MediaType", "TmdbId", "ImdbId", "ReleaseYear", "PosterUrl", "RuntimeMinutes", "CreatedAtUtc")
             VALUES ({_movieId}, 1, 1, 'tt0000001', 2020, 'https://p', 100, now());
             INSERT INTO "MediaPlatforms" ("Id", "MediaId", "PlatformId", "WebUrl", "CreatedAtUtc")

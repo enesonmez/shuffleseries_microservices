@@ -69,7 +69,6 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
 
         var moods = await Client.GetFromJsonAsync<MoodResponse[]>("api/catalog/moods");
         moods!.Single(m => m.Code == "chill-image").ImageUrl.Should().Be(image);
-        moods!.Single(m => m.Code == "beyin-yakanlar").ImageUrl.Should().BeNull("the artwork is not ready yet");
     }
 
     [Fact]
@@ -92,9 +91,17 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
     {
         var body = new Dictionary<string, object>
         {
-            ["code"] = "bad", ["ambientColorHex"] = "#112233", ["description"] = "d", ["languageCode"] = "en",
-            ["name"] = "Bad", ["slug"] = "bad", ["logoUrl"] = "https://img/l", ["inactiveLogoUrl"] = "https://img/i",
-            ["baseWebUrl"] = "https://bad.tv", ["countryCodes"] = new[] { "TR" }, [field] = value
+            ["code"] = "bad",
+            ["ambientColorHex"] = "#112233",
+            ["description"] = "d",
+            ["languageCode"] = "en",
+            ["name"] = "Bad",
+            ["slug"] = "bad",
+            ["logoUrl"] = "https://img/l",
+            ["inactiveLogoUrl"] = "https://img/i",
+            ["baseWebUrl"] = "https://bad.tv",
+            ["countryCodes"] = new[] { "TR" },
+            [field] = value
         };
 
         var response = await Client.PostAsJsonAsync(path, body);

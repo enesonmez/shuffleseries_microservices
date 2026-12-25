@@ -288,7 +288,9 @@ def run_all_tests():
     # 4. Taxonomy - Moods CRUD & Caching
     # -------------------------------------------------------------
     print(f"\n{BOLD}4. Moods Taxonomy CRUD & Caching{RESET}")
-    test_case("MOODS", "Get All Active Moods (200 Cached)", "GET", "/api/catalog/moods", 200, token=GUEST_TOKEN)
+    moods, _ = test_case("MOODS", "Get All Active Moods (200 Cached)", "GET", "/api/catalog/moods", 200, token=GUEST_TOKEN)
+    for mood in (moods or [])[:9]:
+        test_case("MOODS", f"Image of {mood['code']} Opens Without a Token (200 OK)", "HEAD", mood["imageUrl"] or "/assets/missing", 200)
     
     unique_mood = f"mood-{int(time.time() * 1000) % 1000000}"
     create_mood_body = {

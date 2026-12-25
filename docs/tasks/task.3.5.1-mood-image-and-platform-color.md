@@ -13,7 +13,7 @@ Yönetim istekleri iki alanı da kabul eder. `PUT` alanı göndermezse değer si
 
 ## 2. Neden Yaptık?
 
-* **Neden isteğe bağlı?** Görseller henüz hazır değil. Elle eklenen platformun rengini uydurmak yerine boş bırakıyoruz.
+* **Neden isteğe bağlı?** Elle eklenen ruh halinin görseli, elle eklenen platformun rengi olmayabilir. Uydurmak yerine boş bırakıyoruz.
 * **Neden yalnızca altı haneli renk?** İstemci kontrast hesabını tek biçimle yapar.
 * **Neden yazı rengi yok?** Renkten hesaplanabilir; istemci kendi temasına göre seçer.
 * **Neden kart ve Listem yanıtlarında yok?** İstemci platform listesini zaten tutar ve rengi `platformId` ile bulur.
@@ -24,7 +24,9 @@ Yönetim istekleri iki alanı da kabul eder. `PUT` alanı göndermezse değer si
 * **Neden dosya adında sürüm var?** Görsel bir yıl önbelleklenir. Değişen görsel yeni adla (`beyin-yakanlar-v2.webp`) eklenir.
 * **"Beyin Yakanlar" metni:** Uygulama mağazalarında yaş sınırını yükseltebilecek ifade "ters köşe" / "plot twist" ile değiştirildi. Migration yalnızca eski metni değiştirir, elle düzenlenmiş metne dokunmaz.
 
-### Görsel ekleme
+Dokuz görsel 720x780 WebP, toplam yaklaşık 106 KB; proje için çizildi, dış kaynaklı içerik yok. İstemci ölçüye güvenmemeli, kırparak göstermelidir.
+
+### Görsel ekleme veya değiştirme
 
 1. Dosyayı `ShuffleSeries.Catalog.Api/wwwroot/assets/moods/{kod}-v1.webp` olarak ekle.
 2. `Moods.ImageUrl` değerini `/assets/moods/{kod}-v1.webp` yap (seeder ve veri migration'ı).
@@ -52,6 +54,7 @@ Netflix dışındakiler resmî bir marka kılavuzundan doğrulanamadı. Apple TV
 | :--- | :--- | :--- |
 | Platform ve ruh hali listeleri | Renk dolu, görsel eklenince döner | `PlatformColorAndMoodImage_ShouldComeWithTheLists` |
 | `javascript:` görsel, `#FFF` renk | 400 | `InvalidImageOrColor_ShouldReturn400` |
+| Dokuz ruh halinin adresi | Hepsi açılır | `EverySeededMood_ShouldPointToAnExistingImage` |
 | Görsel dosyası | Token istemeden gelir, bir yıl önbelleklenir, klasör dışına çıkılamaz | `AssetsIntegrationTests`, `AssetsRoute_ShouldBePublic_AndReadOnly` |
 | Eski veritabanı | Bilinen platformlar renk alır, elle eklenen boş kalır | `PlatformDataMigrationTests` |
 
