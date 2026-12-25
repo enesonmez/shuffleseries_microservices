@@ -88,7 +88,7 @@ public static class CatalogDbSeeder
             .Select(p => p.Slug)
             .ToListAsync(cancellationToken);
 
-        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string Scheme, int Order)>
+        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string? Scheme, int Order)>
         {
             ("Netflix", "netflix",
                 "https://assets.shuffleseries.com/platforms/netflix.svg",
@@ -110,10 +110,11 @@ public static class CatalogDbSeeder
                 "https://assets.shuffleseries.com/platforms/apple-tv-inactive.svg",
                 "https://tv.apple.com", "videos://", 4),
 
-            ("BluTV", "blutv",
-                "https://assets.shuffleseries.com/platforms/blutv.svg",
-                "https://assets.shuffleseries.com/platforms/blutv-inactive.svg",
-                "https://www.blutv.com", "blutv://", 5)
+            // No official source documents an app scheme for HBO Max; its https links open the app.
+            ("HBO Max", "hbo-max",
+                "https://assets.shuffleseries.com/platforms/hbo-max.svg",
+                "https://assets.shuffleseries.com/platforms/hbo-max-inactive.svg",
+                "https://www.hbomax.com/tr/tr", null, 5)
         };
 
         foreach (var p in platformsToSeed)

@@ -221,7 +221,10 @@ def run_all_tests():
     # 3. Taxonomy - Platforms CRUD & Caching
     # -------------------------------------------------------------
     print(f"\n{BOLD}3. Platforms Taxonomy CRUD & Caching{RESET}")
-    test_case("PLATFORMS", "Get All Active Platforms (200 Cached)", "GET", "/api/catalog/platforms", 200, token=GUEST_TOKEN)
+    test_case("PLATFORMS", "Get All Active Platforms (200 Cached)", "GET", "/api/catalog/platforms", 200, token=GUEST_TOKEN,
+              validate_fn=lambda body, _: (
+                  any(p["slug"] == "hbo-max" and p["name"] == "HBO Max" for p in body) and all(p["slug"] != "blutv" for p in body),
+                  "Expected HBO Max in the list and no BluTV"))
     
     unique_slug = f"plat-{int(time.time() * 1000) % 1000000}"
     create_plat_body = {

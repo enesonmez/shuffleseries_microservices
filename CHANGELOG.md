@@ -26,6 +26,7 @@ Work towards the first version. Nothing has been released yet.
 - Changing a password, linking the first social account, or changing roles and permissions ends the user's existing sessions.
 - `JWT_SECRET` is required and has no default.
 - All local ports listen on `127.0.0.1` only.
+- The platform list shows HBO Max (`hbo-max`) instead of BluTV, which it replaced in Türkiye. The platform keeps its `id`; `baseAppSchemeUrl` is now `null`, so open `baseWebUrl`.
 
 ### Fixed
 

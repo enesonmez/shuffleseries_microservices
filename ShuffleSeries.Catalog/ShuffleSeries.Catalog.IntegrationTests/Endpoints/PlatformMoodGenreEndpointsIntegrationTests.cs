@@ -29,6 +29,9 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         var platforms1 = await response1.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         platforms1.Should().NotBeNull();
         platforms1!.Count.Should().BeGreaterThanOrEqualTo(5);
+        platforms1.Should().ContainSingle(p => p.Slug == "hbo-max")
+            .Which.Should().Match<PlatformResponse>(p => p.Name == "HBO Max" && p.BaseWebUrl == "https://www.hbomax.com/tr/tr");
+        platforms1.Should().NotContain(p => p.Slug == "blutv");
 
         // Act 2: Second call (served from memory cache)
         var response2 = await Client.GetAsync("api/catalog/platforms");

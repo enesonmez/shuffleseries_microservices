@@ -299,7 +299,7 @@ erDiagram
 
     Platforms {
         uuid Id PK
-        string Name "Netflix, Prime Video, BluTV"
+        string Name "Netflix, Prime Video, HBO Max"
         string Slug UK "Unique url/filter slug"
         string LogoUrl "Active state vector logo"
         string InactiveLogoUrl "Monochrome inactive vector logo"
@@ -484,7 +484,7 @@ Bölümlere ait başlık ve özet çevirilerini barındırır.
 | - | - | - | **Unique Composite Index:** `(EpisodeId, LanguageCode) WHERE "IsDeleted" = false` |
 
 #### F. `Platforms` Tablosu
-İçeriklerin yayınlandığı dijital akış platformlarını (Netflix, Prime Video, BluTV vb.) modeller.
+İçeriklerin yayınlandığı dijital akış platformlarını (Netflix, Prime Video, HBO Max vb.) modeller.
 
 | Kolon Adı | Veri Tipi | Nullable | Varsayılan | Açıklama / Kısıtlar |
 | :--- | :--- | :--- | :--- | :--- |
