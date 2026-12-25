@@ -69,6 +69,7 @@ public static class SeriesEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogSeries)
             .WithName("GetSeriesById")
+            .RequiresQueryParameter("country")
             .WithSummary("ID'ye göre dizi detayını getirir")
             .WithDescription("Belirtilen benzersiz kimliğe (GUID) sahip dizinin detay bilgilerini sorgular. Platformlar ?country= ülkesine göre süzülür (zorunlu). Soft-delete edilmiş kayıtlar filtrelenir.")
             .Produces<SeriesDetailResponse>(StatusCodes.Status200OK)

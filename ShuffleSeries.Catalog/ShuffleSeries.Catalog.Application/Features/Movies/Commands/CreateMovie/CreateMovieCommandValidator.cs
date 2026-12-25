@@ -1,4 +1,5 @@
 using FluentValidation;
+using ShuffleSeries.Catalog.Application.Common.Validators;
 using ShuffleSeries.Shared.Core.Application.Validators;
 using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 

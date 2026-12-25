@@ -37,6 +37,8 @@ Work towards the first version. Nothing has been released yet.
 
 ### Fixed
 
+- The API schemas show `country` as required, as the services already treated it. Generated clients now notice a missing one.
+
 - Apple and Google sign-in rejected every valid token.
 - Under load, a finished Shuffle Engine warm-up could keep its lock, and `POST /api/shuffle/admin/warm-cache` was then skipped for up to two minutes.
 - Adding a title to the User Library could answer `500` when several requests added the same new title at once.

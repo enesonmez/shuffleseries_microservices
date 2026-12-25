@@ -46,6 +46,7 @@ public static class LibraryEndpoints
                 return Results.Ok(await bus.InvokeAsync<LibraryPageResponse>(query, ct));
             })
             .WithName($"Get{name}")
+            .RequiresQueryParameter("country")
             .WithSummary($"Returns the user's {path}, most recently added first.")
             .Produces<LibraryPageResponse>(StatusCodes.Status200OK)
             .ProducesValidationProblem()
