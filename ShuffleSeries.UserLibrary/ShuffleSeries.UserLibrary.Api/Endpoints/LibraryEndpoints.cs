@@ -31,12 +31,13 @@ public static class LibraryEndpoints
                 LibraryTypeFilter? type,
                 int? page,
                 int? pageSize,
+                string? country,
                 ClaimsPrincipal user,
                 ILanguageContext language,
                 IMessageBus bus,
                 CancellationToken ct) =>
             {
-                var query = new GetLibraryQuery(user.GetUserId(), status, language.CurrentLanguage)
+                var query = new GetLibraryQuery(user.GetUserId(), status, language.CurrentLanguage, country ?? string.Empty)
                 {
                     Kind = type is null or LibraryTypeFilter.all ? null : (LibraryMediaKind)type,
                     PageNumber = page ?? PaginationRequest.DefaultPageNumber,

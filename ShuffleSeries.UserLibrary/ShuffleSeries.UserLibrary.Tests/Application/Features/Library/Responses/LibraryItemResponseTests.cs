@@ -20,11 +20,15 @@ public class LibraryItemResponseTests
         {
             Titles = new Dictionary<string, string> { ["tr"] = "Başlangıç", ["en"] = "Inception" },
             GenreIds = [genreId],
-            Platforms = [new MediaPlatformLink(platformId, "https://netflix.com/title/1", "nflx://title/1")]
+            Platforms =
+            [
+                new MediaPlatformLink(platformId, "TR", "https://netflix.com/title/1", "nflx://title/1"),
+                new MediaPlatformLink(platformId, "US", "https://netflix.com/us/title/1", null)
+            ]
         });
         var item = ItemFor(media, moodId);
 
-        var row = LibraryItemResponse.FromEntry(new LibraryEntry(item, media), "tr");
+        var row = LibraryItemResponse.FromEntry(new LibraryEntry(item, media), "tr", "TR");
 
         row.Should().BeEquivalentTo(new LibraryItemResponse(
             media.Id,
@@ -49,7 +53,7 @@ public class LibraryItemResponseTests
         var seriesId = Guid.NewGuid();
         var media = TestMedia.Episode(Guid.NewGuid(), seriesId);
 
-        var row = LibraryItemResponse.FromEntry(new LibraryEntry(ItemFor(media), media), "tr");
+        var row = LibraryItemResponse.FromEntry(new LibraryEntry(ItemFor(media), media), "tr", "TR");
 
         row.Kind.Should().Be(LibraryMediaKind.StandaloneEpisode);
         row.Title.Should().Be("San Junipero");

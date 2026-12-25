@@ -22,6 +22,9 @@ public sealed class FakeCatalogClient : ICatalogClient
 
     public Guid AddMovie(string title, params Guid[] moodIds) => Add(LibraryMediaKind.Movie, null, Details(title, moodIds));
 
+    public Guid AddMovieIn(string country, Guid platformId) =>
+        Add(LibraryMediaKind.Movie, null, Details("Inception") with { Platforms = [new MediaPlatformLink(platformId, country, "https://web", null)] });
+
     public Guid AddSeries(string title) => Add(LibraryMediaKind.Series, null, Details(title));
 
     public Guid AddEpisode(Guid seriesId, string title) =>

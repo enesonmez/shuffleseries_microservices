@@ -32,8 +32,8 @@ public class CatalogClientTests
         };
         model.MoodIds.Add(moodId.ToString());
         model.GenreIds.Add(genreId.ToString());
-        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), WebUrl = "https://web", AppSchemeUrl = "app://x" });
-        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), WebUrl = "https://web2" });
+        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), CountryCode = "TR", WebUrl = "https://web", AppSchemeUrl = "app://x" });
+        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), CountryCode = "US", WebUrl = "https://web2" });
         model.Translations["tr"] = new LocalizedMediaPayload { Title = "Başlangıç", Overview = "-" };
         SetupMedia(Answer(model));
 
@@ -50,7 +50,7 @@ public class CatalogClientTests
             148,
             [moodId],
             [genreId],
-            [new MediaPlatformLink(platformId, "https://web", "app://x"), new MediaPlatformLink(platformId, "https://web2", null)]));
+            [new MediaPlatformLink(platformId, "TR", "https://web", "app://x"), new MediaPlatformLink(platformId, "US", "https://web2", null)]));
     }
 
     [Fact]

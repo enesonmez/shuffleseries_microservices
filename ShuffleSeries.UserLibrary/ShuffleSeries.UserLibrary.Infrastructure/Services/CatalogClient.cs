@@ -134,6 +134,7 @@ internal sealed class CatalogClient(
     private static List<MediaPlatformLink> ToPlatforms(RepeatedField<PlatformDeepLinkGrpcModel> links) =>
         [.. links.Select(l => new MediaPlatformLink(
             Guid.Parse(l.PlatformId),
+            l.CountryCode,
             l.WebUrl,
             l.HasAppSchemeUrl ? l.AppSchemeUrl : null))];
 }

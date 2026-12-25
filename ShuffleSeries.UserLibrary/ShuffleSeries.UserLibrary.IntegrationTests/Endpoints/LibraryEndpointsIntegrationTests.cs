@@ -125,6 +125,16 @@ public class LibraryEndpointsIntegrationTests(UserLibraryApiFactory factory) : U
     }
 
     [Fact]
+    public async Task Title_ShouldStayListedAbroad_WithoutLinksThatDoNotWorkThere()
+    {
+        var netflix = Guid.NewGuid();
+        await SaveAsync(Client, Watchlist, Catalog.AddMovieIn("TR", netflix));
+
+        (await GetAsync(Client, Watchlist, "tr")).Items.Single().Platforms.Should().ContainSingle().Which.PlatformId.Should().Be(netflix);
+        (await GetAsync(Client, Watchlist, "US")).Items.Single().Platforms.Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task Mood_ShouldSurviveTheMoveToWatched()
     {
         var moodId = Guid.NewGuid();
@@ -159,7 +169,7 @@ public class LibraryEndpointsIntegrationTests(UserLibraryApiFactory factory) : U
     public async Task ClientErrors_ShouldBeAnsweredAtOnce()
     {
         using var anonymous = CreateUnauthorizedClient();
-        await Client.GetAsync("/api/library/watchlist"); // warm-up, so that start-up work is not measured
+        await Client.GetAsync("/api/library/watchlist?country=TR"); // warm-up, so that start-up work is not measured
         var newTitle = new { mediaId = Guid.NewGuid() };
 
         var cases = new (Func<Task<HttpResponseMessage>> Send, HttpStatusCode Expected)[]
@@ -168,9 +178,11 @@ public class LibraryEndpointsIntegrationTests(UserLibraryApiFactory factory) : U
             (() => Client.PostAsJsonAsync("/api/library/watched", newTitle), HttpStatusCode.NotFound),
             (() => Client.PostAsJsonAsync("/api/library/watchlist", new { mediaId = Guid.Empty }), HttpStatusCode.BadRequest),
             (() => Client.PostAsJsonAsync("/api/library/watchlist", new { mediaId = "not-a-guid" }), HttpStatusCode.BadRequest),
-            (() => Client.GetAsync("/api/library/watchlist?type=7"), HttpStatusCode.BadRequest),
-            (() => Client.GetAsync("/api/library/watchlist?type=books"), HttpStatusCode.BadRequest),
-            (() => anonymous.GetAsync("/api/library/watchlist"), HttpStatusCode.Unauthorized),
+            (() => Client.GetAsync("/api/library/watchlist?type=7&country=TR"), HttpStatusCode.BadRequest),
+            (() => Client.GetAsync("/api/library/watchlist?type=books&country=TR"), HttpStatusCode.BadRequest),
+            (() => Client.GetAsync("/api/library/watchlist"), HttpStatusCode.BadRequest),
+            (() => Client.GetAsync("/api/library/watched?country=TUR"), HttpStatusCode.BadRequest),
+            (() => anonymous.GetAsync("/api/library/watchlist?country=TR"), HttpStatusCode.Unauthorized),
             (() => anonymous.PostAsJsonAsync("/api/library/watched", newTitle), HttpStatusCode.Unauthorized),
             (() => anonymous.DeleteAsync($"/api/library/watchlist/{Guid.NewGuid()}"), HttpStatusCode.Unauthorized)
         };
