@@ -9,14 +9,14 @@ internal static class TestSnapshots
     public static ShuffleMediaSnapshot Movie(Guid id, params (string Language, string Title)[] titles) =>
         new(
             id, ShuffleMediaKind.Movie, 1, "tt0000001", 8.0, 200_000, 2020, "https://img/poster.jpg", null, 120, "Director",
-            null, null, 8.0, IsSafetyNetEligible: true, [], [], [],
-            [new ShufflePlatformDeepLink(Guid.NewGuid(), "Netflix", "netflix", "https://img/n.svg", "https://netflix.com/title/1", "netflix://title/1")],
+            null, null, 8.0, IsSafetyNetEligible: true, [], [],
+            [new ShufflePlatformDeepLink(Guid.NewGuid(), "Netflix", "netflix", "https://img/n.svg", "https://netflix.com/title/1", "netflix://title/1", "TR")],
             Texts(titles));
 
     public static ShuffleEpisodeSnapshot Episode(Guid id, Guid seriesId) =>
         new(
             id, seriesId, Guid.NewGuid(), 3, 4, 61, 8.6, "https://img/still.jpg", "https://img/series.jpg", 2016, 8.4,
-            IsSafetyNetEligible: true, [], [], [], [], Texts([("en", "San Junipero")]), Texts([("en", "Black Mirror")]));
+            IsSafetyNetEligible: true, [], [], [], Texts([("en", "San Junipero")]), Texts([("en", "Black Mirror")]));
 
     public static ShuffleShowcase Showcase(params ShuffleCandidate[] titles) =>
         new(

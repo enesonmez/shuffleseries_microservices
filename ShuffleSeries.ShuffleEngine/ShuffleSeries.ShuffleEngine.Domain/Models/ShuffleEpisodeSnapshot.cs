@@ -13,7 +13,6 @@ public sealed record ShuffleEpisodeSnapshot(
     int ReleaseYear,
     double BaseQualityScore,
     bool IsSafetyNetEligible,
-    IReadOnlyList<Guid> PlatformIds,
     IReadOnlyList<Guid> MoodIds,
     IReadOnlyList<Guid> GenreIds,
     IReadOnlyList<ShufflePlatformDeepLink> PlatformLinks,

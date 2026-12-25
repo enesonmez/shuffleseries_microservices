@@ -248,7 +248,6 @@ internal sealed class CatalogSyncGrpcClient(
             TotalSeasons: model.HasTotalSeasons ? model.TotalSeasons : null,
             BaseQualityScore: baseScore,
             IsSafetyNetEligible: isSafetyNet,
-            PlatformIds: ParseGuidList(model.PlatformIds),
             MoodIds: ParseGuidList(model.MoodIds),
             GenreIds: ParseGuidList(model.GenreIds),
             PlatformLinks: MapPlatformLinks(model.PlatformLinks),
@@ -300,7 +299,6 @@ internal sealed class CatalogSyncGrpcClient(
             ReleaseYear: model.ReleaseYear,
             BaseQualityScore: baseScore,
             IsSafetyNetEligible: isSafetyNet,
-            PlatformIds: ParseGuidList(model.PlatformIds),
             MoodIds: ParseGuidList(model.MoodIds),
             GenreIds: ParseGuidList(model.GenreIds),
             PlatformLinks: MapPlatformLinks(model.PlatformLinks),
@@ -340,7 +338,8 @@ internal sealed class CatalogSyncGrpcClient(
                 link.PlatformSlug,
                 link.LogoUrl,
                 link.WebUrl,
-                link.HasAppSchemeUrl ? link.AppSchemeUrl : null));
+                link.HasAppSchemeUrl ? link.AppSchemeUrl : null,
+                link.CountryCode));
         }
 
         return list;

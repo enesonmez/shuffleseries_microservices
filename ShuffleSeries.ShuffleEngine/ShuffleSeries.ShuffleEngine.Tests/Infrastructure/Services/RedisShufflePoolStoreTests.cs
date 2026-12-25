@@ -30,7 +30,6 @@ public class RedisShufflePoolStoreTests
             TotalSeasons: null,
             BaseQualityScore: 8.4,
             IsSafetyNetEligible: safetyNet,
-            PlatformIds: [],
             MoodIds: [],
             GenreIds: [],
             PlatformLinks: [],

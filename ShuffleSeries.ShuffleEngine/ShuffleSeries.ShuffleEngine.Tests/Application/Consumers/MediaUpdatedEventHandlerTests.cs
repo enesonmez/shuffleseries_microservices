@@ -52,8 +52,7 @@ public class MediaUpdatedEventHandlerTests
 
         var movie = new ShuffleMediaSnapshot(
             mediaId, ShuffleMediaKind.Movie, 27205, "tt1375666", 8.8, 2500000, 2010,
-            "https://img/inc.jpg", null, 148, "Christopher Nolan", null, null, 8.9, true,
-            [], [], [], [], new Dictionary<string, ShuffleLocalizedText>());
+            "https://img/inc.jpg", null, 148, "Christopher Nolan", null, null, 8.9, true, [], [], [], new Dictionary<string, ShuffleLocalizedText>());
 
         var catalogMock = new Mock<ICatalogSyncGrpcClient>();
         catalogMock.Setup(x => x.GetMediaByIdAsync(mediaId, It.IsAny<CancellationToken>())).ReturnsAsync(movie);
@@ -83,8 +82,7 @@ public class MediaUpdatedEventHandlerTests
 
         var series = new ShuffleMediaSnapshot(
             seriesId, ShuffleMediaKind.Series, 42009, "tt2085059", 8.7, 620000, 2011,
-            "https://img/bm.jpg", null, null, null, 2, 6, 8.5, true,
-            [], [], [], [], new Dictionary<string, ShuffleLocalizedText>());
+            "https://img/bm.jpg", null, null, null, 2, 6, 8.5, true, [], [], [], new Dictionary<string, ShuffleLocalizedText>());
 
         var catalogMock = new Mock<ICatalogSyncGrpcClient>();
         catalogMock.Setup(x => x.GetMediaByIdAsync(seriesId, It.IsAny<CancellationToken>())).ReturnsAsync(series);

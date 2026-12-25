@@ -49,7 +49,7 @@ public class EpisodeCreatedEventHandlerTests
 
         var epSnapshot = new ShuffleEpisodeSnapshot(
             epId, evt.SeriesId, evt.SeasonId, 3, 4, 61, 8.6, null, "https://img/bm.jpg", 2016,
-            8.4, true, [], [], [], [],
+            8.4, true, [], [], [],
             new Dictionary<string, ShuffleLocalizedText>(),
             new Dictionary<string, ShuffleLocalizedText>());
 

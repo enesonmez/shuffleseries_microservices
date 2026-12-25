@@ -5,6 +5,7 @@ using ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Responses
 using ShuffleSeries.ShuffleEngine.Domain.Enums;
 using ShuffleSeries.ShuffleEngine.Domain.Exceptions;
 using ShuffleSeries.ShuffleEngine.Domain.Models;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards;
 
@@ -57,6 +58,6 @@ public sealed class GetSimilarCardsQueryHandler(
             query.Language,
             query.Count,
             candidates,
-            new ShuffleFilter(query.PlatformIds, query.ExcludeIds.ToHashSet()),
+            new ShuffleFilter(CountryCode.Normalize(query.Country), query.PlatformIds, query.ExcludeIds.ToHashSet()),
             SimilarTo: source);
 }

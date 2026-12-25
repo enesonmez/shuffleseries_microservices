@@ -47,7 +47,7 @@ public class CatalogSyncGrpcClientTests
             RuntimeMinutes = 148,
             Director = "Christopher Nolan"
         };
-        grpcModel.PlatformIds.Add(platformId.ToString());
+        grpcModel.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), CountryCode = "US", WebUrl = "https://web" });
         grpcModel.MoodIds.Add(moodId.ToString());
         grpcModel.GenreIds.Add(genreId.ToString());
         grpcModel.Translations["en"] = new LocalizedMediaPayload { Title = "Inception", Overview = "Dream heist" };
@@ -70,7 +70,8 @@ public class CatalogSyncGrpcClientTests
         snapshot.Kind.Should().Be(ShuffleMediaKind.Movie);
         snapshot.IsSafetyNetEligible.Should().BeTrue();
         snapshot.BaseQualityScore.Should().BeGreaterThan(7.0);
-        snapshot.PlatformIds.Should().ContainSingle().Which.Should().Be(platformId);
+        var link = snapshot.PlatformLinks.Should().ContainSingle().Subject;
+        (link.PlatformId, link.CountryCode).Should().Be((platformId, "US"));
         snapshot.Translations["en"].Title.Should().Be("Inception");
     }
 

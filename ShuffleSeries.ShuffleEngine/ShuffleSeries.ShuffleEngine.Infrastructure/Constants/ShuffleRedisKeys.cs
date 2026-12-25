@@ -26,8 +26,9 @@ internal static class ShuffleRedisKeys
     public static string SeriesEpisodesSet(string prefix, Guid seriesId) =>
         $"{prefix}shuffle:idx:series:{seriesId}:episodes";
 
+    // The suffix is the version of the stored fields. Raise it when they change, so the pool is rebuilt at start.
     public static string WarmMarker(string prefix) =>
-        $"{prefix}shuffle:meta:warmed";
+        $"{prefix}shuffle:meta:warmed:v2";
 
     public static string WarmDistributedLock(string prefix) =>
         $"{prefix}shuffle:lock:warming";

@@ -32,7 +32,10 @@ public sealed class FakeCatalogSyncGrpcClient : ICatalogSyncGrpcClient
         _episodes.Clear();
 
         var netflixLink = new ShufflePlatformDeepLink(
-            SeedPlatformNetflixId, "Netflix", "netflix", "https://img/netflix.svg", "https://netflix.com/title/1", "netflix://title/1");
+            SeedPlatformNetflixId, "Netflix", "netflix", "https://img/netflix.svg", "https://netflix.com/title/1", "netflix://title/1", "TR");
+        var primeLink = new ShufflePlatformDeepLink(
+            SeedPlatformPrimeId, "Prime Video", "prime-video", "https://img/prime.svg", "https://primevideo.com/detail/1", null, "TR");
+        var usNetflixLink = netflixLink with { WebUrl = "https://netflix.com/us/title/1", CountryCode = "US" };
 
         UpsertMedia(new ShuffleMediaSnapshot(
             SeedMovieInceptionId,
@@ -50,10 +53,9 @@ public sealed class FakeCatalogSyncGrpcClient : ICatalogSyncGrpcClient
             null,
             BaseQualityScoreCalculator.CalculateMediaScore(8.8, 2_500_000, 2010, 2026),
             IsSafetyNetEligible: true,
-            [SeedPlatformNetflixId, SeedPlatformPrimeId],
             [SeedMoodMindBendingId],
             [SeedGenreSciFiId],
-            [netflixLink],
+            [netflixLink, primeLink, usNetflixLink],
             new Dictionary<string, ShuffleLocalizedText>
             {
                 ["tr"] = new("Başlangıç", "Rüya içinde rüya"),
@@ -76,7 +78,6 @@ public sealed class FakeCatalogSyncGrpcClient : ICatalogSyncGrpcClient
             null,
             BaseQualityScoreCalculator.CalculateMediaScore(6.1, 12_000, 2021, 2026),
             IsSafetyNetEligible: false,
-            [SeedPlatformNetflixId],
             [SeedMoodMindBendingId],
             [SeedGenreSciFiId],
             [netflixLink],
@@ -101,7 +102,6 @@ public sealed class FakeCatalogSyncGrpcClient : ICatalogSyncGrpcClient
             6,
             BaseQualityScoreCalculator.CalculateMediaScore(8.7, 620_000, 2011, 2026),
             IsSafetyNetEligible: true,
-            [SeedPlatformNetflixId],
             [SeedMoodMindBendingId],
             [SeedGenreSciFiId],
             [netflixLink],
@@ -124,7 +124,6 @@ public sealed class FakeCatalogSyncGrpcClient : ICatalogSyncGrpcClient
             2016,
             BaseQualityScoreCalculator.CalculateEpisodeScore(8.6, 2016, 2026),
             IsSafetyNetEligible: true,
-            [SeedPlatformNetflixId],
             [SeedMoodMindBendingId],
             [SeedGenreSciFiId],
             [netflixLink],

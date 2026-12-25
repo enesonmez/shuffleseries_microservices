@@ -11,7 +11,7 @@ internal sealed class ShuffleCandidateIndex(
     IShufflePoolStore poolStore,
     TimeProvider timeProvider) : IShuffleCandidateIndex
 {
-    // Enough for every mood and platform to have cards, small enough to keep in every pod.
+    // Per country: enough for every mood and platform to have cards, small enough to keep in every pod.
     private const int FeaturedTitles = 100;
 
     private static readonly TimeSpan _lifetime = TimeSpan.FromSeconds(60);
@@ -79,7 +79,12 @@ internal sealed class ShuffleCandidateIndex(
         IReadOnlyList<ShuffleCandidate> titles,
         CancellationToken cancellationToken)
     {
-        var best = titles.OrderByDescending(t => t.BaseScore).Take(FeaturedTitles).ToList();
+        var best = titles
+            .SelectMany(t => t.Availability.Select(a => a.CountryCode).Distinct(), (title, country) => (title, country))
+            .GroupBy(x => x.country, x => x.title)
+            .SelectMany(g => g.OrderByDescending(t => t.BaseScore).Take(FeaturedTitles))
+            .DistinctBy(t => t.Id)
+            .ToList();
         var ids = best.ConvertAll(t => t.Id);
 
         var media = kind == ShuffleMediaKind.StandaloneEpisode ? [] : await poolStore.GetMediaByIdsAsync(ids, cancellationToken);

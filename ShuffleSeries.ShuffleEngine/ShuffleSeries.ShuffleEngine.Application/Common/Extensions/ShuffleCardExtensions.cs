@@ -9,7 +9,7 @@ internal static class ShuffleCardExtensions
 {
     private static readonly ShuffleLocalizedText _untitled = new(string.Empty, null);
 
-    public static ShuffleCardResponse ToCard(this ShuffleMediaSnapshot media, string language)
+    public static ShuffleCardResponse ToCard(this ShuffleMediaSnapshot media, string language, string countryCode)
     {
         var (text, resolvedLanguage) = media.Translations.Localize(language, _untitled);
 
@@ -28,11 +28,11 @@ internal static class ShuffleCardExtensions
             media.Director,
             media.MoodIds,
             media.GenreIds,
-            media.PlatformLinks.ToPlatforms(),
+            media.PlatformLinks.ToPlatforms(countryCode),
             Episode: null);
     }
 
-    public static ShuffleCardResponse ToCard(this ShuffleEpisodeSnapshot episode, string language)
+    public static ShuffleCardResponse ToCard(this ShuffleEpisodeSnapshot episode, string language, string countryCode)
     {
         var (text, resolvedLanguage) = episode.Translations.Localize(language, _untitled);
         var (seriesText, _) = episode.SeriesTranslations.Localize(language, _untitled);
@@ -52,12 +52,12 @@ internal static class ShuffleCardExtensions
             Director: null,
             episode.MoodIds,
             episode.GenreIds,
-            episode.PlatformLinks.ToPlatforms(),
+            episode.PlatformLinks.ToPlatforms(countryCode),
             new ShuffleEpisodeInfoResponse(episode.SeriesId, seriesText.Title, episode.SeasonNumber, episode.EpisodeNumber));
     }
 
-    private static List<ShufflePlatformResponse> ToPlatforms(this IReadOnlyList<ShufflePlatformDeepLink> links) =>
-        [.. links.Select(l => new ShufflePlatformResponse(
+    private static List<ShufflePlatformResponse> ToPlatforms(this IReadOnlyList<ShufflePlatformDeepLink> links, string countryCode) =>
+        [.. links.Where(l => l.CountryCode == countryCode).Select(l => new ShufflePlatformResponse(
             l.PlatformId,
             l.PlatformName,
             l.PlatformSlug,

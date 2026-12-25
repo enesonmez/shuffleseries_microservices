@@ -15,7 +15,7 @@ internal sealed class RedisShufflePoolStore(
     IConnectionMultiplexer redis,
     IOptions<RedisOptions> redisOptions) : IShufflePoolStore
 {
-    private const string FieldPlatformIds = "platformIds";
+    private const string FieldAvailability = "availability";
     private const string FieldMoodIds = "moodIds";
     private const string FieldGenreIds = "genreIds";
     private const string FieldPayload = "payload";
@@ -46,7 +46,7 @@ internal sealed class RedisShufflePoolStore(
         "releaseYear",
         "runtimeMinutes",
         "director",
-        FieldPlatformIds,
+        FieldAvailability,
         FieldMoodIds,
         FieldGenreIds,
         "seriesId"
@@ -143,7 +143,7 @@ internal sealed class RedisShufflePoolStore(
             new("releaseYear", item.ReleaseYear),
             new("baseScore", item.BaseQualityScore.ToString(CultureInfo.InvariantCulture)),
             new("director", item.Director ?? string.Empty),
-            new(FieldPlatformIds, JoinGuids(item.PlatformIds)),
+            new(FieldAvailability, JoinAvailability(item.PlatformLinks)),
             new(FieldMoodIds, JoinGuids(item.MoodIds)),
             new(FieldGenreIds, JoinGuids(item.GenreIds)),
             new("occurredAtTicks", occurredAtTicks),
@@ -297,7 +297,7 @@ internal sealed class RedisShufflePoolStore(
                 new("imdbRating", item.ImdbRating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
                 new("runtimeMinutes", item.RuntimeMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
                 new("baseScore", item.BaseQualityScore.ToString(CultureInfo.InvariantCulture)),
-                new(FieldPlatformIds, JoinGuids(item.PlatformIds)),
+                new(FieldAvailability, JoinAvailability(item.PlatformLinks)),
                 new(FieldMoodIds, JoinGuids(item.MoodIds)),
                 new(FieldGenreIds, JoinGuids(item.GenreIds)),
                 new("occurredAtTicks", occurredAtTicks),
@@ -645,7 +645,7 @@ internal sealed class RedisShufflePoolStore(
         foreach (var (id, score, fields) in reads)
         {
             var values = await fields;
-            // Every stored item writes platformIds, so a missing field means the hash itself is gone.
+            // Every stored item writes availability, so a missing field means the hash itself is gone.
             if (values[5].HasValue)
             {
                 candidates.Add(MapCandidate(id, kind, score, values));
@@ -668,7 +668,7 @@ internal sealed class RedisShufflePoolStore(
             ReleaseYear: (int?)NullIfEmpty(values[2]),
             RuntimeMinutes: (int?)NullIfEmpty(values[3]),
             DirectorKey: string.IsNullOrWhiteSpace(director) ? null : UserFeatureVector.NormalizeDirectorKey(director),
-            PlatformIds: [.. ParseGuids(values[5])],
+            Availability: ParseAvailability(values[5]),
             MoodIds: [.. ParseGuids(values[6])],
             GenreIds: [.. ParseGuids(values[7])],
             SeriesId: Guid.TryParse((string?)values[8], out var seriesId) ? seriesId : null);
@@ -829,6 +829,17 @@ internal sealed class RedisShufflePoolStore(
 
     private static string JoinGuids(IReadOnlyList<Guid> ids) =>
         ids.Count == 0 ? string.Empty : string.Join(',', ids);
+
+    private static string JoinAvailability(IReadOnlyList<ShufflePlatformDeepLink> links) =>
+        string.Join(',', links.Select(l => $"{l.CountryCode}:{l.PlatformId}"));
+
+    private static ShuffleAvailability[] ParseAvailability(RedisValue csv) =>
+        [
+            .. ((string?)csv ?? string.Empty)
+                .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                .Select(pair => pair.Split(':'))
+                .Select(pair => new ShuffleAvailability(string.Intern(pair[0]), Guid.Parse(pair[1])))
+        ];
 
     private static List<Guid> ParseGuids(RedisValue csv)
     {

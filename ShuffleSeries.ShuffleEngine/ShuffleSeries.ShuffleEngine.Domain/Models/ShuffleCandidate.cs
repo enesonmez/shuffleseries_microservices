@@ -16,7 +16,7 @@ public sealed record ShuffleCandidate(
     int? ReleaseYear,
     int? RuntimeMinutes,
     string? DirectorKey,
-    Guid[] PlatformIds,
+    ShuffleAvailability[] Availability,
     Guid[] MoodIds,
     Guid[] GenreIds,
     Guid? SeriesId = null,

@@ -27,12 +27,11 @@ public class MediaCreatedEventHandlerTests
 
         var seriesSnapshot = new ShuffleMediaSnapshot(
             mediaId, ShuffleMediaKind.Series, 42009, "tt2085059", 8.7, 600000, 2011,
-            "https://img/bm.jpg", null, null, null, 2, 6, 8.6, true,
-            [], [], [], [], new Dictionary<string, ShuffleLocalizedText>());
+            "https://img/bm.jpg", null, null, null, 2, 6, 8.6, true, [], [], [], new Dictionary<string, ShuffleLocalizedText>());
 
         var episodeSnapshot = new ShuffleEpisodeSnapshot(
             episodeId, mediaId, Guid.NewGuid(), 1, 1, 44, 8.2, null, "https://img/bm.jpg", 2011,
-            8.1, true, [], [], [], [],
+            8.1, true, [], [], [],
             new Dictionary<string, ShuffleLocalizedText>(),
             new Dictionary<string, ShuffleLocalizedText>());
 

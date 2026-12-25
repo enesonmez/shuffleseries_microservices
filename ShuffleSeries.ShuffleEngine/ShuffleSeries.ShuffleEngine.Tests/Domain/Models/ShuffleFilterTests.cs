@@ -32,6 +32,27 @@ public class ShuffleFilterTests
     }
 
     [Fact]
+    public void Matches_ShouldRejectTitlesThatCannotBeWatchedInTheCountry()
+    {
+        var onlyInTurkey = TestCandidates.Create(platformIds: [_netflix]);
+        var inUsa = TestCandidates.AnyTitle with { CountryCode = "US" };
+
+        inUsa.Matches(onlyInTurkey).Should().BeFalse("no platform filter still means 'watchable here'");
+        (inUsa with { PlatformIds = [_netflix] }).Matches(onlyInTurkey).Should().BeFalse("the platform has it, but not in this country");
+        inUsa.Matches(TestCandidates.Create(platformIds: [_netflix], country: "US")).Should().BeTrue();
+    }
+
+    [Fact]
+    public void Matches_ShouldNotMixThePlatformOfOneCountryWithAnother()
+    {
+        var prime = Guid.NewGuid();
+        var title = TestCandidates.Create() with { Availability = [new("TR", _netflix), new("US", prime)] };
+
+        (TestCandidates.AnyTitle with { PlatformIds = [prime] }).Matches(title).Should().BeFalse();
+        (TestCandidates.AnyTitle with { PlatformIds = [_netflix] }).Matches(title).Should().BeTrue();
+    }
+
+    [Fact]
     public void Matches_WithSafetyNetOnly_ShouldRejectHighRatingsFromAHandfulOfVotes()
     {
         var safetyNet = TestCandidates.AnyTitle with { SafetyNetOnly = true };

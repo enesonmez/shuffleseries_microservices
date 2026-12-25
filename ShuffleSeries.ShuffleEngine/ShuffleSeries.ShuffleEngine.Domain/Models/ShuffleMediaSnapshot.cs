@@ -18,7 +18,6 @@ public sealed record ShuffleMediaSnapshot(
     int? TotalSeasons,
     double BaseQualityScore,
     bool IsSafetyNetEligible,
-    IReadOnlyList<Guid> PlatformIds,
     IReadOnlyList<Guid> MoodIds,
     IReadOnlyList<Guid> GenreIds,
     IReadOnlyList<ShufflePlatformDeepLink> PlatformLinks,
