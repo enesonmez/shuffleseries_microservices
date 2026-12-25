@@ -30,7 +30,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         platforms1.Should().NotBeNull();
         platforms1!.Count.Should().BeGreaterThanOrEqualTo(5);
         platforms1.Should().ContainSingle(p => p.Slug == "hbo-max")
-            .Which.Should().Match<PlatformResponse>(p => p.Name == "HBO Max" && p.BaseWebUrl == "https://www.hbomax.com/tr/tr");
+            .Which.Should().Match<PlatformResponse>(p => p.Name == "HBO Max" && p.BaseWebUrl == "https://www.hbomax.com");
         platforms1.Should().NotContain(p => p.Slug == "blutv");
 
         // Act 2: Second call (served from memory cache)

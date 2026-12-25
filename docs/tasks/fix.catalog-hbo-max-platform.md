@@ -7,7 +7,7 @@ BluTV, Türkiye'de [HBO Max'e dönüştü](https://help.hbomax.com/tr/Answer/Det
 | Alan | Eski | Yeni |
 | :--- | :--- | :--- |
 | `Name` / `Slug` | `BluTV` / `blutv` | `HBO Max` / `hbo-max` |
-| `BaseWebUrl` | `https://www.blutv.com` | `https://www.hbomax.com/tr/tr` |
+| `BaseWebUrl` | `https://www.blutv.com` | `https://www.hbomax.com` |
 | `BaseAppSchemeUrl` | `blutv://` | `null` |
 
 * `CatalogDbSeeder`: yeni veritabanı HBO Max ile kurulur.
@@ -18,6 +18,7 @@ BluTV, Türkiye'de [HBO Max'e dönüştü](https://help.hbomax.com/tr/Answer/Det
 * **Neden yalnızca seeder yetmez?** Seeder satırları `Slug` ile arar ve sadece eksik olanı ekler. Slug orada değişseydi eski veritabanında BluTV kalır, yanına ikinci bir platform eklenirdi.
 * **Neden silip yeniden eklemedik?** İçerik bağları, rulet havuzları ve kütüphane kayıtları platformun `Id` değerini tutar. Migration bu yüzden satırı günceller, `Id` değişmez.
 * **Neden uygulama şeması boş?** Resmî kaynaklarda HBO Max için özel bir şema (`hbomax://` gibi) bulamadık. HBO Max alan adı, `/movie/*` ve `/show/*` yollarını uygulamaya bağlayan [Universal Links tanımını](https://www.hbomax.com/.well-known/apple-app-site-association) yayınlıyor; istemci web adresini kullanır.
+* **Neden ülkesiz web adresi?** `https://www.hbomax.com` tarayıcıda kullanıcının ülkesine yönlendiriyor (Türkiye'den `/tr/tr`). Türkiye sayfasını yazmak diğer ülkelerdeki kullanıcıyı yanlış yere götürürdü.
 * **Logo:** `hbo-max.svg` ve `hbo-max-inactive.svg` adresleri diğer platformlardaki adlandırmayı izler. Dosyaların yayında olup olmadığı doğrulanmadı.
 
 ## 3. Diğer Servislere Yansıması

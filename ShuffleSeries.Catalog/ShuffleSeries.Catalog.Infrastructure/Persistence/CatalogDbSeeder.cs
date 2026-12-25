@@ -114,7 +114,7 @@ public static class CatalogDbSeeder
             ("HBO Max", "hbo-max",
                 "https://assets.shuffleseries.com/platforms/hbo-max.svg",
                 "https://assets.shuffleseries.com/platforms/hbo-max-inactive.svg",
-                "https://www.hbomax.com/tr/tr", null, 5)
+                "https://www.hbomax.com", null, 5)
         };
 
         foreach (var p in platformsToSeed)

@@ -27,7 +27,7 @@ public class ReplaceBluTvWithHboMaxTests(CatalogApiFactory factory) : CatalogInt
         var hboMax = platforms.Should().ContainSingle(p => p.Slug == "hbo-max").Subject;
         hboMax.Id.Should().Be(bluTv.Id);
         hboMax.Name.Should().Be("HBO Max");
-        hboMax.BaseWebUrl.Should().Be("https://www.hbomax.com/tr/tr");
+        hboMax.BaseWebUrl.Should().Be("https://www.hbomax.com");
         hboMax.BaseAppSchemeUrl.Should().BeNull();
     }
 

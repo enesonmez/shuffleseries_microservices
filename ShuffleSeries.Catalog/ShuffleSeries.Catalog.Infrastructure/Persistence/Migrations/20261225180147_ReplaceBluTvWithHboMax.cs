@@ -17,7 +17,7 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                     "Slug" = 'hbo-max',
                     "LogoUrl" = 'https://assets.shuffleseries.com/platforms/hbo-max.svg',
                     "InactiveLogoUrl" = 'https://assets.shuffleseries.com/platforms/hbo-max-inactive.svg',
-                    "BaseWebUrl" = 'https://www.hbomax.com/tr/tr',
+                    "BaseWebUrl" = 'https://www.hbomax.com',
                     "BaseAppSchemeUrl" = NULL,
                     "ModifiedAtUtc" = now()
                 WHERE "Slug" = 'blutv'
