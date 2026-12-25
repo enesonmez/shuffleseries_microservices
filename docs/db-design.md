@@ -305,6 +305,7 @@ erDiagram
         string InactiveLogoUrl "Monochrome inactive vector logo"
         string BaseWebUrl
         string BaseAppSchemeUrl "netflix://, primevideo://"
+        text_array CountryCodes "ISO 3166-1: TR, US, GB, DE"
         int DisplayOrder "Indexed for UI ordering"
         boolean IsActive "Indexed"
         boolean IsDeleted
@@ -315,6 +316,7 @@ erDiagram
         uuid Id PK
         uuid MediaId FK "Cascade on delete"
         uuid PlatformId FK "Restrict on delete"
+        string CountryCode "ISO 3166-1, part of the unique key"
         string WebUrl "Fallback browser URL"
         string AppSchemeUrl "Native mobile deep link"
         boolean IsDeleted
@@ -325,6 +327,7 @@ erDiagram
         uuid Id PK
         uuid EpisodeId FK "Cascade on delete"
         uuid PlatformId FK "Restrict on delete"
+        string CountryCode "ISO 3166-1, part of the unique key"
         string WebUrl "Direct episode stream URL"
         string AppSchemeUrl "Direct episode mobile deep link"
         boolean IsDeleted
@@ -495,17 +498,18 @@ Bölümlere ait başlık ve özet çevirilerini barındırır.
 | `InactiveLogoUrl`| `varchar(500)`| Hayır | - | Pasif/seçilmemiş gri vektör logo |
 | `BaseWebUrl` | `varchar(500)`| Hayır | - | Platform web ana adresi (`https://www.netflix.com`) |
 | `BaseAppSchemeUrl`| `varchar(250)`| Evet | `NULL` | Mobil native şema (`netflix://`) |
+| `CountryCodes` | `text[]` | Hayır | - | Platformun hizmet verdiği ülkeler (ISO 3166-1, ör. `{DE,GB,TR,US}`). En az bir ülke zorunludur. |
 | `DisplayOrder` | `integer` | Hayır | `0` | UI listeleme önceliği. B-Tree indeksli. |
 | `IsActive` | `boolean` | Hayır | `true` | Platform aktiflik durumu. B-Tree indeksli. |
 | `IsDeleted` | `boolean` | Hayır | `false` | Soft Delete bayrağı |
 
 #### G. `MediaPlatforms` ve `EpisodePlatforms` Tabloları (Deep Linking)
 - **`MediaPlatforms`**: Film ve dizilerin platformlardaki doğrudan sayfa bağlantılarını saklar.
-  - `MediaId` (`Media(Id)` FK Cascade), `PlatformId` (`Platforms(Id)` FK Restrict), `WebUrl` (`varchar(1000)`), `AppSchemeUrl` (`varchar(500)`).
-  - **Unique Composite Index:** `(MediaId, PlatformId) WHERE "IsDeleted" = false`.
+  - `MediaId` (`Media(Id)` FK Cascade), `PlatformId` (`Platforms(Id)` FK Restrict), `CountryCode` (`varchar(2)`), `WebUrl` (`varchar(1000)`), `AppSchemeUrl` (`varchar(500)`).
+  - **Unique Composite Index:** `(MediaId, PlatformId, CountryCode) WHERE "IsDeleted" = false`.
 - **`EpisodePlatforms`**: Antoloji dizilerinin bağımsız bölümlerine doğrudan atlama sağlayan bağlantıları saklar.
-  - `EpisodeId` (`Episodes(Id)` FK Cascade), `PlatformId` (`Platforms(Id)` FK Restrict), `WebUrl` (`varchar(1000)`), `AppSchemeUrl` (`varchar(500)`).
-  - **Unique Composite Index:** `(EpisodeId, PlatformId) WHERE "IsDeleted" = false`.
+  - `EpisodeId` (`Episodes(Id)` FK Cascade), `PlatformId` (`Platforms(Id)` FK Restrict), `CountryCode` (`varchar(2)`), `WebUrl` (`varchar(1000)`), `AppSchemeUrl` (`varchar(500)`).
+  - **Unique Composite Index:** `(EpisodeId, PlatformId, CountryCode) WHERE "IsDeleted" = false`.
 
 #### H. `Moods` ve `MoodTranslations` Tabloları (PRD 9 Temel Ruh Hali)
 PRD'de belirtilen his odaklı 9 kategoriyi modeller (`kafa-dagitmalik`, `icini-isitanlar`, `beyin-yakanlar`, `zeka-oyunlari`, `gaza-getirenler`, `gerim-gerim-gerenler`, `dunyadan-uzaklas`, `gozyasi-garantili`, `ufkunu-genislet`).
@@ -552,7 +556,9 @@ Film ve dizilerin birden fazla türe bağlanmasını sağlar.
    WHERE "IsStandalone" = true AND "IsDeleted" = false;
    ```
    filtreli indeksi kullanılmıştır. Bu sayede indeks boyutu %90'ın üzerinde küçülmüş, RAM'de tutulan B-Tree düğümleri optimize edilmiş ve rulet motoru için mikro-saniye seviyesinde arama hızı sağlanmıştır.
-4. **Neden Çift Seviyeli Deep Linking (Media & Episode Platforms)?:**
+4. **Neden Ülke Platformda Dizi, İçerik Bağında Satır?:**
+   Platform tek bir global markadır; ülkeye göre değişen tek bilgisi nerede sunulduğudur, bunun için `CountryCodes` yeterlidir. İçerikte ise hem izlenebilirlik hem bağlantı adresi ülkeye göre değişir, bu yüzden her ülke ayrı satırdır. Bölümün bir ülkede kendi bağlantısı yoksa dizinin o ülkedeki bağlantısı kullanılır.
+5. **Neden Çift Seviyeli Deep Linking (Media & Episode Platforms)?:**
    Standart bir film için `netflix.com/title/123` bağlantısı yeterlidir. Ancak Bölüm Ruleti'nde kullanıcıya örneğin *Black Mirror: White Christmas* önerildiğinde, kullanıcının dizinin 1. Sezon 1. Bölümüne değil, doğrudan o bağımsız bölüme gitmesi gerekir. `EpisodePlatforms` tablosu bu kullanıcı deneyimi gereksinimini kusursuz şekilde karşılar.
 5. **Neden LanguageCode Value Object ve EF Core Value Converter?:**
    Çoklu dil yönetiminde dil kodlarını (`LanguageCode`) salt `string` olarak taşımak DDD *Primitive Obsession* anti-pattern'ine yol açar ve geliştirici hatalarına (yazım hatası: `'tur'`, `'invalid'`) zemin hazırlar. Klasik `enum` ise Açık/Kapalı Prensibini (OCP) çiğner. `ShuffleSeries.Shared.Core.Domain.ValueObjects.LanguageCode` nesnesi; `LanguageCode.Turkish`, `LanguageCode.English` gibi tip güvenli sabitler ve `LanguageCode.From` doğrulama mantığı sunar. EF Core seviyesinde `HasConversion(x => x.Value, v => LanguageCode.From(v))` uygulanarak veritabanında kolon `character varying(10)` olarak küçük harfli standart ISO formatında saklanmaya devam eder, kompozit tekil indeksler (`MediaId, LanguageCode`) bozulmaz ve sıfır migration ile tam tip güvenliği sağlanır.
@@ -608,13 +614,13 @@ flowchart LR
 
 | Anahtar Şablonu | Veri Tipi | TTL Politikası | Mimari Rolü |
 | :--- | :--- | :--- | :--- |
-| `shuffle:media:{mediaId}` | `HASH` | `24s + jitter(0..300s)` | Film/dizi skorlama alanları (`kind`, `baseScore`, `moodIds`, `genreIds`, `occurredAtTicks`) ve UTF-8 JSON `payload` |
+| `shuffle:media:{mediaId}` | `HASH` | `24s + jitter(0..300s)` | Film/dizi skorlama alanları (`kind`, `baseScore`, `availability` = `TR:{platformId},US:{platformId}`, `moodIds`, `genreIds`, `occurredAtTicks`) ve UTF-8 JSON `payload` |
 | `shuffle:episode:{episodeId}` | `HASH` | `24s + jitter(0..300s)` | Bağımsız bölüm skorlama alanları ve üst dizi bağlamlı UTF-8 JSON `payload` |
 | `shuffle:pool:{movies\|series\|episodes}` | `ZSET` | `24s + jitter(0..300s)` | `BaseQualityScore` skoruyla sıralı ana aday havuzları |
 | `shuffle:safety-net:{movies\|series\|episodes}` | `ZSET` | `24s + jitter(0..300s)` | Yeni/misafir kullanıcılar için `IMDb >= 7.5` Güvenli Başyapıtlar Havuzu |
 | `shuffle:idx:{platform\|mood\|genre}:{id}:*` | `SET` | `24s + jitter(0..300s)` | $O(1)$ taksonomi ve platform kesişim indeksleri |
 | `shuffle:idx:series:{seriesId}:episodes` | `SET` | `24s + jitter(0..300s)` | Diziye bağlı bağımsız bölümler (Cascade silme ve dizi içi rulet) |
-| `shuffle:meta:warmed` | `STRING` | `12s + jitter(0..300s)` | Havuz ısınma işaretçisi (havuzlardan 12 saat önce düşerek kesintisiz yenileme tetikler) |
+| `shuffle:meta:warmed:v2` | `STRING` | `12s + jitter(0..300s)` | Havuz ısınma işaretçisi (havuzlardan 12 saat önce düşerek kesintisiz yenileme tetikler) |
 | `cooldown:user:{userId}` | `ZSET` | `24s + jitter(0..120s)` | `score = expiresAtUnixSeconds` ile öğe bazlı 24 saatlik pas geçme soğuma seti |
 | `shuffle:user:{userId}:affinity` | `HASH` | `30g + jitter(0..300s)` | Lua ile `[-0.80, +1.50]` aralığında sınırlandırılmış kullanıcı ilgi vektörü |
 | `shuffle:user:{userId}:entitlement` | `HASH` | Abonelik süresi + jitter | `occurredAtTicks` korumalı milisaniyelik VIP/Premium yetki önbelleği |

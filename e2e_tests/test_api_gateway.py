@@ -255,7 +255,7 @@ def run_all_gateway_tests():
     test_case("ROUTING", "GET", "/identity-api/openapi/v1.json", 200, "Identity OpenAPI v3 Specification via Gateway",
               validator=lambda s, b, h: "openapi" in b or "paths" in b)
 
-    test_case("ROUTING", "GET", "/api/catalog/platforms", 200, "Catalog Route Forwarding (/api/catalog/platforms)",
+    test_case("ROUTING", "GET", "/api/catalog/platforms?country=TR", 200, "Catalog Route Forwarding (/api/catalog/platforms)",
               token=standard_token, validator=lambda s, b, h: isinstance(b, list))
 
     test_case("ROUTING", "POST", "/api/auth/guest", 200, "Identity Route Forwarding (/api/auth/guest)",
@@ -347,7 +347,7 @@ def run_all_gateway_tests():
               token=tampered_token,
               validator=lambda s, b, h: isinstance(b, dict) and b.get("code") == "AUTH_UNAUTHORIZED")
 
-    test_case("AUTH-EDGE", "GET", "/api/catalog/platforms", 200, "Protected Route with Valid Token -> Auth Passes at Edge (200 OK)",
+    test_case("AUTH-EDGE", "GET", "/api/catalog/platforms?country=TR", 200, "Protected Route with Valid Token -> Auth Passes at Edge (200 OK)",
               token=standard_token,
               validator=lambda s, b, h: isinstance(b, list))
 

@@ -16,6 +16,7 @@ Work towards the first version. Nothing has been released yet.
 - **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
 - **User Library:** a watchlist and a list of watched titles for every user, guests included (`/api/library/watchlist`, `/api/library/watched`). Both can be filtered by type and read in pages, and titles can be moved between them. Every write can be repeated safely.
 - **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
+- `GET /api/catalog/countries` lists the countries that have at least one platform.
 - Events between services that survive restarts, with automatic repeats.
 - To run the User Library locally: port `5014`, and the database `shuffleseries_library`, which the service creates on its first start. `POSTGRES_LIBRARY_DB_NAME` changes the name.
 - `GATEWAY_BIND_ADDRESS`, which opens the local Gateway to a phone on the same Wi-Fi. It is closed by default.
@@ -26,6 +27,8 @@ Work towards the first version. Nothing has been released yet.
 - Changing a password, linking the first social account, or changing roles and permissions ends the user's existing sessions.
 - `JWT_SECRET` is required and has no default.
 - All local ports listen on `127.0.0.1` only.
+- **Breaking:** `country` (ISO 3166-1, for example `?country=TR`) is required on the platform list, on movie, series and episode details, on every card endpoint and on both library lists. Without it the answer is `400 VALIDATION_ERROR`. Only platforms and links of that country are returned, and cards are drawn only from titles that can be watched there.
+- **Breaking:** Admin requests carry countries too: `countryCodes` for a platform, `countryCode` for a platform link, `?country=` to remove a link, and `platforms: [{ platformId, countryCode }]` instead of `platformIds` when creating a movie or series.
 - The platform list shows HBO Max (`hbo-max`) instead of BluTV, which it replaced in Türkiye. The platform keeps its `id`; `baseAppSchemeUrl` is now `null`, so open `baseWebUrl`.
 
 ### Fixed

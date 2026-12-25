@@ -38,10 +38,10 @@ Migration doğrudan SQL çalıştırır, bu yüzden `PlatformUpdatedDomainEvent`
 
 | Test | Beklenen |
 | :--- | :--- |
-| `ReplaceBluTvWithHboMaxTests` | Eski sürümdeki BluTV satırı aynı `Id` ile HBO Max olur, seeder ikinci satır eklemez |
+| `PlatformDataMigrationTests` | Eski sürümdeki BluTV satırı aynı `Id` ile HBO Max olur, seeder ikinci satır eklemez |
 | `GetActivePlatforms_ShouldReturnSeededPlatforms_AndServeFromCache` | Listede HBO Max var, BluTV yok |
 | `e2e_tests/test_catalog_api_gateway.py` | Aynı denetim Gateway üzerinden |
 
 ```bash
-dotnet test ShuffleSeries.Catalog/ShuffleSeries.Catalog.IntegrationTests --filter "FullyQualifiedName~ReplaceBluTv"
+dotnet test ShuffleSeries.Catalog/ShuffleSeries.Catalog.IntegrationTests --filter "FullyQualifiedName~PlatformDataMigration"
 ```
