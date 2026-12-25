@@ -131,6 +131,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/hbomax-off.png",
   "baseWebUrl": "https://www.hbomax.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "hbomax://",
   "displayOrder": 5,
   "isActive": true
@@ -149,6 +150,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/hbomax-off.png",
   "baseWebUrl": "https://www.hbomax.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "hbomax://",
   "displayOrder": 5,
   "isActive": true
@@ -167,6 +169,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "displayOrder": 1,
   "isActive": true
 }
@@ -184,6 +187,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "displayOrder": 1,
   "isActive": true
 }
@@ -201,6 +205,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "javascript:alert(1)",
   "displayOrder": 1,
   "isActive": true
@@ -225,6 +230,7 @@ Content-Type: application/json
   "inactiveLogoUrl": "https://example.com/max-off.png",
   "baseWebUrl": "https://www.max.com",
   "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "max://watch",
   "displayOrder": 1
 }
@@ -264,6 +270,7 @@ Content-Type: application/json
   "description": "Zaman yolculuğu, ters köşe ve derin felsefi yapımlar",
   "languageCode": "tr",
   "iconUrl": "https://example.com/icons/brain.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 3,
   "isActive": true
 }
@@ -281,6 +288,7 @@ Content-Type: application/json
   "description": "Tekrar denemesi",
   "languageCode": "tr",
   "iconUrl": "https://example.com/icons/brain.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 3,
   "isActive": true
 }
@@ -308,6 +316,7 @@ Content-Type: application/json
   "code": "mind-bending-e2e",
   "ambientColorHex": "#A29BFE",
   "iconUrl": "https://example.com/icons/brain-v2.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 2
 }
 

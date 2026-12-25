@@ -223,8 +223,8 @@ def run_all_tests():
     print(f"\n{BOLD}3. Platforms Taxonomy CRUD & Caching{RESET}")
     test_case("PLATFORMS", "Get All Active Platforms (200 Cached)", "GET", "/api/catalog/platforms?country=TR", 200, token=GUEST_TOKEN,
               validate_fn=lambda body, _: (
-                  any(p["slug"] == "hbo-max" and p["name"] == "HBO Max" for p in body) and all(p["slug"] != "blutv" for p in body),
-                  "Expected HBO Max in the list and no BluTV"))
+                  any(p["slug"] == "hbo-max" and p["name"] == "HBO Max" for p in body) and all(p["slug"] != "blutv" and p["brandColorHex"] for p in body),
+                  "Expected HBO Max, no BluTV and a brand color on every platform"))
     test_case("PLATFORMS", "Countries With a Platform (200 OK)", "GET", "/api/catalog/countries", 200, token=GUEST_TOKEN,
               validate_fn=lambda body, _: ({"TR", "US", "GB", "DE"} <= set(body), f"Unexpected countries: {body}"))
     test_case("PLATFORMS", "Country Without Platforms -> Empty List (200 OK)", "GET", "/api/catalog/platforms?country=AQ", 200, token=GUEST_TOKEN,
@@ -239,7 +239,7 @@ def run_all_tests():
         "logoUrl": f"https://example.com/{unique_slug}/logo.png",
         "inactiveLogoUrl": f"https://example.com/{unique_slug}/inactive.png",
         "baseWebUrl": f"https://example.com/{unique_slug}",
-        "countryCodes": ["TR"],
+        "countryCodes": ["TR"], "brandColorHex": "#112233",
         "baseAppSchemeUrl": f"{unique_slug}://",
         "displayOrder": 99,
         "isActive": True
@@ -276,7 +276,7 @@ def run_all_tests():
             "logoUrl": f"https://example.com/{unique_slug}/logo2.png",
             "inactiveLogoUrl": f"https://example.com/{unique_slug}/inactive2.png",
             "baseWebUrl": f"https://example.com/{unique_slug}/updated",
-            "countryCodes": ["TR"],
+            "countryCodes": ["TR"], "brandColorHex": "#112233",
             "baseAppSchemeUrl": f"{unique_slug}://watch",
             "displayOrder": 100
         })
@@ -298,6 +298,7 @@ def run_all_tests():
         "description": "Heart-pounding thrilling content",
         "languageCode": "tr",
         "iconUrl": "https://example.com/icons/thrill.png",
+        "imageUrl": "https://example.com/moods/thrill.webp",
         "displayOrder": 10,
         "isActive": True
     }
@@ -308,7 +309,8 @@ def run_all_tests():
     test_case("MOODS", "Duplicate Mood Code -> 409 Conflict", "POST", "/api/catalog/moods", 409, token=ADMIN_TOKEN, body=create_mood_body)
 
     if mood_id:
-        test_case("MOODS", "Get Mood By Id (200 OK)", "GET", f"/api/catalog/moods/{mood_id}", 200, token=GUEST_TOKEN)
+        test_case("MOODS", "Get Mood By Id With Its Image (200 OK)", "GET", f"/api/catalog/moods/{mood_id}", 200, token=GUEST_TOKEN,
+                  validate_fn=lambda body, _: (body["imageUrl"] == create_mood_body["imageUrl"], str(body["imageUrl"])))
         test_case("MOODS", "Get Non-Existent Mood By Id -> 404 NotFound", "GET", f"/api/catalog/moods/{uuid.uuid4()}", 404, token=GUEST_TOKEN)
         test_case("MOODS", "Add or Update Mood Translation (204 NoContent)", "POST", f"/api/catalog/moods/{mood_id}/translations", 204, token=ADMIN_TOKEN, body={
             "languageCode": "en",
@@ -800,7 +802,7 @@ def run_all_tests():
         "slug": "a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-!",
         "logoUrl": "https://example.com/logo.svg",
         "baseWebUrl": "https://example.com",
-        "countryCodes": ["TR"],
+        "countryCodes": ["TR"], "brandColorHex": "#112233",
     })
 
     # 11.5 HTTP Parameter Pollution & Content-Type Abuse

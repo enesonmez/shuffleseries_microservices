@@ -84,6 +84,7 @@ public class LocalizationExtensionsTests
             "chill",
             "#123456",
             "https://example.com/icon.png",
+            null,
             1,
             true,
             [
@@ -110,6 +111,7 @@ public class LocalizationExtensionsTests
             "chill",
             "#123456",
             "https://example.com/icon.png",
+            null,
             1,
             true,
             [

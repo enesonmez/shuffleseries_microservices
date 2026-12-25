@@ -99,6 +99,24 @@ public class PlatformTests
         action.Should().Throw<ArgumentException>();
     }
 
+    [Theory]
+    [InlineData("#e50914", "#E50914")]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    public void BrandColor_ShouldBeOptionalAndUpperCase(string? color, string? expected) =>
+        Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["TR"], brandColorHex: color)
+            .BrandColorHex.Should().Be(expected);
+
+    [Theory]
+    [InlineData("#FFF")]
+    [InlineData("E50914")]
+    [InlineData("red")]
+    public void BrandColor_ShouldOnlyAcceptSixDigits(string color)
+    {
+        var action = () => Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["TR"], brandColorHex: color);
+        action.Should().Throw<ArgumentException>();
+    }
+
     [Fact]
     public void Create_ShouldStoreEachCountryOnceInUpperCase() =>
         Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["us", "TR", "tr"])

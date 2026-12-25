@@ -10,4 +10,5 @@ public sealed record PlatformResponse(
     string? BaseAppSchemeUrl,
     int DisplayOrder,
     bool IsActive,
-    IReadOnlyList<string> CountryCodes);
+    IReadOnlyList<string> CountryCodes,
+    string? BrandColorHex);

@@ -9,4 +9,5 @@ public sealed record UpdatePlatformCommand(
     string BaseWebUrl,
     IReadOnlyList<string> CountryCodes,
     string? BaseAppSchemeUrl = null,
-    int DisplayOrder = 0);
+    int DisplayOrder = 0,
+    string? BrandColorHex = null);

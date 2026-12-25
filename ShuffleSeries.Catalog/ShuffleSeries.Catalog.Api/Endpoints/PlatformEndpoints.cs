@@ -83,7 +83,8 @@ public static class PlatformEndpoints
                     request.CountryCodes,
                     request.BaseAppSchemeUrl,
                     request.DisplayOrder,
-                    request.IsActive);
+                    request.IsActive,
+                    request.BrandColorHex);
 
                 var platformId = await bus.InvokeAsync<Guid>(command, cancellationToken);
                 return Results.CreatedAtRoute("GetPlatformById", new { id = platformId }, platformId);
@@ -113,7 +114,8 @@ public static class PlatformEndpoints
                     request.BaseWebUrl,
                     request.CountryCodes,
                     request.BaseAppSchemeUrl,
-                    request.DisplayOrder);
+                    request.DisplayOrder,
+                    request.BrandColorHex);
 
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();

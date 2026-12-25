@@ -30,7 +30,8 @@ public static class ActivePlatformReader
                         p.BaseAppSchemeUrl,
                         p.DisplayOrder,
                         p.IsActive,
-                        p.CountryCodes))
+                        p.CountryCodes,
+                        p.BrandColorHex))
                     .ToList();
             },
             CatalogCacheKeys.DefaultMetadataExpiration,

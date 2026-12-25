@@ -37,6 +37,10 @@ public sealed class CreateMoodCommandValidator : AbstractValidator<CreateMoodCom
             .MaximumLength(500).WithMessage("Icon URL cannot exceed 500 characters.")
             .MustBeHttpUrl();
 
+        RuleFor(x => x.ImageUrl)
+            .MaximumLength(500).WithMessage("Image URL cannot exceed 500 characters.")
+            .MustBeHttpUrl();
+
         RuleFor(x => x.DisplayOrder)
             .GreaterThanOrEqualTo(0).WithMessage("Display order must be greater than or equal to zero.");
     }

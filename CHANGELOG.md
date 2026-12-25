@@ -16,6 +16,7 @@ Work towards the first version. Nothing has been released yet.
 - **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
 - **User Library:** a watchlist and a list of watched titles for every user, guests included (`/api/library/watchlist`, `/api/library/watched`). Both can be filtered by type and read in pages, and titles can be moved between them. Every write can be repeated safely.
 - **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
+- Moods have an optional `imageUrl` for the mood card, and platforms have an optional `brandColorHex` (`#RRGGBB`). Admin requests accept both. `imageUrl` is `null` until the artwork is ready.
 - `GET /api/catalog/countries` lists the countries that have at least one platform.
 - Events between services that survive restarts, with automatic repeats.
 - To run the User Library locally: port `5014`, and the database `shuffleseries_library`, which the service creates on its first start. `POSTGRES_LIBRARY_DB_NAME` changes the name.

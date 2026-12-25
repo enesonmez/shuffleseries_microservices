@@ -136,6 +136,9 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Platformların ve içerik bağlantılarının ülkeye göre tutulması; ilk ülkeler TR, US, GB ve DE. Yeni ülke eklemek veri işidir.
   * `country` (ISO 3166-1) parametresinin platform, detay, kart ve Listem okumalarında zorunlu olması.
   * GET /api/catalog/countries: En az bir aktif platformu olan ülkeler.
+* [x] Task 3.5.1: Ruh Hali Görseli ve Platform Rengi
+  * Ruh hali yanıtında `imageUrl`, platform yanıtında `brandColorHex`; ikisi de boş olabilir.
+  * Açık kalan: görsellerin barındırılacağı yer ve 9 görsel dosyası.
 * [ ] Task 3.6: Kaynaktan Bağımsız Puan Alanı
   * `ImdbRating` ve `ImdbVotes` alanlarının `Rating` ve `VoteCount` olması. IMDb verisinin ticari kullanımı lisans ister.
 * [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)

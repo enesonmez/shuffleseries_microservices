@@ -41,6 +41,10 @@ public sealed class CreatePlatformCommandValidator : AbstractValidator<CreatePla
             .MaximumLength(200).WithMessage("Base app scheme URL cannot exceed 200 characters.")
             .MustBeCustomAppScheme();
 
+        RuleFor(x => x.BrandColorHex)
+            .Matches("^#[A-Fa-f0-9]{6}$").When(x => !string.IsNullOrEmpty(x.BrandColorHex))
+            .WithMessage("Brand color must be a #RRGGBB color (e.g. #E50914).");
+
         RuleFor(x => x.DisplayOrder)
             .GreaterThanOrEqualTo(0).WithMessage("Display order must be greater than or equal to zero.");
     }

@@ -56,6 +56,40 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
             (await Client.GetFromJsonAsync<PlatformResponse[]>($"api/catalog/platforms?country={country}"))!.Select(p => p.Slug);
     }
 
+    [Fact]
+    public async Task PlatformColorAndMoodImage_ShouldComeWithTheLists()
+    {
+        var platforms = await Client.GetFromJsonAsync<PlatformResponse[]>("api/catalog/platforms?country=TR");
+        platforms!.Single(p => p.Slug == "netflix").BrandColorHex.Should().Be("#E50914");
+        platforms!.Should().OnlyContain(p => p.BrandColorHex != null);
+
+        const string image = "https://img.example.com/moods/chill.webp";
+        var mood = new CreateMoodRequest("chill-image", "#112233", "Chill", "Calm", "en", ImageUrl: image);
+        (await Client.PostAsJsonAsync("api/catalog/moods", mood)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var moods = await Client.GetFromJsonAsync<MoodResponse[]>("api/catalog/moods");
+        moods!.Single(m => m.Code == "chill-image").ImageUrl.Should().Be(image);
+        moods!.Single(m => m.Code == "beyin-yakanlar").ImageUrl.Should().BeNull("the artwork is not ready yet");
+    }
+
+    [Theory]
+    [InlineData("api/catalog/moods", "imageUrl", "javascript:alert(1)")]
+    [InlineData("api/catalog/platforms", "brandColorHex", "#FFF")]
+    public async Task InvalidImageOrColor_ShouldReturn400(string path, string field, string value)
+    {
+        var body = new Dictionary<string, object>
+        {
+            ["code"] = "bad", ["ambientColorHex"] = "#112233", ["description"] = "d", ["languageCode"] = "en",
+            ["name"] = "Bad", ["slug"] = "bad", ["logoUrl"] = "https://img/l", ["inactiveLogoUrl"] = "https://img/i",
+            ["baseWebUrl"] = "https://bad.tv", ["countryCodes"] = new[] { "TR" }, [field] = value
+        };
+
+        var response = await Client.PostAsJsonAsync(path, body);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Should().ContainEquivalentOf(field);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("?country=")]

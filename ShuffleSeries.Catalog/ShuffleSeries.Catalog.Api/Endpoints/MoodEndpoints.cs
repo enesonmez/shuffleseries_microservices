@@ -71,7 +71,8 @@ public static class MoodEndpoints
                     request.VibeTags,
                     request.IconUrl,
                     request.DisplayOrder,
-                    request.IsActive);
+                    request.IsActive,
+                    request.ImageUrl);
 
                 var moodId = await bus.InvokeAsync<Guid>(command, cancellationToken);
                 return Results.CreatedAtRoute("GetMoodById", new { id = moodId }, moodId);
@@ -97,7 +98,8 @@ public static class MoodEndpoints
                     request.Code,
                     request.AmbientColorHex,
                     request.IconUrl,
-                    request.DisplayOrder);
+                    request.DisplayOrder,
+                    request.ImageUrl);
 
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();

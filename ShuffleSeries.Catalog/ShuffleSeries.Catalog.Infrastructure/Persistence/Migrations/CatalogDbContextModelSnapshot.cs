@@ -640,6 +640,10 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -739,6 +743,10 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("BrandColorHex")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
 
                     b.PrimitiveCollection<string[]>("CountryCodes")
                         .IsRequired()

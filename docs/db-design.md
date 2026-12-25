@@ -306,6 +306,7 @@ erDiagram
         string BaseWebUrl
         string BaseAppSchemeUrl "netflix://, primevideo://"
         text_array CountryCodes "ISO 3166-1: TR, US, GB, DE"
+        string BrandColorHex "Brand color, #E50914"
         int DisplayOrder "Indexed for UI ordering"
         boolean IsActive "Indexed"
         boolean IsDeleted
@@ -339,6 +340,7 @@ erDiagram
         string Code UK "Unique mood slug (beyin-yakanlar)"
         string AmbientColorHex "Hex color code (#FF4500)"
         string IconUrl "Vector icon asset"
+        string ImageUrl "Mood card artwork"
         int DisplayOrder "Indexed"
         boolean IsActive "Indexed"
         boolean IsDeleted
@@ -499,6 +501,7 @@ Bölümlere ait başlık ve özet çevirilerini barındırır.
 | `BaseWebUrl` | `varchar(500)`| Hayır | - | Platform web ana adresi (`https://www.netflix.com`) |
 | `BaseAppSchemeUrl`| `varchar(250)`| Evet | `NULL` | Mobil native şema (`netflix://`) |
 | `CountryCodes` | `text[]` | Hayır | - | Platformun hizmet verdiği ülkeler (ISO 3166-1, ör. `{DE,GB,TR,US}`). En az bir ülke zorunludur. |
+| `BrandColorHex` | `varchar(7)` | Evet | `NULL` | Marka rengi (`#RRGGBB`). Her ülkede aynıdır; boşsa istemci nötr renk gösterir. |
 | `DisplayOrder` | `integer` | Hayır | `0` | UI listeleme önceliği. B-Tree indeksli. |
 | `IsActive` | `boolean` | Hayır | `true` | Platform aktiflik durumu. B-Tree indeksli. |
 | `IsDeleted` | `boolean` | Hayır | `false` | Soft Delete bayrağı |
@@ -515,7 +518,7 @@ Bölümlere ait başlık ve özet çevirilerini barındırır.
 PRD'de belirtilen his odaklı 9 kategoriyi modeller (`kafa-dagitmalik`, `icini-isitanlar`, `beyin-yakanlar`, `zeka-oyunlari`, `gaza-getirenler`, `gerim-gerim-gerenler`, `dunyadan-uzaklas`, `gozyasi-garantili`, `ufkunu-genislet`).
 
 - **`Moods`**:
-  - `Id` (uuid PK), `Code` (`varchar(100)`, Unique Index), `AmbientColorHex` (`varchar(20)` - OLED arka plan rengi), `IconUrl` (`varchar(500)`), `DisplayOrder` (`integer`), `IsActive` (`boolean`), `IsDeleted` (`boolean`).
+  - `Id` (uuid PK), `Code` (`varchar(100)`, Unique Index), `AmbientColorHex` (`varchar(20)` - OLED arka plan rengi), `IconUrl` (`varchar(500)`), `ImageUrl` (`varchar(500)`, boş olabilir; istemci `AmbientColorHex` rengine düşer), `DisplayOrder` (`integer`), `IsActive` (`boolean`), `IsDeleted` (`boolean`).
 - **`MoodTranslations`**:
   - `Id` (uuid PK), `MoodId` (`Moods(Id)` FK Cascade), `LanguageCode` (`varchar(10)`), `Name` (`varchar(100)`), `Description` (`varchar(500)`), `VibeTags` (`varchar(500)`).
   - **Unique Composite Index:** `(MoodId, LanguageCode) WHERE "IsDeleted" = false`.

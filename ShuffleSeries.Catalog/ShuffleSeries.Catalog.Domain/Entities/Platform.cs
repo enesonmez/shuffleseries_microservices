@@ -1,12 +1,16 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.RegularExpressions;
 using ShuffleSeries.Catalog.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Domain.Entities;
 
-public class Platform : AggregateRoot
+public partial class Platform : AggregateRoot
 {
+    [GeneratedRegex("^#[A-Fa-f0-9]{6}$", RegexOptions.None, matchTimeoutMilliseconds: 250)]
+    private static partial Regex BrandColorRegex();
+
     public string Name { get; private set; } = string.Empty;
     public string Slug { get; private set; } = string.Empty;
     public string LogoUrl { get; private set; } = string.Empty;
@@ -16,6 +20,9 @@ public class Platform : AggregateRoot
 
     /// <summary>Countries where the platform can be subscribed to. The platform itself is one global brand.</summary>
     public IReadOnlyList<string> CountryCodes { get; private set; } = [];
+
+    /// <summary>Brand color as #RRGGBB. The same in every country.</summary>
+    public string? BrandColorHex { get; private set; }
 
     public bool IsActive { get; private set; } = true;
     public int DisplayOrder { get; private set; }
@@ -33,7 +40,8 @@ public class Platform : AggregateRoot
         IReadOnlyList<string> countryCodes,
         string? baseAppSchemeUrl,
         int displayOrder,
-        bool isActive) : base(id)
+        bool isActive,
+        string? brandColorHex) : base(id)
     {
         Name = name.Trim();
         Slug = slug.Trim().ToLowerInvariant();
@@ -44,6 +52,7 @@ public class Platform : AggregateRoot
         BaseAppSchemeUrl = string.IsNullOrWhiteSpace(baseAppSchemeUrl) ? null : baseAppSchemeUrl.Trim();
         DisplayOrder = displayOrder;
         IsActive = isActive;
+        BrandColorHex = NormalizeColor(brandColorHex);
     }
 
     [SuppressMessage("Major Code Smell", "S107:Methods should not have too many parameters", Justification = "Domain factory preserves explicit parameter list without an intermediate parameter object.")]
@@ -56,7 +65,8 @@ public class Platform : AggregateRoot
         IEnumerable<string> countryCodes,
         string? baseAppSchemeUrl = null,
         int displayOrder = 0,
-        bool isActive = true)
+        bool isActive = true,
+        string? brandColorHex = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Platform name cannot be empty.", nameof(name));
@@ -83,7 +93,8 @@ public class Platform : AggregateRoot
             NormalizeCountries(countryCodes),
             baseAppSchemeUrl,
             displayOrder,
-            isActive);
+            isActive,
+            brandColorHex);
 
         platform.RaiseDomainEvent(new PlatformCreatedDomainEvent(platform.Id));
 
@@ -98,7 +109,8 @@ public class Platform : AggregateRoot
         string baseWebUrl,
         IEnumerable<string> countryCodes,
         string? baseAppSchemeUrl = null,
-        int displayOrder = 0)
+        int displayOrder = 0,
+        string? brandColorHex = null)
     {
         if (string.IsNullOrWhiteSpace(name))
             throw new ArgumentException("Platform name cannot be empty.", nameof(name));
@@ -123,6 +135,7 @@ public class Platform : AggregateRoot
         CountryCodes = NormalizeCountries(countryCodes);
         BaseAppSchemeUrl = string.IsNullOrWhiteSpace(baseAppSchemeUrl) ? null : baseAppSchemeUrl.Trim();
         DisplayOrder = displayOrder;
+        BrandColorHex = NormalizeColor(brandColorHex);
 
         RaiseUpdatedEvent();
     }
@@ -131,6 +144,16 @@ public class Platform : AggregateRoot
     {
         SoftDelete(deletedBy);
         RaiseDomainEvent(new PlatformDeletedDomainEvent(Id));
+    }
+
+    private static string? NormalizeColor(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+            return null;
+
+        return BrandColorRegex().IsMatch(hex)
+            ? hex.ToUpperInvariant()
+            : throw new ArgumentException($"'{hex}' is not a #RRGGBB color.", nameof(hex));
     }
 
     private static List<string> NormalizeCountries(IEnumerable<string> countryCodes)

@@ -28,6 +28,7 @@ public sealed class GetPlatformByIdQueryHandler
             platform.BaseAppSchemeUrl,
             platform.DisplayOrder,
             platform.IsActive,
-            platform.CountryCodes);
+            platform.CountryCodes,
+            platform.BrandColorHex);
     }
 }

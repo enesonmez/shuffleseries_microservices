@@ -39,6 +39,9 @@ internal sealed class PlatformConfiguration : IEntityTypeConfiguration<Platform>
         builder.Property(x => x.BaseAppSchemeUrl)
             .HasMaxLength(250);
 
+        builder.Property(x => x.BrandColorHex)
+            .HasMaxLength(7);
+
         builder.Property(x => x.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

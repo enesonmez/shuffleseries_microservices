@@ -39,7 +39,8 @@ public sealed class CreatePlatformCommandHandler
             request.CountryCodes,
             request.BaseAppSchemeUrl,
             request.DisplayOrder,
-            request.IsActive);
+            request.IsActive,
+            request.BrandColorHex);
 
         _platformRepository.Add(platform);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

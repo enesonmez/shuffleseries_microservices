@@ -42,7 +42,8 @@ public sealed class UpdatePlatformCommandHandler
             request.BaseWebUrl,
             request.CountryCodes,
             request.BaseAppSchemeUrl,
-            request.DisplayOrder);
+            request.DisplayOrder,
+            request.BrandColorHex);
 
         _platformRepository.Update(platform);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

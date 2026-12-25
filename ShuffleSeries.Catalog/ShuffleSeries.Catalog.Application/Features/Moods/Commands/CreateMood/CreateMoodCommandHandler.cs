@@ -35,7 +35,8 @@ public sealed class CreateMoodCommandHandler
             request.AmbientColorHex,
             request.IconUrl,
             request.DisplayOrder,
-            request.IsActive);
+            request.IsActive,
+            request.ImageUrl);
 
         mood.AddOrUpdateTranslation(
             request.LanguageCode,

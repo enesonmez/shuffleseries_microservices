@@ -9,4 +9,5 @@ public sealed record CreatePlatformCommand(
     IReadOnlyList<string> CountryCodes,
     string? BaseAppSchemeUrl = null,
     int DisplayOrder = 0,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? BrandColorHex = null);

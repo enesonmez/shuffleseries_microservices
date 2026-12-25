@@ -25,8 +25,10 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
         hboMax.Name.Should().Be("HBO Max");
         hboMax.BaseWebUrl.Should().Be("https://www.hbomax.com");
         hboMax.BaseAppSchemeUrl.Should().BeNull();
+        hboMax.BrandColorHex.Should().Be("#000000");
         hboMax.CountryCodes.Should().Equal("DE", "GB", "TR", "US");
         platforms.Single(p => p.Id == _localId).CountryCodes.Should().Equal("TR");
+        platforms.Single(p => p.Id == _localId).BrandColorHex.Should().BeNull();
 
         var link = (await context.Set<Domain.Entities.MediaPlatform>().AsNoTracking().ToListAsync()).Should().ContainSingle().Subject;
         (link.MediaId, link.PlatformId, link.CountryCode).Should().Be((_movieId, _bluTvId, "TR"));

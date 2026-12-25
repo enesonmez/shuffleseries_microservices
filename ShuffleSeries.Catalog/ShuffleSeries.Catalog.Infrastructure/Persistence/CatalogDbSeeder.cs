@@ -91,33 +91,33 @@ public static class CatalogDbSeeder
             .Select(p => p.Slug)
             .ToListAsync(cancellationToken);
 
-        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string? Scheme, int Order)>
+        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string? Scheme, int Order, string Color)>
         {
             ("Netflix", "netflix",
                 "https://assets.shuffleseries.com/platforms/netflix.svg",
                 "https://assets.shuffleseries.com/platforms/netflix-inactive.svg",
-                "https://www.netflix.com", "netflix://", 1),
+                "https://www.netflix.com", "netflix://", 1, "#E50914"),
 
             ("Prime Video", "prime-video",
                 "https://assets.shuffleseries.com/platforms/prime-video.svg",
                 "https://assets.shuffleseries.com/platforms/prime-video-inactive.svg",
-                "https://www.primevideo.com", "primevideo://", 2),
+                "https://www.primevideo.com", "primevideo://", 2, "#0779FF"),
 
             ("Disney+", "disney-plus",
                 "https://assets.shuffleseries.com/platforms/disney-plus.svg",
                 "https://assets.shuffleseries.com/platforms/disney-plus-inactive.svg",
-                "https://www.disneyplus.com", "disneyplus://", 3),
+                "https://www.disneyplus.com", "disneyplus://", 3, "#316777"),
 
             ("Apple TV+", "apple-tv",
                 "https://assets.shuffleseries.com/platforms/apple-tv.svg",
                 "https://assets.shuffleseries.com/platforms/apple-tv-inactive.svg",
-                "https://tv.apple.com", "videos://", 4),
+                "https://tv.apple.com", "videos://", 4, "#000000"),
 
             // No official source documents an app scheme for HBO Max; its https links open the app.
             ("HBO Max", "hbo-max",
                 "https://assets.shuffleseries.com/platforms/hbo-max.svg",
                 "https://assets.shuffleseries.com/platforms/hbo-max-inactive.svg",
-                "https://www.hbomax.com", null, 5)
+                "https://www.hbomax.com", null, 5, "#000000")
         };
 
         foreach (var p in platformsToSeed)
@@ -126,7 +126,7 @@ public static class CatalogDbSeeder
                 continue;
 
             var platform = Platform.Create(
-                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, _launchCountries, p.Scheme, p.Order);
+                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, _launchCountries, p.Scheme, p.Order, brandColorHex: p.Color);
             platform.ClearDomainEvents();
 
             context.Platforms.Add(platform);
