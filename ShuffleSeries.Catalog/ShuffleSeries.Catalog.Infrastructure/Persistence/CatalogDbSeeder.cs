@@ -39,8 +39,8 @@ public static class CatalogDbSeeder
                 ("Heartwarming", "Warm romance, friendship, family, and feel-good uplifting stories.", "Romance, Family, Feel-Good")),
 
             ("beyin-yakanlar", "#8B5CF6", "brain", 3,
-                ("Beyin Yakanlar", "Karmaşık kurgulu, zaman yolculuğu veya mind-fuck yapımlar.", "Gizem, Bilimkurgu, Mind-Fuck"),
-                ("Mind-Bending", "Intricate plots, time travel, and mind-twisting twists.", "Mystery, Sci-Fi, Mind-Fuck")),
+                ("Beyin Yakanlar", "Karmaşık kurgulu, zaman yolculuklu ve ters köşe yapan yapımlar.", "Gizem, Bilimkurgu, Ters Köşe"),
+                ("Mind-Bending", "Intricate plots, time travel, and mind-twisting twists.", "Mystery, Sci-Fi, Plot Twist")),
 
             ("zeka-oyunlari", "#0D9488", "search", 4,
                 ("Zeka Oyunları", "Katil kim bulmacaları, dedektiflik, organize suç ve akıl almaz soygunlar.", "Suç, Gizem, Dedektiflik"),

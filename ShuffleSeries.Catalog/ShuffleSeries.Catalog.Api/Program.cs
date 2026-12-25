@@ -84,6 +84,12 @@ app.UseSharedExceptionHandling();
 
 app.UseSharedCors();
 
+// Mood artwork under wwwroot/assets. A changed picture gets a new file name (…-v2.webp), so clients may keep it for good.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=31536000, immutable"
+});
+
 app.UseAuthentication();
 app.UseAuthorization();
 

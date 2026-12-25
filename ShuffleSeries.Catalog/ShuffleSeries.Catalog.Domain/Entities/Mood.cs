@@ -16,7 +16,7 @@ public partial class Mood : AggregateRoot
     public string AmbientColorHex { get; private set; } = string.Empty;
     public string? IconUrl { get; private set; }
 
-    /// <summary>Artwork of the mood card. Clients fall back to <see cref="AmbientColorHex"/> when it is missing.</summary>
+    /// <summary>Artwork of the mood card: a URL, or a path on the Gateway ("/assets/moods/..."). Clients fall back to <see cref="AmbientColorHex"/> when it is missing.</summary>
     public string? ImageUrl { get; private set; }
 
     public int DisplayOrder { get; private set; }

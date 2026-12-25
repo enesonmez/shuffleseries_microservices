@@ -124,6 +124,17 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         problem.Extensions["code"]?.ToString().Should().Be("AUTH_UNAUTHORIZED");
     }
 
+    [Fact]
+    public async Task AssetsRoute_ShouldBePublic_AndReadOnly()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.46");
+
+        // 502 means the request passed the Gateway without a token; the service behind it is not running here
+        (await client.GetAsync("/assets/moods/any.webp")).StatusCode.Should().Be(HttpStatusCode.BadGateway);
+        (await client.PostAsync("/assets/moods/any.webp", content: null)).StatusCode.Should().Be(HttpStatusCode.MethodNotAllowed);
+    }
+
     [Theory]
     [InlineData("/api/shuffle/admin/pool-status")]
     [InlineData("/api/library/watchlist")]

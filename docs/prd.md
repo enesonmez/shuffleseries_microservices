@@ -199,7 +199,7 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 2. Ruh Hali Modları (Mood): Kullanıcı psikolojisine ve anlık hissiyatına odaklanan özgün deneyim havuzlarıdır. Shuffle Engine rulet algoritmasının ana itici gücüdür. Ruh halleri klasik tür isimleriyle değil, özgün his başlıklarıyla sunulur ve altında hangi klasik türleri kapsadığı açıkça belirtilir:
 - Kafa Dağıtmalık: Çerezlik, yormayan komedi ve sitcomlar.
 - İçini Isıtanlar: Sıcak romantizm, dostluk, aile ve moral düzelten naif hikayeler.
-- Beyin Yakanlar: Karmaşık kurgulu, zaman yolculuğu veya mind-fuck filmler/diziler.
+- Beyin Yakanlar: Karmaşık kurgulu, zaman yolculuklu ve ters köşe yapan filmler/diziler.
 - Zeka Oyunları: Katil kim bulmacaları (whodunnit), dedektiflik, organize suç ve akıl almaz soygunlar.
 - Gaza Getirenler: Yüksek aksiyon, intikam ve dövüş odaklı yapımlar.
 - Gerim Gerim Gerenler: Yüksek tansiyonlu thriller ve korku yapımları.
