@@ -159,17 +159,35 @@ public class User : AggregateRoot
     public void RevokeRefreshToken(string tokenHash, string? replacedByTokenHash = null, DateTime? revokedAtUtc = null)
     {
         var token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == tokenHash);
+        if (token?.ReplacedByTokenHash is { } successorHash)
+        {
+            // The response of the last rotation was lost, so the session lives on in the successor.
+            token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == successorHash);
+        }
+
         token?.Revoke(replacedByTokenHash, revokedAtUtc);
     }
 
     /// <summary>
     /// True when <paramref name="token"/> was rotated into <paramref name="successorHash"/> moments ago and that successor
-    /// is still unused and issued under the current security stamp: the client lost the response. Any other replay of a revoked token is treated as theft.
+    /// is still unused and issued under the current security stamp: the client lost the response.
     /// </summary>
     public bool IsLostRotationRetry(RefreshToken token, string successorHash, DateTime utcNow, TimeSpan gracePeriod) =>
         token.ReplacedByTokenHash == successorHash
         && utcNow - token.RevokedAtUtc < gracePeriod
         && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.IsActiveAt(utcNow) && rt.SecurityStamp == SecurityStamp);
+
+    /// <summary>
+    /// True when the successor of <paramref name="tokenHash"/> was rotated too, although the caller still holds the old token:
+    /// someone else continued the session. Families that a bulk revocation already ended do not count.
+    /// </summary>
+    public bool IsContinuedBySomeoneElse(string tokenHash)
+    {
+        var token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == tokenHash);
+        return token?.ReplacedByTokenHash is { } successorHash
+            && token.SecurityStamp == SecurityStamp
+            && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.ReplacedByTokenHash is not null);
+    }
 
     public void RevokeAllRefreshTokens(DateTime revokedAtUtc)
     {

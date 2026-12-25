@@ -69,6 +69,37 @@ public class RevokeTokenCommandHandlerTests
         _blacklistServiceMock.Verify(b => b.BlacklistTokenAsync(It.IsAny<string>(), It.IsAny<TimeSpan>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    [Theory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task Handle_WhenTokenWasRotated_ShouldEndEverySession_OnlyIfSuccessorWasUsedInALiveFamily(
+        bool successorWasUsed, bool familyAlreadyEnded, bool expectTheft)
+    {
+        // Arrange
+        var user = User.CreateStandard("user@test.com", "hash");
+        user.AddRefreshToken("rotated", DateTime.UtcNow.AddDays(7)).Revoke("successor");
+        user.AddRefreshToken("successor", DateTime.UtcNow.AddDays(7)).Revoke(successorWasUsed ? "third" : null);
+        if (familyAlreadyEnded)
+        {
+            user.RevokeAllRefreshTokens(DateTime.UtcNow);
+        }
+
+        var otherSession = user.AddRefreshToken("other_session", DateTime.UtcNow.AddDays(7));
+        _tokenServiceMock.Setup(t => t.AccessTokenLifetime).Returns(TimeSpan.FromHours(1));
+        _tokenServiceMock.Setup(t => t.HashToken("raw")).Returns("rotated");
+        _userRepositoryMock.Setup(r => r.GetByRefreshTokenHashAsync("rotated", It.IsAny<CancellationToken>())).ReturnsAsync(user);
+
+        // Act
+        await _handler.Handle(new RevokeTokenCommand("raw"), CancellationToken.None);
+
+        // Assert
+        otherSession.IsRevoked.Should().Be(expectTheft);
+        _blacklistServiceMock.Verify(
+            b => b.BlacklistUserTokensAsync(user.Id, TimeSpan.FromHours(1), It.IsAny<CancellationToken>()),
+            expectTheft ? Times.Once : Times.Never);
+    }
+
     [Fact]
     public async Task Handle_WhenJwtIdProvided_ShouldRevokeRefreshToken_AndBlacklistTokenInRedis()
     {

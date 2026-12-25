@@ -33,6 +33,8 @@ Work towards the first version. Nothing has been released yet.
 - Under load, a finished Shuffle Engine warm-up could keep its lock, and `POST /api/shuffle/admin/warm-cache` was then skipped for up to two minutes.
 - Adding a title to the User Library could answer `500` when several requests added the same new title at once.
 - Guests removed after 60 days without a session now also send `UserAccountDeletedEvent`, so other services delete their data too. The cleanup runs every hour and removes up to 500 guests each time.
+- A device that was forgotten before a password change, a guest conversion or a sign-out no longer ends the user's other sessions when it wakes up. Its refresh now answers `401 INVALID_REFRESH_TOKEN` instead of `TOKEN_REUSE_DETECTED`.
+- Signing out after a lost refresh answer now also ends the session that the lost answer had started.
 - Events created while RabbitMQ was down, such as a deleted account, could be lost when the service restarted. They now wait in the outbox until RabbitMQ has stored them, however long the outage lasts.
 
 ### Security
@@ -42,6 +44,7 @@ Work towards the first version. Nothing has been released yet.
 - A sign-in that ran during a password change could keep a session that should have ended.
 - The limit on failed sign-ins could be bypassed with a look-alike letter in the email address.
 - Repeated failed sign-ins lock an account for a while, even when they come from different addresses.
+- Signing out with a refresh token that someone else already continued now ends all sessions of the user. Before, a thief could keep the session after the sign-out.
 - A check stops commits that contain secrets.
 - Passwords are hashed with Argon2id instead of PBKDF2. **Breaking** for local databases: accounts created before this change cannot sign in with their password.
 - Sign-in attacks from many addresses no longer slow down token refresh and guest sessions. Sign-up, sign-in, guest conversion and password change can answer `429 RATE_LIMIT_EXCEEDED` when too many run at once.

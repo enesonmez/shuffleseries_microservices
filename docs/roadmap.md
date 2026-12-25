@@ -89,6 +89,10 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Veritabanı yarışını kaybeden komutların güncel veriyle bir kez tekrarlanması (Wolverine RetryOnce).
 * [x] Task 2.7: Güvenlik Denetimi (run-1) Düzeltmeleri
   * Refresh token'ların `SecurityStamp`'e bağlanması, giriş kilidi anahtarının hesap aramasıyla aynı normalizasyonu kullanması ve imzalı sosyal giriş token'larında claim eşleme hatasının giderilmesi.
+* [x] Task 2.8: Unutulmuş Cihazın Token'ı Hırsızlık Sayılmasın
+  * Çıkış veya toplu iptalle (parola değişimi, misafir dönüşümü) ölmüş oturumun refresh token'ı tekrar gelince yalnızca o isteğin reddedilmesi; canlı halefi olabilecek token'ın tekrarının hırsızlık sayılmaya devam etmesi.
+  * Rotasyon kaydının çıkışla silinememesi ve yanıtı kaybolmuş refresh'ten sonraki çıkışın halef token'ı da iptal etmesi.
+  * Başkasının devam ettirdiği oturumdan çıkışın hırsızlık sayılması ve bütün oturumları kapatması.
 * [x] Refactor: Parola Hash'inin Argon2id'ye Geçişi
   * PBKDF2 yerine Argon2id (19 MiB, 2 geçiş); maliyetin hash ile saklanması ve farklı maliyetli hash'in başarılı girişte yenilenmesi.
   * Parola hash'i hesaplayan endpoint'lere ortak eşzamanlılık sınırı: çok adresli saldırıda diğer endpoint'lerin çalışmaya devam etmesi.

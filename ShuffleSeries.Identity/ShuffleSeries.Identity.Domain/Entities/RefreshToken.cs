@@ -35,6 +35,12 @@ public class RefreshToken : BaseEntity
 
     public void Revoke(string? replacedByTokenHash = null, DateTime? revokedAtUtc = null)
     {
+        // The first revocation wins: overwriting it would erase the link to the successor, which is the evidence of a theft.
+        if (IsRevoked)
+        {
+            return;
+        }
+
         RevokedAtUtc = revokedAtUtc ?? DateTime.UtcNow;
         ReplacedByTokenHash = replacedByTokenHash;
     }
