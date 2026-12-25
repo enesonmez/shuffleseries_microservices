@@ -30,8 +30,8 @@ internal sealed class EpisodeConfiguration : IEntityTypeConfiguration<Episode>
             .IsUnique()
             .HasFilter("\"IsDeleted\" = false");
 
-        // Bölüm Ruleti için ultra optimize kısmi B-Tree indeks (ImdbRating sıralamasını kapsar)
-        builder.HasIndex(x => x.ImdbRating)
+        // Bölüm Ruleti için ultra optimize kısmi B-Tree indeks (Rating sıralamasını kapsar)
+        builder.HasIndex(x => x.Rating)
             .HasFilter("\"IsStandalone\" = true AND \"IsDeleted\" = false");
 
         builder.HasMany(x => x.Translations)

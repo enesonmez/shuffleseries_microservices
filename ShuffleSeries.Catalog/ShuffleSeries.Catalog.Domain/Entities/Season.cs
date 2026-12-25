@@ -29,7 +29,7 @@ public class Season : BaseEntity
         int episodeNumber,
         bool isStandalone,
         int? runtimeMinutes = null,
-        double? imdbRating = null,
+        double? rating = null,
         string? thumbnailUrl = null)
     {
         var existing = _episodes.FirstOrDefault(e => e.EpisodeNumber == episodeNumber);
@@ -41,7 +41,7 @@ public class Season : BaseEntity
             episodeNumber,
             isStandalone,
             runtimeMinutes,
-            imdbRating,
+            rating,
             thumbnailUrl);
 
         _episodes.Add(episode);

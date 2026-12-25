@@ -37,12 +37,12 @@ public sealed class UpdateMovieCommandValidator : AbstractValidator<UpdateMovieC
             .MustBeHttpUrl()
             .When(x => !string.IsNullOrEmpty(x.BackdropUrl));
 
-        RuleFor(x => x.ImdbRating)
-            .InclusiveBetween(0.0, 10.0).When(x => x.ImdbRating.HasValue)
-            .WithMessage("IMDb rating must be between 0.0 and 10.0.");
+        RuleFor(x => x.Rating)
+            .InclusiveBetween(0.0, 10.0).When(x => x.Rating.HasValue)
+            .WithMessage("Rating must be between 0.0 and 10.0.");
 
-        RuleFor(x => x.ImdbVotes)
-            .GreaterThanOrEqualTo(0).When(x => x.ImdbVotes.HasValue)
-            .WithMessage("IMDb votes cannot be negative.");
+        RuleFor(x => x.VoteCount)
+            .GreaterThanOrEqualTo(0).When(x => x.VoteCount.HasValue)
+            .WithMessage("Vote count cannot be negative.");
     }
 }

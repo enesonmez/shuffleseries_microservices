@@ -14,7 +14,7 @@ public sealed record ShuffleFilter(
     public bool Matches(ShuffleCandidate candidate) =>
         (SeriesId is null || candidate.SeriesId == SeriesId) &&
         (Year is null || candidate.ReleaseYear == Year) &&
-        (MinRating is null || candidate.ImdbRating >= MinRating) &&
+        (MinRating is null || candidate.Rating >= MinRating) &&
         (MoodId is not { } moodId || candidate.MoodIds.Contains(moodId)) &&
         IsWatchable(candidate) &&
         (!SafetyNetOnly || candidate.IsSafetyNetEligible) &&

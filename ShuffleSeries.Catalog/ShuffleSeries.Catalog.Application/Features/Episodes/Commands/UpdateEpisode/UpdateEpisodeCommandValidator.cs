@@ -17,9 +17,9 @@ public sealed class UpdateEpisodeCommandValidator : AbstractValidator<UpdateEpis
             .GreaterThan(0).When(x => x.RuntimeMinutes.HasValue)
             .WithMessage("Runtime minutes must be greater than zero.");
 
-        RuleFor(x => x.ImdbRating)
-            .InclusiveBetween(0.0, 10.0).When(x => x.ImdbRating.HasValue)
-            .WithMessage("IMDb rating must be between 0.0 and 10.0.");
+        RuleFor(x => x.Rating)
+            .InclusiveBetween(0.0, 10.0).When(x => x.Rating.HasValue)
+            .WithMessage("Rating must be between 0.0 and 10.0.");
 
         RuleFor(x => x.ThumbnailUrl)
             .MaximumLength(500).WithMessage("Thumbnail URL cannot exceed 500 characters.")

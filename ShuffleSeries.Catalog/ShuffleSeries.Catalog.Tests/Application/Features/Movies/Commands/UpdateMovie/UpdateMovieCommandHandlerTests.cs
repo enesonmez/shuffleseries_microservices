@@ -87,8 +87,8 @@ public class UpdateMovieCommandHandlerTests
         movie.RuntimeMinutes.Should().Be(130);
         movie.Director.Should().Be("Nolan");
         movie.ImdbId.Should().Be("tt1234567");
-        movie.ImdbRating.Should().Be(8.9);
-        movie.ImdbVotes.Should().Be(5000);
+        movie.Rating.Should().Be(8.9);
+        movie.VoteCount.Should().Be(5000);
 
         _movieRepositoryMock.Verify(x => x.Update(movie), Times.Once);
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

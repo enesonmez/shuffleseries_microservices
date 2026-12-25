@@ -7,4 +7,4 @@ public sealed record EpisodeUpdatedDomainEvent(
     int EpisodeNumber,
     bool IsStandalone,
     int? RuntimeMinutes,
-    double? ImdbRating) : IDomainEvent;
+    double? Rating) : IDomainEvent;

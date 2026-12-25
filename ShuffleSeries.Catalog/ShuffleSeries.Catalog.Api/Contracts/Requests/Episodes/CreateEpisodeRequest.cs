@@ -9,5 +9,5 @@ public sealed record CreateEpisodeRequest(
     string LanguageCode,
     bool? IsStandalone = null,
     int? RuntimeMinutes = null,
-    double? ImdbRating = null,
+    double? Rating = null,
     string? ThumbnailUrl = null);

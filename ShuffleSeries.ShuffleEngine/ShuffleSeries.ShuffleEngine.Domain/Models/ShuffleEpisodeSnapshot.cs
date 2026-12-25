@@ -7,7 +7,7 @@ public sealed record ShuffleEpisodeSnapshot(
     int SeasonNumber,
     int EpisodeNumber,
     int? RuntimeMinutes,
-    double? ImdbRating,
+    double? Rating,
     string? ThumbnailUrl,
     string SeriesPosterUrl,
     int ReleaseYear,

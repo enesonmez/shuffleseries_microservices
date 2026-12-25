@@ -4,30 +4,30 @@ namespace ShuffleSeries.ShuffleEngine.Domain.Services;
 
 /// <summary>
 /// Computes the deterministic PRD Section 6.2 Base Quality Score on a [0..10] scale:
-/// (Vote-weighted IMDb * 0.5) + (Popularity * 0.3) + (Recency * 0.2).
+/// (Vote-weighted rating * 0.5) + (Popularity * 0.3) + (Recency * 0.2).
 /// </summary>
 public static class BaseQualityScoreCalculator
 {
-    private const double DefaultUnratedImdb = 6.5;
+    private const double DefaultUnratedRating = 6.5;
     private const double UnknownPopularity = 5.0;
     private const double MaxLogVotes = 6.5; // log10(3,162,277) ~= 6.5 -> 10.0 popularity ceiling
     private const int ClassicFloorYear = 1970;
 
     public static double CalculateMediaScore(
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         int releaseYear,
         int currentYear)
     {
-        var normalizedImdb = Math.Clamp(CalculateWeightedRating(imdbRating, imdbVotes) ?? DefaultUnratedImdb, 0.0, 10.0);
+        var normalizedRating = Math.Clamp(CalculateWeightedRating(rating, voteCount) ?? DefaultUnratedRating, 0.0, 10.0);
 
-        var normalizedPopularity = imdbVotes is { } votes
+        var normalizedPopularity = voteCount is { } votes
             ? Math.Clamp((Math.Log10(Math.Max(0, votes) + 1.0) / MaxLogVotes) * 10.0, 0.0, 10.0)
             : UnknownPopularity;
 
         var normalizedRecency = CalculateRecencyComponent(releaseYear, currentYear);
 
-        var rawScore = (normalizedImdb * ShuffleDomainConstants.ImdbScoreWeight)
+        var rawScore = (normalizedRating * ShuffleDomainConstants.RatingScoreWeight)
                        + (normalizedPopularity * ShuffleDomainConstants.PopularityScoreWeight)
                        + (normalizedRecency * ShuffleDomainConstants.RecencyScoreWeight);
 
@@ -35,29 +35,29 @@ public static class BaseQualityScoreCalculator
     }
 
     public static double CalculateEpisodeScore(
-        double? imdbRating,
+        double? rating,
         int releaseYear,
         int currentYear) =>
-        CalculateMediaScore(imdbRating, imdbVotes: 25_000, releaseYear, currentYear);
+        CalculateMediaScore(rating, voteCount: 25_000, releaseYear, currentYear);
 
     /// <summary>
     /// Bayesian average that pulls ratings with few votes toward the catalog mean, so 9.8 from 12 votes is not a masterpiece.
     /// Unknown vote counts keep the raw rating.
     /// </summary>
-    public static double? CalculateWeightedRating(double? imdbRating, int? imdbVotes)
+    public static double? CalculateWeightedRating(double? rating, int? voteCount)
     {
-        if (imdbRating is not { } rating || imdbVotes is not { } votes)
+        if (rating is null || voteCount is not { } votes)
         {
-            return imdbRating;
+            return rating;
         }
 
         double safeVotes = Math.Max(0, votes);
-        return ((safeVotes * rating) + (ShuffleDomainConstants.RatingPriorVotes * ShuffleDomainConstants.RatingPriorMean))
+        return ((safeVotes * rating.Value) + (ShuffleDomainConstants.RatingPriorVotes * ShuffleDomainConstants.RatingPriorMean))
                / (safeVotes + ShuffleDomainConstants.RatingPriorVotes);
     }
 
-    public static bool IsSafetyNetEligible(double? imdbRating, int? imdbVotes = null) =>
-        CalculateWeightedRating(imdbRating, imdbVotes) >= ShuffleDomainConstants.SafetyNetMinImdbRating;
+    public static bool IsSafetyNetEligible(double? rating, int? voteCount = null) =>
+        CalculateWeightedRating(rating, voteCount) >= ShuffleDomainConstants.SafetyNetMinRating;
 
     private static double CalculateRecencyComponent(int releaseYear, int currentYear)
     {

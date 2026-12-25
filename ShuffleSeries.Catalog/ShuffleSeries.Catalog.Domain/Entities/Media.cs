@@ -17,8 +17,8 @@ public abstract class Media : AggregateRoot
     public MediaType MediaType { get; protected set; }
     public int TmdbId { get; protected set; }
     public string ImdbId { get; protected set; } = string.Empty;
-    public double? ImdbRating { get; protected set; }
-    public int? ImdbVotes { get; protected set; }
+    public double? Rating { get; protected set; }
+    public int? VoteCount { get; protected set; }
     public int ReleaseYear { get; protected set; }
     public string PosterUrl { get; protected set; } = string.Empty;
     public string? BackdropUrl { get; protected set; }
@@ -41,8 +41,8 @@ public abstract class Media : AggregateRoot
         MediaType mediaType,
         int tmdbId,
         string imdbId,
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         int releaseYear,
         string posterUrl,
         string? backdropUrl) : base(id)
@@ -57,13 +57,13 @@ public abstract class Media : AggregateRoot
             throw new ArgumentException("Poster URL cannot be empty.", nameof(posterUrl));
 
         ValidateReleaseYear(releaseYear);
-        ValidateRatings(imdbRating, imdbVotes);
+        ValidateRatings(rating, voteCount);
 
         MediaType = mediaType;
         TmdbId = tmdbId;
         ImdbId = imdbId.Trim();
-        ImdbRating = imdbRating;
-        ImdbVotes = imdbVotes;
+        Rating = rating;
+        VoteCount = voteCount;
         ReleaseYear = releaseYear;
         PosterUrl = posterUrl.Trim();
         BackdropUrl = string.IsNullOrWhiteSpace(backdropUrl) ? null : backdropUrl.Trim();
@@ -239,13 +239,13 @@ public abstract class Media : AggregateRoot
             throw new ArgumentOutOfRangeException(nameof(releaseYear), "Release year must be between 1888 and 2100.");
     }
 
-    protected static void ValidateRatings(double? imdbRating, int? imdbVotes)
+    protected static void ValidateRatings(double? rating, int? voteCount)
     {
-        if (imdbRating is < 0.0 or > 10.0)
-            throw new ArgumentOutOfRangeException(nameof(imdbRating), "IMDb rating must be between 0.0 and 10.0.");
+        if (rating is < 0.0 or > 10.0)
+            throw new ArgumentOutOfRangeException(nameof(rating), "Rating must be between 0.0 and 10.0.");
 
-        if (imdbVotes is < 0)
-            throw new ArgumentOutOfRangeException(nameof(imdbVotes), "IMDb votes cannot be negative.");
+        if (voteCount is < 0)
+            throw new ArgumentOutOfRangeException(nameof(voteCount), "Vote count cannot be negative.");
     }
 
     protected void RaiseUpdatedEvent()

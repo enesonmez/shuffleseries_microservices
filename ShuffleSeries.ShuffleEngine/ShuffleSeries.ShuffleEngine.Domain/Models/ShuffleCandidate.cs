@@ -11,8 +11,8 @@ public sealed record ShuffleCandidate(
     Guid Id,
     ShuffleMediaKind Kind,
     double BaseScore,
-    double? ImdbRating,
-    int? ImdbVotes,
+    double? Rating,
+    int? VoteCount,
     int? ReleaseYear,
     int? RuntimeMinutes,
     string? DirectorKey,
@@ -22,9 +22,9 @@ public sealed record ShuffleCandidate(
     Guid? SeriesId = null,
     int SeriesPoolSize = 1)
 {
-    public bool IsSafetyNetEligible => BaseQualityScoreCalculator.IsSafetyNetEligible(ImdbRating, ImdbVotes);
+    public bool IsSafetyNetEligible => BaseQualityScoreCalculator.IsSafetyNetEligible(Rating, VoteCount);
 
     public bool IsHiddenGem =>
-        ImdbVotes < ShuffleDomainConstants.HiddenGemMaxVotes &&
-        BaseQualityScoreCalculator.CalculateWeightedRating(ImdbRating, ImdbVotes) >= ShuffleDomainConstants.HiddenGemMinRating;
+        VoteCount < ShuffleDomainConstants.HiddenGemMaxVotes &&
+        BaseQualityScoreCalculator.CalculateWeightedRating(Rating, VoteCount) >= ShuffleDomainConstants.HiddenGemMinRating;
 }

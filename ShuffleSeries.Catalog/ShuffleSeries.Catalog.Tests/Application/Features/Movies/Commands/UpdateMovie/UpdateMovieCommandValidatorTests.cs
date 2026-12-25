@@ -17,8 +17,8 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: 2022,
             RuntimeMinutes: 120,
             Director: "Christopher Nolan",
-            ImdbRating: 8.8,
-            ImdbVotes: 10000);
+            Rating: 8.8,
+            VoteCount: 10000);
 
         var result = _validator.TestValidate(command);
 
@@ -35,8 +35,8 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: 2022,
             RuntimeMinutes: 120,
             Director: null,
-            ImdbRating: null,
-            ImdbVotes: null);
+            Rating: null,
+            VoteCount: null);
 
         var result = _validator.TestValidate(command);
 
@@ -83,8 +83,8 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: year,
             RuntimeMinutes: 120,
             Director: null,
-            ImdbRating: null,
-            ImdbVotes: null);
+            Rating: null,
+            VoteCount: null);
 
         var result = _validator.TestValidate(command);
 
@@ -103,8 +103,8 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: 2020,
             RuntimeMinutes: runtime,
             Director: null,
-            ImdbRating: null,
-            ImdbVotes: null);
+            Rating: null,
+            VoteCount: null);
 
         var result = _validator.TestValidate(command);
 
@@ -114,7 +114,7 @@ public class UpdateMovieCommandValidatorTests
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10.1)]
-    public void Should_Fail_When_ImdbRatingIsOutOfBounds(double rating)
+    public void Should_Fail_When_RatingIsOutOfBounds(double rating)
     {
         var command = new UpdateMovieCommand(
             Id: Guid.NewGuid(),
@@ -123,16 +123,16 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: 2020,
             RuntimeMinutes: 100,
             Director: null,
-            ImdbRating: rating,
-            ImdbVotes: null);
+            Rating: rating,
+            VoteCount: null);
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbRating);
+        result.ShouldHaveValidationErrorFor(x => x.Rating);
     }
 
     [Fact]
-    public void Should_Fail_When_ImdbVotesIsNegative()
+    public void Should_Fail_When_VoteCountIsNegative()
     {
         var command = new UpdateMovieCommand(
             Id: Guid.NewGuid(),
@@ -141,12 +141,12 @@ public class UpdateMovieCommandValidatorTests
             ReleaseYear: 2020,
             RuntimeMinutes: 100,
             Director: null,
-            ImdbRating: 8.0,
-            ImdbVotes: -1);
+            Rating: 8.0,
+            VoteCount: -1);
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbVotes);
+        result.ShouldHaveValidationErrorFor(x => x.VoteCount);
     }
 
     [Theory]

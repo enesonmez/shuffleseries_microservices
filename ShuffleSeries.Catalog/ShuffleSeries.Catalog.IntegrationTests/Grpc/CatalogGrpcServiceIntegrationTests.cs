@@ -166,7 +166,7 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
                 .ThenInclude(sn => sn.Episodes)
                 .FirstAsync(s => s.ImdbId == "tt2085059");
 
-            var ep = blackMirror.AddEpisode(4, 1, isStandalone: true, runtimeMinutes: 76, imdbRating: 8.3);
+            var ep = blackMirror.AddEpisode(4, 1, isStandalone: true, runtimeMinutes: 76, rating: 8.3);
             ep.AddOrUpdateTranslation("en", "USS Callister", "Space fleet simulation");
             ep.ClearDomainEvents();
             blackMirror.ClearDomainEvents();
@@ -203,7 +203,7 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
             var prime = await db.Platforms.FirstAsync(p => p.Slug == "prime-video");
             deletedPlatformId = prime.Id;
 
-            var ep = blackMirror.AddEpisode(4, 2, isStandalone: true, runtimeMinutes: 52, imdbRating: 7.4);
+            var ep = blackMirror.AddEpisode(4, 2, isStandalone: true, runtimeMinutes: 52, rating: 7.4);
             ep.AddOrUpdateTranslation("en", "Arkangel", "Parental control implant");
             ep.AddPlatform(prime.Id, "TR", "https://www.primevideo.com/detail/arkangel");
             ep.ClearDomainEvents();

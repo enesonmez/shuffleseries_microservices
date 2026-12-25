@@ -383,8 +383,8 @@ def run_all_tests():
         "overview": "Bir grup kaşif, insanlığın hayatta kalması için uzayda bir solucan deliğinden geçerek yeni bir yaşanabilir gezegen arar.",
         "tagline": "Mankind was born on Earth. It was never meant to die here.",
         "director": "Christopher Nolan",
-        "imdbRating": 8.7,
-        "imdbVotes": 2100000,
+        "rating": 8.7,
+        "voteCount": 2100000,
         "platforms": [],
         "moodIds": [],
         "genreIds": []
@@ -417,8 +417,8 @@ def run_all_tests():
             "releaseYear": 2014,
             "runtimeMinutes": 170,
             "director": "C. Nolan",
-            "imdbRating": 8.8,
-            "imdbVotes": 2200000
+            "rating": 8.8,
+            "voteCount": 2200000
         })
 
         # Update Non-Existent Movie -> 404 NotFound
@@ -449,8 +449,8 @@ def run_all_tests():
         "title": series_title,
         "overview": "Almanya'nın Winden kasabasında kaybolan iki çocuğun ardından dört ailenin geçmişi ve zaman yolculuğu sırları gün yüzüne çıkar.",
         "tagline": "The question is not where, but when.",
-        "imdbRating": 8.7,
-        "imdbVotes": 450000,
+        "rating": 8.7,
+        "voteCount": 450000,
         "totalSeasons": 3
     }
     series_resp, _ = test_case("SERIES", "Create Series (201 Created)", "POST", "/api/catalog/series", 201, token=ADMIN_TOKEN, body=create_series_body)
@@ -477,8 +477,8 @@ def run_all_tests():
             "releaseYear": 2018,
             "seriesType": 1,
             "totalSeasons": 4,
-            "imdbRating": 8.9,
-            "imdbVotes": 500000
+            "rating": 8.9,
+            "voteCount": 500000
         })
 
         test_case("SERIES", "Update Non-Existent Series -> 404 NotFound", "PUT", f"/api/catalog/series/{uuid.uuid4()}", 404, token=ADMIN_TOKEN, body={
@@ -520,7 +520,7 @@ def run_all_tests():
             "languageCode": "tr",
             "isStandalone": True,
             "runtimeMinutes": 61,
-            "imdbRating": 8.6,
+            "rating": 8.6,
             "thumbnailUrl": "https://image.tmdb.org/t/p/original/sanjunipero.jpg"
         }
         ep_resp, _ = test_case("EPISODES", "Create Standalone Episode (201 Created)", "POST", "/api/catalog/episodes", 201, token=ADMIN_TOKEN, body=create_ep_body)
@@ -556,7 +556,7 @@ def run_all_tests():
                 "episodeNumber": 1,
                 "isStandalone": True,
                 "runtimeMinutes": 62,
-                "imdbRating": 8.7,
+                "rating": 8.7,
                 "thumbnailUrl": "https://image.tmdb.org/t/p/original/sanjunipero2.jpg"
             })
 
@@ -704,7 +704,7 @@ def run_all_tests():
     test_case("CMS", "Filter Admin Media by MediaType=1 (Movie)", "GET", "/api/catalog/admin/media?mediaType=1", 200, token=ADMIN_TOKEN)
     test_case("CMS", "Filter Admin Media by MediaType=2 (Series)", "GET", "/api/catalog/admin/media?mediaType=2", 200, token=ADMIN_TOKEN)
     test_case("CMS", "Filter Admin Media by isDeleted=true (Archive View)", "GET", "/api/catalog/admin/media?isDeleted=true", 200, token=ADMIN_TOKEN)
-    test_case("CMS", "Sort Admin Media by imdbRating DESC", "GET", "/api/catalog/admin/media?sortBy=imdbRating&sortDescending=true", 200, token=ADMIN_TOKEN)
+    test_case("CMS", "Sort Admin Media by rating DESC", "GET", "/api/catalog/admin/media?sortBy=rating&sortDescending=true", 200, token=ADMIN_TOKEN)
     test_case("CMS", "Invalid SortBy Parameter -> 400 Bad Request", "GET", "/api/catalog/admin/media?sortBy=invalid_column", 400, token=ADMIN_TOKEN)
 
     # SEC-02 Test: Search string > 100 characters must return 400 Validation Error

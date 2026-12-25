@@ -34,7 +34,7 @@ public class GetEpisodeByIdQueryHandlerTests
     [Fact]
     public async Task Handle_Should_ReturnEpisodeDetailResponse_When_EpisodeExists()
     {
-        var episode = new Episode(Guid.NewGuid(), 1, isStandalone: true, runtimeMinutes: 45, imdbRating: 9.5);
+        var episode = new Episode(Guid.NewGuid(), 1, isStandalone: true, runtimeMinutes: 45, rating: 9.5);
         episode.AddOrUpdateTranslation("tr", "Göz Kırpma", "Gözünü kırparsan ölürsün");
 
         var query = new GetEpisodeByIdQuery(episode.Id, "TR");
@@ -49,7 +49,7 @@ public class GetEpisodeByIdQueryHandlerTests
         result.EpisodeNumber.Should().Be(1);
         result.IsStandalone.Should().BeTrue();
         result.RuntimeMinutes.Should().Be(45);
-        result.ImdbRating.Should().Be(9.5);
+        result.Rating.Should().Be(9.5);
         result.Title.Should().Be("Göz Kırpma");
         result.Overview.Should().Be("Gözünü kırparsan ölürsün");
     }

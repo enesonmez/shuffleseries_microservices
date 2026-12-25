@@ -35,8 +35,8 @@ public static class SeriesEndpoints
                     request.Title,
                     request.Overview,
                     request.Tagline,
-                    request.ImdbRating,
-                    request.ImdbVotes,
+                    request.Rating,
+                    request.VoteCount,
                     request.TotalSeasons,
                     request.Platforms,
                     request.MoodIds,
@@ -91,8 +91,8 @@ public static class SeriesEndpoints
                     request.ReleaseYear,
                     request.SeriesType,
                     request.TotalSeasons,
-                    request.ImdbRating,
-                    request.ImdbVotes,
+                    request.Rating,
+                    request.VoteCount,
                     request.PosterUrl,
                     request.BackdropUrl);
 

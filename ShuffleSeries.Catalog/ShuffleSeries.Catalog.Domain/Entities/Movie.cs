@@ -15,14 +15,14 @@ public class Movie : Media
         Guid id,
         int tmdbId,
         string imdbId,
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         int releaseYear,
         int runtimeMinutes,
         string? director,
         string posterUrl,
         string? backdropUrl)
-        : base(id, MediaType.Movie, tmdbId, imdbId, imdbRating, imdbVotes, releaseYear, posterUrl, backdropUrl)
+        : base(id, MediaType.Movie, tmdbId, imdbId, rating, voteCount, releaseYear, posterUrl, backdropUrl)
     {
         if (runtimeMinutes <= 0)
             throw new ArgumentOutOfRangeException(nameof(runtimeMinutes), "Runtime minutes must be greater than zero.");
@@ -39,16 +39,16 @@ public class Movie : Media
         int runtimeMinutes,
         string posterUrl,
         string? backdropUrl = null,
-        double? imdbRating = null,
-        int? imdbVotes = null,
+        double? rating = null,
+        int? voteCount = null,
         string? director = null)
     {
         var movie = new Movie(
             Guid.NewGuid(),
             tmdbId,
             imdbId,
-            imdbRating,
-            imdbVotes,
+            rating,
+            voteCount,
             releaseYear,
             runtimeMinutes,
             director,
@@ -67,8 +67,8 @@ public class Movie : Media
         int releaseYear,
         int runtimeMinutes,
         string? director,
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         string? posterUrl = null,
         string? backdropUrl = null)
     {
@@ -82,15 +82,15 @@ public class Movie : Media
             throw new ArgumentOutOfRangeException(nameof(runtimeMinutes), "Runtime minutes must be greater than zero.");
 
         ValidateReleaseYear(releaseYear);
-        ValidateRatings(imdbRating, imdbVotes);
+        ValidateRatings(rating, voteCount);
 
         TmdbId = tmdbId;
         ImdbId = imdbId.Trim();
         ReleaseYear = releaseYear;
         RuntimeMinutes = runtimeMinutes;
         Director = string.IsNullOrWhiteSpace(director) ? null : director.Trim();
-        ImdbRating = imdbRating;
-        ImdbVotes = imdbVotes;
+        Rating = rating;
+        VoteCount = voteCount;
 
         if (!string.IsNullOrWhiteSpace(posterUrl))
             PosterUrl = posterUrl.Trim();

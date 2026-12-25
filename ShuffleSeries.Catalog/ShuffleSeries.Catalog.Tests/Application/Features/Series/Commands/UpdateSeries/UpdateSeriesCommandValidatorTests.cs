@@ -91,24 +91,24 @@ public class UpdateSeriesCommandValidatorTests
     [Theory]
     [InlineData(-0.5)]
     [InlineData(10.5)]
-    public void Validate_WithInvalidImdbRating_ShouldHaveValidationError(double invalidRating)
+    public void Validate_WithInvalidRating_ShouldHaveValidationError(double invalidRating)
     {
-        var command = new UpdateSeriesCommand(Guid.NewGuid(), 1405, "tt0773262", 2015, SeriesType.Standard, 6, ImdbRating: invalidRating);
+        var command = new UpdateSeriesCommand(Guid.NewGuid(), 1405, "tt0773262", 2015, SeriesType.Standard, 6, Rating: invalidRating);
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbRating)
-              .WithErrorMessage("IMDb puanı 0 ile 10 arasında olmalıdır.");
+        result.ShouldHaveValidationErrorFor(x => x.Rating)
+              .WithErrorMessage("Puan 0 ile 10 arasında olmalıdır.");
     }
 
     [Fact]
-    public void Validate_WithNegativeImdbVotes_ShouldHaveValidationError()
+    public void Validate_WithNegativeVoteCount_ShouldHaveValidationError()
     {
-        var command = new UpdateSeriesCommand(Guid.NewGuid(), 1405, "tt0773262", 2015, SeriesType.Standard, 6, ImdbVotes: -10);
+        var command = new UpdateSeriesCommand(Guid.NewGuid(), 1405, "tt0773262", 2015, SeriesType.Standard, 6, VoteCount: -10);
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbVotes)
-              .WithErrorMessage("IMDb oy sayısı 0 veya daha büyük olmalıdır.");
+        result.ShouldHaveValidationErrorFor(x => x.VoteCount)
+              .WithErrorMessage("Oy sayısı 0 veya daha büyük olmalıdır.");
     }
 }

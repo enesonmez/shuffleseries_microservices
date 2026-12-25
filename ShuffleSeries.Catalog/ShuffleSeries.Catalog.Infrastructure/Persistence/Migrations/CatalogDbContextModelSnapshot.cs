@@ -44,9 +44,6 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                     b.Property<int>("EpisodeNumber")
                         .HasColumnType("integer");
 
-                    b.Property<double?>("ImdbRating")
-                        .HasColumnType("double precision");
-
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -63,6 +60,9 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                     b.Property<string>("ModifiedBy")
                         .HasColumnType("text");
 
+                    b.Property<double?>("Rating")
+                        .HasColumnType("double precision");
+
                     b.Property<int?>("RuntimeMinutes")
                         .HasColumnType("integer");
 
@@ -75,7 +75,7 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ImdbRating")
+                    b.HasIndex("Rating")
                         .HasFilter("\"IsStandalone\" = true AND \"IsDeleted\" = false");
 
                     b.HasIndex("SeasonId", "EpisodeNumber")
@@ -335,12 +335,6 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
-                    b.Property<double?>("ImdbRating")
-                        .HasColumnType("double precision");
-
-                    b.Property<int?>("ImdbVotes")
-                        .HasColumnType("integer");
-
                     b.Property<bool>("IsDeleted")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -360,10 +354,16 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<double?>("Rating")
+                        .HasColumnType("double precision");
+
                     b.Property<int>("ReleaseYear")
                         .HasColumnType("integer");
 
                     b.Property<int>("TmdbId")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("VoteCount")
                         .HasColumnType("integer");
 
                     b.HasKey("Id");

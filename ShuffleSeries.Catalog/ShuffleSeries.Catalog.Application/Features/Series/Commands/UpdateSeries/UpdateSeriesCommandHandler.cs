@@ -38,8 +38,8 @@ public sealed class UpdateSeriesCommandHandler
             request.ReleaseYear,
             request.SeriesType,
             request.TotalSeasons,
-            request.ImdbRating,
-            request.ImdbVotes,
+            request.Rating,
+            request.VoteCount,
             request.PosterUrl,
             request.BackdropUrl);
 

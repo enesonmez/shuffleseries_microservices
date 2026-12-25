@@ -241,8 +241,8 @@ erDiagram
         uuid Id PK
         int MediaType "1=Movie, 2=Series (TPH Discriminator)"
         string ImdbId UK "Unique partial index where not null"
-        double ImdbRating
-        int ImdbVotes
+        double Rating
+        int VoteCount
         int ReleaseYear "Indexed"
         string PosterUrl "Vertical Hero OLED poster"
         string BackdropUrl "16:9 cinematic backdrop"
@@ -281,7 +281,7 @@ erDiagram
         int EpisodeNumber
         boolean IsStandalone "Flag for Episode Roulette (~45m)"
         int RuntimeMinutes
-        double ImdbRating
+        double Rating
         string ThumbnailUrl "OLED episode still frame"
         boolean IsDeleted
         timestamp CreatedAtUtc
@@ -416,8 +416,8 @@ Film (`Movie`) ve Dizi (`Series`) varlıklarını tek bir tabloda polimorfik ola
 | `Id` | `uuid` | Hayır | `gen_random_uuid()` | **Primary Key** |
 | `MediaType` | `integer` | Hayır | - | **TPH Discriminator**: `1 = Movie`, `2 = Series`. |
 | `ImdbId` | `varchar(20)` | Evet | `NULL` | IMDb ID'si (`tt1375666`). **Unique Partial Index:** `WHERE "IsDeleted" = false AND "ImdbId" IS NOT NULL`. |
-| `ImdbRating` | `double precision` | Evet | `NULL` | IMDb puanı (1.0 - 10.0) |
-| `ImdbVotes` | `integer` | Evet | `NULL` | IMDb oy adedi |
+| `Rating` | `double precision` | Evet | `NULL` | Yapımın puanı (0.0 - 10.0). Kaynaktan bağımsızdır; IMDb puanı olarak gösterilmez |
+| `VoteCount` | `integer` | Evet | `NULL` | Puanı oluşturan oy adedi |
 | `ReleaseYear` | `integer` | Hayır | - | Çıkış yılı. Filtreleme ve arama için B-Tree indeksli. |
 | `PosterUrl` | `varchar(500)` | Hayır | - | OLED optimize dikey afiş URL'i |
 | `BackdropUrl` | `varchar(500)` | Evet | `NULL` | 16:9 yatay görsel afiş URL'i |
@@ -469,7 +469,7 @@ Sezon altındaki bağımsız veya sıralı bölümleri saklar.
 | `EpisodeNumber` | `integer` | Hayır | - | Bölüm numarası |
 | `IsStandalone` | `boolean` | Hayır | `false` | **Bölüm Ruleti Bayrağı:** ~45 dakikalık bağlamdan bağımsız tüketilebilir bölümler için `true`. |
 | `RuntimeMinutes`| `integer` | Evet | `NULL` | Bölüm süresi (dakika) |
-| `ImdbRating` | `double precision`| Evet | `NULL` | Bölüm IMDb puanı |
+| `Rating` | `double precision`| Evet | `NULL` | Bölüm puanı (0.0 - 10.0) |
 | `ThumbnailUrl` | `varchar(500)`| Evet | `NULL` | Bölüm OLED ekran yakalama görseli |
 | `IsDeleted` | `boolean` | Hayır | `false` | Soft Delete bayrağı. B-Tree indeksli. |
 | - | - | - | - | **Unique Composite Index:** `(SeasonId, EpisodeNumber) WHERE "IsDeleted" = false` |
@@ -620,10 +620,10 @@ flowchart LR
 | `shuffle:media:{mediaId}` | `HASH` | `24s + jitter(0..300s)` | Film/dizi skorlama alanları (`kind`, `baseScore`, `availability` = `TR:{platformId},US:{platformId}`, `moodIds`, `genreIds`, `occurredAtTicks`) ve UTF-8 JSON `payload` |
 | `shuffle:episode:{episodeId}` | `HASH` | `24s + jitter(0..300s)` | Bağımsız bölüm skorlama alanları ve üst dizi bağlamlı UTF-8 JSON `payload` |
 | `shuffle:pool:{movies\|series\|episodes}` | `ZSET` | `24s + jitter(0..300s)` | `BaseQualityScore` skoruyla sıralı ana aday havuzları |
-| `shuffle:safety-net:{movies\|series\|episodes}` | `ZSET` | `24s + jitter(0..300s)` | Yeni/misafir kullanıcılar için `IMDb >= 7.5` Güvenli Başyapıtlar Havuzu |
+| `shuffle:safety-net:{movies\|series\|episodes}` | `ZSET` | `24s + jitter(0..300s)` | Yeni/misafir kullanıcılar için ağırlıklı puanı `>= 7.5` olan Güvenli Başyapıtlar Havuzu |
 | `shuffle:idx:{platform\|mood\|genre}:{id}:*` | `SET` | `24s + jitter(0..300s)` | $O(1)$ taksonomi ve platform kesişim indeksleri |
 | `shuffle:idx:series:{seriesId}:episodes` | `SET` | `24s + jitter(0..300s)` | Diziye bağlı bağımsız bölümler (Cascade silme ve dizi içi rulet) |
-| `shuffle:meta:warmed:v2` | `STRING` | `12s + jitter(0..300s)` | Havuz ısınma işaretçisi (havuzlardan 12 saat önce düşerek kesintisiz yenileme tetikler) |
+| `shuffle:meta:warmed:v3` | `STRING` | `12s + jitter(0..300s)` | Havuz ısınma işaretçisi (havuzlardan 12 saat önce düşerek kesintisiz yenileme tetikler) |
 | `cooldown:user:{userId}` | `ZSET` | `24s + jitter(0..120s)` | `score = expiresAtUnixSeconds` ile öğe bazlı 24 saatlik pas geçme soğuma seti |
 | `shuffle:user:{userId}:affinity` | `HASH` | `30g + jitter(0..300s)` | Lua ile `[-0.80, +1.50]` aralığında sınırlandırılmış kullanıcı ilgi vektörü |
 | `shuffle:user:{userId}:entitlement` | `HASH` | Abonelik süresi + jitter | `occurredAtTicks` korumalı milisaniyelik VIP/Premium yetki önbelleği |

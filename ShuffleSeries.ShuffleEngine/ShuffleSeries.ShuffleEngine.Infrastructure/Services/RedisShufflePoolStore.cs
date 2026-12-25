@@ -42,8 +42,8 @@ internal sealed class RedisShufflePoolStore(
 
     private static readonly RedisValue[] _candidateFields =
     [
-        "imdbRating",
-        "imdbVotes",
+        "rating",
+        "voteCount",
         "releaseYear",
         "runtimeMinutes",
         "director",
@@ -139,8 +139,8 @@ internal sealed class RedisShufflePoolStore(
         HashEntry[] entries =
         [
             new("kind", (int)item.Kind),
-            new("imdbRating", item.ImdbRating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
-            new("imdbVotes", item.ImdbVotes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
+            new("rating", item.Rating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
+            new("voteCount", item.VoteCount?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
             new("releaseYear", item.ReleaseYear),
             new("baseScore", item.BaseQualityScore.ToString(CultureInfo.InvariantCulture)),
             new("director", item.Director ?? string.Empty),
@@ -295,7 +295,7 @@ internal sealed class RedisShufflePoolStore(
                 new("seriesId", item.SeriesId.ToString()),
                 new("seasonNumber", item.SeasonNumber),
                 new("episodeNumber", item.EpisodeNumber),
-                new("imdbRating", item.ImdbRating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
+                new("rating", item.Rating?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
                 new("runtimeMinutes", item.RuntimeMinutes?.ToString(CultureInfo.InvariantCulture) ?? string.Empty),
                 new("baseScore", item.BaseQualityScore.ToString(CultureInfo.InvariantCulture)),
                 new(FieldAvailability, JoinAvailability(item.PlatformLinks)),
@@ -664,8 +664,8 @@ internal sealed class RedisShufflePoolStore(
             id,
             kind,
             score,
-            ImdbRating: (double?)NullIfEmpty(values[0]),
-            ImdbVotes: (int?)NullIfEmpty(values[1]),
+            Rating: (double?)NullIfEmpty(values[0]),
+            VoteCount: (int?)NullIfEmpty(values[1]),
             ReleaseYear: (int?)NullIfEmpty(values[2]),
             RuntimeMinutes: (int?)NullIfEmpty(values[3]),
             DirectorKey: string.IsNullOrWhiteSpace(director) ? null : UserFeatureVector.NormalizeDirectorKey(director),

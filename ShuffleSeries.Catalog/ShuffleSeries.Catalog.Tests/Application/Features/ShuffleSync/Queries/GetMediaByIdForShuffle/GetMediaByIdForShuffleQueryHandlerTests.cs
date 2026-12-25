@@ -33,7 +33,7 @@ public class GetMediaByIdForShuffleQueryHandlerTests
     [Fact]
     public async Task Handle_Should_ReturnShuffleMediaItemResponse_When_MediaExists()
     {
-        var movie = Movie.Create(27205, "tt1375666", 2010, 148, "https://example.com/inception.jpg", imdbRating: 8.8, director: "Christopher Nolan");
+        var movie = Movie.Create(27205, "tt1375666", 2010, 148, "https://example.com/inception.jpg", rating: 8.8, director: "Christopher Nolan");
         movie.AddOrUpdateTranslation("tr", "Başlangıç", "Rüya paylaşımı");
         movie.AddOrUpdateTranslation("en", "Inception", "Dream sharing");
 

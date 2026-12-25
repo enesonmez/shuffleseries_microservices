@@ -6,7 +6,7 @@ public sealed class GetAdminMediaListQueryValidator : AbstractValidator<GetAdmin
 {
     public const int MaxSearchLength = 100;
     public const int MaxPageSize = 100;
-    private static readonly string[] _allowedSortByFields = ["createdat", "imdbrating", "releaseyear", "title"];
+    private static readonly string[] _allowedSortByFields = ["createdat", "rating", "releaseyear", "title"];
 
     public GetAdminMediaListQueryValidator()
     {

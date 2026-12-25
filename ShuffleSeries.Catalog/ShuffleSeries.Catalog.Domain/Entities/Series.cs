@@ -19,14 +19,14 @@ public class Series : Media
         Guid id,
         int tmdbId,
         string imdbId,
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         int releaseYear,
         SeriesType seriesType,
         int totalSeasons,
         string posterUrl,
         string? backdropUrl)
-        : base(id, MediaType.Series, tmdbId, imdbId, imdbRating, imdbVotes, releaseYear, posterUrl, backdropUrl)
+        : base(id, MediaType.Series, tmdbId, imdbId, rating, voteCount, releaseYear, posterUrl, backdropUrl)
     {
         SeriesType = seriesType;
         TotalSeasons = totalSeasons >= 0 ? totalSeasons : 0;
@@ -40,16 +40,16 @@ public class Series : Media
         SeriesType seriesType,
         string posterUrl,
         string? backdropUrl = null,
-        double? imdbRating = null,
-        int? imdbVotes = null,
+        double? rating = null,
+        int? voteCount = null,
         int totalSeasons = 0)
     {
         var series = new Series(
             Guid.NewGuid(),
             tmdbId,
             imdbId,
-            imdbRating,
-            imdbVotes,
+            rating,
+            voteCount,
             releaseYear,
             seriesType,
             totalSeasons,
@@ -68,8 +68,8 @@ public class Series : Media
         int releaseYear,
         SeriesType seriesType,
         int totalSeasons,
-        double? imdbRating,
-        int? imdbVotes,
+        double? rating,
+        int? voteCount,
         string? posterUrl = null,
         string? backdropUrl = null)
     {
@@ -80,15 +80,15 @@ public class Series : Media
             throw new ArgumentException("IMDb ID cannot be empty.", nameof(imdbId));
 
         ValidateReleaseYear(releaseYear);
-        ValidateRatings(imdbRating, imdbVotes);
+        ValidateRatings(rating, voteCount);
 
         TmdbId = tmdbId;
         ImdbId = imdbId.Trim();
         ReleaseYear = releaseYear;
         SeriesType = seriesType;
         TotalSeasons = totalSeasons >= 0 ? totalSeasons : 0;
-        ImdbRating = imdbRating;
-        ImdbVotes = imdbVotes;
+        Rating = rating;
+        VoteCount = voteCount;
 
         if (!string.IsNullOrWhiteSpace(posterUrl))
             PosterUrl = posterUrl.Trim();
@@ -120,7 +120,7 @@ public class Series : Media
         int episodeNumber,
         bool? isStandalone = null,
         int? runtimeMinutes = null,
-        double? imdbRating = null,
+        double? rating = null,
         string? thumbnailUrl = null)
     {
         var season = AddSeason(seasonNumber);
@@ -132,7 +132,7 @@ public class Series : Media
             episodeNumber,
             standaloneFlag,
             runtimeMinutes,
-            imdbRating,
+            rating,
             thumbnailUrl);
 
         episode.MarkCreated(Id);

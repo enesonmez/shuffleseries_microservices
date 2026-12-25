@@ -45,7 +45,7 @@ Aktör: Kayıtlı Kullanıcı, Sistem Algoritması
 Akış: Kullanıcı alt menünün merkezindeki "Ara" butonuna basar. Aklındaki "Inception" filmini arama çubuğuna yazar. Sistem anlık olarak film kartını getirir. Kullanıcı kartın yanındaki "+" ikonuna basarak filmi doğrudan "Listem" ekranına ekler. Eğer kullanıcı "Inception" detayına girerse, sistem benzer ruh halindeki (Örn: Beyin Yakanlar) filmleri rulet formatında hemen altta tavsiye olarak sunar.
 UC-07: Sosyal Paylaşım ve Viral Döngü (Kart Paylaşımı)
 Aktör: Kayıtlı / Misafir Kullanıcı
-Akış: Kullanıcı Swipe Arenası'nda beğendiği veya şaşırdığı bir kartı sağ üstteki paylaşım ikonuna dokunarak açar. Sistem, filmin afişi, IMDb puanı, ruh hali etiketi ve platform logolarını içeren estetik bir "Sinema Bileti" şablonunda görsel oluşturur (Share Sheet). Kullanıcı tek tıkla Instagram Story veya WhatsApp'a paylaşır; görselin altında ShuffleSeries derin bağlantısı (App link) yer alır.
+Akış: Kullanıcı Swipe Arenası'nda beğendiği veya şaşırdığı bir kartı sağ üstteki paylaşım ikonuna dokunarak açar. Sistem, filmin afişi, puanı, ruh hali etiketi ve platform logolarını içeren estetik bir "Sinema Bileti" şablonunda görsel oluşturur (Share Sheet). Kullanıcı tek tıkla Instagram Story veya WhatsApp'a paylaşır; görselin altında ShuffleSeries derin bağlantısı (App link) yer alır.
 
 4. Genel Tasarım ve UX Yönergeleri
 Tema: OLED uyumlu derin siyah (pitch black) arka planlar ve yarı saydam (frosted glass) paneller.
@@ -81,7 +81,7 @@ Fırlatma Rampası (Idle State): Ekranın merkezinde nabız gibi atan büyük "�
 Ruh Hali İstasyonu: Çarkın altında hızlı erişim hapları (Genel, Kafa Dağıtmalık vb.). "Tümü" ikonuna tıklandığında alttan açılan (bottom sheet) kapsamlı ruh hali paneli (grid listeleme).
 
 5.3. Sinematik Aksiyon ve Swipe Arenası
-Tetiklenme (Rulet Çevirme): Çarka basıldığında bilet sayacından 1 adet düşer, ekran kararır, telefon haptic titreşimle tepki verir ve "Netflix Hero Afişi" standartlarında tam ekran içerik kartı (rounded corners) merkeze oturur. Kart üzerinde IMDb puanı, klasik türler (Genre: Bilim Kurgu, Gerilim vb.), ruh hali etiketi (Mood: Beyin Yakanlar vb.), platform logoları, özet bilgisi ve sağ üst köşede sosyal paylaşım ikonu (Share Sheet) bulunur.
+Tetiklenme (Rulet Çevirme): Çarka basıldığında bilet sayacından 1 adet düşer, ekran kararır, telefon haptic titreşimle tepki verir ve "Netflix Hero Afişi" standartlarında tam ekran içerik kartı (rounded corners) merkeze oturur. Kart üzerinde puan, klasik türler (Genre: Bilim Kurgu, Gerilim vb.), ruh hali etiketi (Mood: Beyin Yakanlar vb.), platform logoları, özet bilgisi ve sağ üst köşede sosyal paylaşım ikonu (Share Sheet) bulunur.
 Sola Kaydırma (Pas Geç): İçerik silikleşerek kaybolur. Bu içerik kullanıcı için 24 saatlik soğuma süresine (Cooldown) alınır ve gün boyunca tekrar gösterilmez. Kesintisiz akışla yeni bir kart talep edildiği için bilet sayacından 1 adet düşülür ve kesintisiz akışla yeni bir öneri kartı ekrana gelir. (Eğer bilet sıfırsa "Kıtlık Kancası" devreye girer).
 Sağa Kaydırma (Listeme Ekle): Kart tok bir yeşil ton ile onaylanır. İçerik "İzleyeceklerim" listesine eklenir ve ana rulet havuzundan kalıcı olarak çıkarılır (aynı kullanıcıya rulette tekrar önerilmez). Başarı anı (Aha! moment) olduğu için ekstra bilet düşülmez. Ekranda "Listene Eklendi!" mesajı, cihazda yüklü platform uygulamasını doğrudan ilgili içeriğin oynatma sayfasında açan derin bağlantılı (Deep Link / Universal Link: nflx://, primevideo:// vb.) devasa "Hemen İzle" butonu, Listem ekranına yönlendirme butonu ve yeni bir tur için "Keşfetmeye Devam Et (1 Bilet)" butonu belirir.
 Performans ve Ön Yükleme (Prefetching & Latency Buffer): Mobil istemci, 0 ms gecikmeli pürüzsüz kart kaydırma deneyimi için arka planda sıradaki 3-5 öneri kartını önceden belleğe (cache/buffer) yükler.
@@ -136,7 +136,7 @@ Motor, her rulet çevirme isteğinde 4 farklı veri katmanını değerlendirir:
    - Son 24 saat içinde sola kaydırılarak pas geçilen yapımlar (24h Cooldown Set).
    - "İzlediklerim" sekmesinde verilen oylar (Çift Başparmak, Beğendim, Beğenmedim).
    - "Hemen İzle" butonuna tıklanma geçmişi ve etkileşim sıklığı.
-4. Katalog ve İçerik Metadataları: IMDb puanı, TMDB popülerlik/oy sayısı metrikleri, yapım yılı/yenilik (recency), süre (duration - örn. 45 dk altı antoloji), yönetmen/oyuncu kadrosu ve klasik türler (Genre).
+4. Katalog ve İçerik Metadataları: puan ve oy sayısı (kaynaktan bağımsız; IMDb adıyla gösterilmez), TMDB popülerlik metriği, yapım yılı/yenilik (recency), süre (duration - örn. 45 dk altı antoloji), yönetmen/oyuncu kadrosu ve klasik türler (Genre).
 
 6.2. Çok Aşamalı Öneri Boru Hattı (3-Stage Pipeline)
 Algoritma saf bir rastgele seçim yapmaz; 3 aşamalı bir süzgeçten geçer:
@@ -152,8 +152,8 @@ Aşama 1: Sert Filtreleme (Candidate Generation / Hard Filtering)
 
 Aşama 2: Ağırlıklı Uygunluk Skorlaması (Suitability Scoring)
 Filtreleri geçen her adaya bir Temel Kalite Skoru (S) ve bir Olasılık Çarpanı (A) atanır:
-- Temel Kalite Skoru: $S = (\text{Ağırlıklı IMDb} \times 0.5) + (\text{Popülerlik Metriği} \times 0.3) + (\text{Yenilik Çarpanı} \times 0.2)$.
-  * Ağırlıklı IMDb: $(oy \times puan + 2000 \times 6.5) / (oy + 2000)$. Az oyla şişmiş puanlar ortalamaya çekilir; oy sayısı bilinmiyorsa puan olduğu gibi kullanılır.
+- Temel Kalite Skoru: $S = (\text{Ağırlıklı Puan} \times 0.5) + (\text{Popülerlik Metriği} \times 0.3) + (\text{Yenilik Çarpanı} \times 0.2)$.
+  * Ağırlıklı Puan: $(oy \times puan + 2000 \times 6.5) / (oy + 2000)$. Az oyla şişmiş puanlar ortalamaya çekilir; oy sayısı bilinmiyorsa puan olduğu gibi kullanılır.
 - Olasılık Çarpanı: $A = 1 + \text{ortalama(yapımın tür, ruh hali ve yönetmen ağırlıkları)} + \text{Onboarding Artışı}$.
   * Ağırlıklar her oyda birikir: "Çift Başparmak" +%30, "Beğendim" +%10, "Beğenmedim" -%50. Yapımın kullanıcının oylamadığı özellikleri 0 sayılır; böylece tek bir "Beğenmedim" o türdeki her yapımı bastırmaz, tüm özellikleri aynı olan yapıma tam etki eder.
   * İçeriğin ruh hali, kullanıcının onboarding'de dokunduğu görsel tercihlerle örtüşüyorsa: +%15.
@@ -165,13 +165,13 @@ Aşama 3: Ağırlıklı Rastgele Seçim (Weighted Random / Serendipity Selection
 - Adaylar $A \times e^{S / 0.5}$ ağırlığıyla (Softmax Selection) tekrarsız çekilir. Skorla doğrudan orantılı seçim kullanılmaz: skorlar birbirine yakın olduğundan zayıf yapımları iyilerle neredeyse aynı sıklıkta getirir.
 - Her kart iki katmandan birinden gelir:
   * %75 olasılıkla ana havuz: Softmax yüksek skorlu yapımları belirgin biçimde öne çıkarır.
-  * %25 olasılıkla kaliteli fakat az bilinen sürpriz yapımlar (hidden gems): Ağırlıklı IMDb >= 7.0 ve 50.000'den az oy. Böylece kullanıcı her çark çevirişte hem güvenli bir öneri alır hem de keşif hazzını yaşar.
+  * %25 olasılıkla kaliteli fakat az bilinen sürpriz yapımlar (hidden gems): Ağırlıklı puan >= 7.0 ve 50.000'den az oy. Böylece kullanıcı her çark çevirişte hem güvenli bir öneri alır hem de keşif hazzını yaşar.
   * Bir katmanda aday kalmadıysa kart diğerinden gelir.
 
 6.3. Soğuk Başlangıç Stratejisi (Cold-Start Problem)
 Henüz izleme veya oylama geçmişi bulunmayan misafir veya yeni kayıtlı kullanıcılar için:
 - Onboarding'in 1. adımında dokunulan thumbnail karelerinden ilk ilgi vektörü oluşturulur.
-- Ağırlıklı IMDb puanı 7.5 ve üzeri olan içeriklerden oluşan "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) devreye sokulur; kullanıcının ilk deneyimde zayıf bir içerikle karşılaşması önlenir.
+- Ağırlıklı puanı 7.5 ve üzeri olan içeriklerden oluşan "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) devreye sokulur; kullanıcının ilk deneyimde zayıf bir içerikle karşılaşması önlenir.
 - Bu havuz yalnızca ilk desteyi belirler: kullanıcının oyu, son 24 saatte pas geçtiği kartı veya elinde kartı varsa normal boru hattı çalışır. Böylece hiç oy vermeyen kullanıcı da sürpriz yapımları görür.
 
 6.4. Sürekli Öğrenme ve Olay Güdümlü Geri Besleme (Feedback Loop)
@@ -183,7 +183,7 @@ Kıtlık Kancası: Bilet sıfırlandığında ruleti çevirme denemesinde alt pa
 Sürtünme Kancası: Videolu reklam bitip içerik kartı düştüğünde ekranda beliren geçici (3 saniye) kapsül bildirim: "Reklamlar sinema keyfini bölmesin. Tek tıkla Premium'a geç."
 Ayrıcalık Kancası (Gating): "Listemden Shuffle Yap" FAB butonu kilitlidir (locked). Tıklandığında liste bulanıklaşır ve premium yönlendirmesi çıkar.
 Statü Kancası: Profil istatistiklerinde kilitli duran altın/bronz "Sınırsız Sinefil" rozetine tıklama eylemi.
-Derinlik Kancası: Ruh hali istasyonundaki "Tümü" panelinde yer alan spesifik filtrelere (Örn: Sadece 8.0+ IMDb Puanlılar) taç/kilit ikonu konur; dokunulduğunda paywall tetiklenir.
+Derinlik Kancası: Ruh hali istasyonundaki "Tümü" panelinde yer alan spesifik filtrelere (Örn: Sadece 8.0+ Puanlılar) taç/kilit ikonu konur; dokunulduğunda paywall tetiklenir.
 Etkinlik Kancası (FOMO): Cuma akşamları gelen sürpriz bilet bildirimine tıklandığında açılan uygulamada, Premium üyelere özel "Hafta Sonu Garantili Başyapıtlar" VIP arenasını tanıtan afiş (banner) gösterilir.
 
 8. Tutundurma (Retention) ve Bilet Ekonomisi (Boiling Frog Stratejisi)

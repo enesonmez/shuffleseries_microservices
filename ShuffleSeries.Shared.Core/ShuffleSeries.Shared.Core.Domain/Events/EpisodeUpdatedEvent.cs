@@ -8,7 +8,7 @@ public sealed record EpisodeUpdatedEvent(
     int EpisodeNumber,
     bool IsStandalone,
     int? RuntimeMinutes,
-    double? ImdbRating,
+    double? Rating,
     DateTime OccurredOnUtc,
     string? CorrelationId = null) : IIntegrationEvent
 {

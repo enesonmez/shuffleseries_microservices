@@ -37,7 +37,7 @@ public static class EpisodeEndpoints
                     request.LanguageCode,
                     request.IsStandalone,
                     request.RuntimeMinutes,
-                    request.ImdbRating,
+                    request.Rating,
                     request.ThumbnailUrl);
 
                 var episodeId = await bus.InvokeAsync<Guid>(command, cancellationToken);
@@ -87,7 +87,7 @@ public static class EpisodeEndpoints
                     request.EpisodeNumber,
                     request.IsStandalone,
                     request.RuntimeMinutes,
-                    request.ImdbRating,
+                    request.Rating,
                     request.ThumbnailUrl);
 
                 await bus.InvokeAsync(command, cancellationToken);
@@ -96,7 +96,7 @@ public static class EpisodeEndpoints
             .RequireAuthorization(SystemPolicies.CanUpdateCatalogEpisodes)
             .WithName("UpdateEpisode")
             .WithSummary("Bölüm meta verilerini günceller")
-            .WithDescription("Bölüm numarası, süre, standalone bayrağı ve IMDb puanını günceller.")
+            .WithDescription("Bölüm numarası, süre, standalone bayrağı ve puanını günceller.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)

@@ -1,5 +1,7 @@
 using System.Net.Http.Headers;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using ShuffleSeries.Catalog.Infrastructure.BackgroundJobs;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 
@@ -66,5 +68,19 @@ public abstract class CatalogIntegrationTestBase : IAsyncLifetime
         using var scope = Factory.Services.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<CatalogDbContext>();
         return await action(context);
+    }
+
+    // Own database: the shared one is already on the latest migration, and the model no longer fits the old tables.
+    protected async Task<CatalogDbContext> CreateDatabaseAtMigrationAsync(string migration)
+    {
+        await using var shared = Factory.CreateDbContext();
+        var connectionString = new NpgsqlConnectionStringBuilder(shared.Database.GetConnectionString())
+        {
+            Database = $"migration_{Guid.NewGuid():N}"
+        }.ConnectionString;
+        var context = new CatalogDbContext(new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql(connectionString).Options);
+
+        await context.Database.MigrateAsync(migration);
+        return context;
     }
 }

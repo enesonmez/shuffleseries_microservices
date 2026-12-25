@@ -19,8 +19,8 @@ public class SeriesTests
             seriesType: SeriesType.EpisodicAnthology,
             posterUrl: "https://example.com/black-mirror.jpg",
             backdropUrl: "https://example.com/bm-backdrop.jpg",
-            imdbRating: 8.7,
-            imdbVotes: 600000,
+            rating: 8.7,
+            voteCount: 600000,
             totalSeasons: 6);
 
         // Assert
@@ -33,8 +33,8 @@ public class SeriesTests
         series.ReleaseYear.Should().Be(2011);
         series.PosterUrl.Should().Be("https://example.com/black-mirror.jpg");
         series.BackdropUrl.Should().Be("https://example.com/bm-backdrop.jpg");
-        series.ImdbRating.Should().Be(8.7);
-        series.ImdbVotes.Should().Be(600000);
+        series.Rating.Should().Be(8.7);
+        series.VoteCount.Should().Be(600000);
         series.TotalSeasons.Should().Be(6);
         series.CreatedAtUtc.Should().BeCloseTo(DateTime.UtcNow, TimeSpan.FromSeconds(2));
 
@@ -59,8 +59,8 @@ public class SeriesTests
             releaseYear: 2011,
             seriesType: SeriesType.SeasonalAnthology,
             totalSeasons: 4,
-            imdbRating: 9.1,
-            imdbVotes: 100000,
+            rating: 9.1,
+            voteCount: 100000,
             posterUrl: "https://example.com/new-poster.jpg",
             backdropUrl: "https://example.com/new-backdrop.jpg");
 
@@ -70,8 +70,8 @@ public class SeriesTests
         series.ReleaseYear.Should().Be(2011);
         series.SeriesType.Should().Be(SeriesType.SeasonalAnthology);
         series.TotalSeasons.Should().Be(4);
-        series.ImdbRating.Should().Be(9.1);
-        series.ImdbVotes.Should().Be(100000);
+        series.Rating.Should().Be(9.1);
+        series.VoteCount.Should().Be(100000);
         series.PosterUrl.Should().Be("https://example.com/new-poster.jpg");
         series.BackdropUrl.Should().Be("https://example.com/new-backdrop.jpg");
 
@@ -122,7 +122,7 @@ public class SeriesTests
             episodeNumber: 1,
             isStandalone: null,
             runtimeMinutes: 44,
-            imdbRating: 8.0,
+            rating: 8.0,
             thumbnailUrl: "https://example.com/ep1.jpg");
 
         // Assert
@@ -130,7 +130,7 @@ public class SeriesTests
         episode.EpisodeNumber.Should().Be(1);
         episode.IsStandalone.Should().BeTrue();
         episode.RuntimeMinutes.Should().Be(44);
-        episode.ImdbRating.Should().Be(8.0);
+        episode.Rating.Should().Be(8.0);
         episode.GetDomainEvents().Should().ContainSingle(e => e is EpisodeCreatedDomainEvent)
             .Which.Should().BeEquivalentTo(new EpisodeCreatedDomainEvent(series.Id, episode.SeasonId, episode.Id, 1, true));
     }

@@ -20,7 +20,7 @@ public class EpisodeTests
             episodeNumber: 1,
             isStandalone: true,
             runtimeMinutes: 44,
-            imdbRating: 8.5,
+            rating: 8.5,
             thumbnailUrl: "https://example.com/ep1.jpg");
 
         // Assert
@@ -29,7 +29,7 @@ public class EpisodeTests
         episode.EpisodeNumber.Should().Be(1);
         episode.IsStandalone.Should().BeTrue();
         episode.RuntimeMinutes.Should().Be(44);
-        episode.ImdbRating.Should().Be(8.5);
+        episode.Rating.Should().Be(8.5);
         episode.ThumbnailUrl.Should().Be("https://example.com/ep1.jpg");
     }
 
@@ -117,21 +117,21 @@ public class EpisodeTests
     {
         // Arrange
         var series = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg");
-        var episode = series.AddEpisode(1, 1, isStandalone: false, runtimeMinutes: 40, imdbRating: 7.5, thumbnailUrl: "https://example.com/ep1.jpg");
+        var episode = series.AddEpisode(1, 1, isStandalone: false, runtimeMinutes: 40, rating: 7.5, thumbnailUrl: "https://example.com/ep1.jpg");
 
         // Act
         episode.UpdateDetails(
             episodeNumber: 2,
             isStandalone: true,
             runtimeMinutes: 55,
-            imdbRating: 8.9,
+            rating: 8.9,
             thumbnailUrl: "  https://example.com/ep2.jpg  ");
 
         // Assert
         episode.EpisodeNumber.Should().Be(2);
         episode.IsStandalone.Should().BeTrue();
         episode.RuntimeMinutes.Should().Be(55);
-        episode.ImdbRating.Should().Be(8.9);
+        episode.Rating.Should().Be(8.9);
         episode.ThumbnailUrl.Should().Be("https://example.com/ep2.jpg");
     }
 
@@ -172,18 +172,18 @@ public class EpisodeTests
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10.1)]
-    public void UpdateDetails_Should_ThrowArgumentOutOfRangeException_When_ImdbRatingIsInvalid(double invalidRating)
+    public void UpdateDetails_Should_ThrowArgumentOutOfRangeException_When_RatingIsInvalid(double invalidRating)
     {
         // Arrange
         var series = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg");
         var episode = series.AddEpisode(1, 1);
 
         // Act
-        var action = () => episode.UpdateDetails(1, true, imdbRating: invalidRating);
+        var action = () => episode.UpdateDetails(1, true, rating: invalidRating);
 
         // Assert
         action.Should().Throw<ArgumentOutOfRangeException>()
-            .WithMessage("*IMDb rating must be between 0.0 and 10.0.*");
+            .WithMessage("*Rating must be between 0.0 and 10.0.*");
     }
 
     [Fact]
@@ -245,14 +245,14 @@ public class EpisodeTests
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10.1)]
-    public void AddEpisode_Should_ThrowArgumentOutOfRangeException_When_ImdbRatingIsInvalid(double invalidRating)
+    public void AddEpisode_Should_ThrowArgumentOutOfRangeException_When_RatingIsInvalid(double invalidRating)
     {
         var series = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg");
 
-        var action = () => series.AddEpisode(1, 1, imdbRating: invalidRating);
+        var action = () => series.AddEpisode(1, 1, rating: invalidRating);
 
         action.Should().Throw<ArgumentOutOfRangeException>()
-            .WithMessage("*IMDb rating must be between 0.0 and 10.0.*");
+            .WithMessage("*Rating must be between 0.0 and 10.0.*");
     }
 
     [Fact]

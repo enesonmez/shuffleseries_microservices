@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 
 namespace ShuffleSeries.Catalog.IntegrationTests.Infrastructure.Persistence.Migrations;
@@ -53,17 +52,9 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
             .Should().Equal("https://www.blutv.com");
     }
 
-    // Own database: the shared one is already on the latest migration, and the model no longer fits the old tables.
     private async Task<CatalogDbContext> CreateDatabaseBeforeHboMaxAsync()
     {
-        await using var shared = Factory.CreateDbContext();
-        var connectionString = new NpgsqlConnectionStringBuilder(shared.Database.GetConnectionString())
-        {
-            Database = $"migration_{Guid.NewGuid():N}"
-        }.ConnectionString;
-        var context = new CatalogDbContext(new DbContextOptionsBuilder<CatalogDbContext>().UseNpgsql(connectionString).Options);
-
-        await context.Database.MigrateAsync("MakeTmdbIdUniquePerMediaType");
+        var context = await CreateDatabaseAtMigrationAsync("MakeTmdbIdUniquePerMediaType");
         await context.Database.ExecuteSqlAsync($"""
             INSERT INTO "Platforms" ("Id", "Name", "Slug", "LogoUrl", "InactiveLogoUrl", "BaseWebUrl", "BaseAppSchemeUrl", "DisplayOrder", "CreatedAtUtc")
             VALUES ({_bluTvId}, 'BluTV', 'blutv', 'https://b', 'https://bi', 'https://www.blutv.com', 'blutv://', 5, now()),

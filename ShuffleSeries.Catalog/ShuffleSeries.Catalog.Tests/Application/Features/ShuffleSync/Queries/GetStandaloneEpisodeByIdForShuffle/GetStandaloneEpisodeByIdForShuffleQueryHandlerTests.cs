@@ -20,9 +20,9 @@ public class GetStandaloneEpisodeByIdForShuffleQueryHandlerTests
     [Fact]
     public async Task Handle_WhenEpisodeExists_ShouldMapStandaloneResponse()
     {
-        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", imdbRating: 8.7);
+        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", rating: 8.7);
         series.AddOrUpdateTranslation("en", "Black Mirror", "Anthology");
-        var episode = series.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6);
+        var episode = series.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, rating: 8.6);
         episode.AddOrUpdateTranslation("en", "San Junipero", "Overview");
         var season = series.Seasons.First();
 

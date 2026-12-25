@@ -43,8 +43,8 @@ public sealed class CreateSeriesCommandHandler
             request.SeriesType,
             request.PosterUrl,
             request.BackdropUrl,
-            request.ImdbRating,
-            request.ImdbVotes,
+            request.Rating,
+            request.VoteCount,
             request.TotalSeasons);
 
         series.AddOrUpdateTranslation(

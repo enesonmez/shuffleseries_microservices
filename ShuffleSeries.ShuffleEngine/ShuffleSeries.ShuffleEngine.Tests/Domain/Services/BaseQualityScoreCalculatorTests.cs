@@ -8,8 +8,8 @@ public class BaseQualityScoreCalculatorTests
     public void CalculateMediaScore_ForModernMasterpiece_ShouldReturnHighBoundedScore()
     {
         var score = BaseQualityScoreCalculator.CalculateMediaScore(
-            imdbRating: 8.8,
-            imdbVotes: 2_500_000,
+            rating: 8.8,
+            voteCount: 2_500_000,
             releaseYear: 2024,
             currentYear: 2026);
 
@@ -20,8 +20,8 @@ public class BaseQualityScoreCalculatorTests
     public void CalculateMediaScore_WhenUnratedAndZeroVotes_ShouldFallbackDeterministically()
     {
         var score = BaseQualityScoreCalculator.CalculateMediaScore(
-            imdbRating: null,
-            imdbVotes: 0,
+            rating: null,
+            voteCount: 0,
             releaseYear: 1995,
             currentYear: 2026);
 

@@ -126,8 +126,8 @@ public class AdminMediaEndpointsIntegrationTests : CatalogIntegrationTestBase
     [Fact]
     public async Task GetAdminMediaList_WithSortBy_ShouldReturnOrderedResults()
     {
-        // Arrange - Query with sortBy=imdbRating and sortDescending=true
-        var response = await Client.GetAsync("api/catalog/admin/media?page=1&pageSize=10&sortBy=imdbRating&sortDescending=true");
+        // Arrange - Query with sortBy=rating and sortDescending=true
+        var response = await Client.GetAsync("api/catalog/admin/media?page=1&pageSize=10&sortBy=rating&sortDescending=true");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -135,7 +135,7 @@ public class AdminMediaEndpointsIntegrationTests : CatalogIntegrationTestBase
         result.Should().NotBeNull();
         if (result!.Items.Count > 1)
         {
-            var ratings = result.Items.Where(x => x.ImdbRating.HasValue).Select(x => x.ImdbRating!.Value).ToList();
+            var ratings = result.Items.Where(x => x.Rating.HasValue).Select(x => x.Rating!.Value).ToList();
             ratings.Should().BeInDescendingOrder();
         }
     }
@@ -165,7 +165,7 @@ public class AdminMediaEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             Title: "Filter_100%_Match Movie",
             Overview: "Taxonomy and wildcard filter test.",
-            ImdbRating: 8.4,
+            Rating: 8.4,
             Platforms: [new(platformId, "TR")],
             MoodIds: [moodId],
             GenreIds: [genreId]);
@@ -186,7 +186,7 @@ public class AdminMediaEndpointsIntegrationTests : CatalogIntegrationTestBase
     }
 
     [Theory]
-    [InlineData("imdbRating", false)]
+    [InlineData("rating", false)]
     [InlineData("releaseYear", true)]
     [InlineData("releaseYear", false)]
     [InlineData("title", true)]

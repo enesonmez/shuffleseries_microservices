@@ -40,7 +40,7 @@ public sealed class UpdateEpisodeCommandHandler
             request.EpisodeNumber,
             request.IsStandalone,
             request.RuntimeMinutes,
-            request.ImdbRating,
+            request.Rating,
             request.ThumbnailUrl);
 
         _episodeRepository.Update(episode);

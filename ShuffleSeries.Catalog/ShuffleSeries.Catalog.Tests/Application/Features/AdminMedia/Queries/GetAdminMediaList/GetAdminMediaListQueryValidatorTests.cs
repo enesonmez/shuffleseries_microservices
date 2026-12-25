@@ -72,7 +72,7 @@ public class GetAdminMediaListQueryValidatorTests
     [Theory]
     [InlineData("createdAt")]
     [InlineData("CREATEDAT")]
-    [InlineData("imdbRating")]
+    [InlineData("rating")]
     [InlineData("releaseYear")]
     [InlineData("title")]
     [InlineData(null)]

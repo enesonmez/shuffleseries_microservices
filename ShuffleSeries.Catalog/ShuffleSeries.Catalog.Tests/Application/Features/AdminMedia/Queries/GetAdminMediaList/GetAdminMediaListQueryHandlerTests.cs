@@ -177,7 +177,7 @@ public class GetAdminMediaListQueryHandlerTests
             MoodId = moodId,
             GenreId = genreId,
             IsDeleted = true,
-            SortBy = "imdbRating",
+            SortBy = "rating",
             SortDescending = false,
             TargetLanguage = "tr"
         };
@@ -199,7 +199,7 @@ public class GetAdminMediaListQueryHandlerTests
             PageNumber = 2,
             PageSize = 25,
             IsDeleted = true,
-            SortBy = "imdbRating",
+            SortBy = "rating",
             SortDescending = false
         };
 

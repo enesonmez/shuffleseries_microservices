@@ -50,8 +50,8 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
             Tagline: "Please do not attempt to leave",
             TmdbId: 115746,
             ImdbId: "tt11280740",
-            ImdbRating: 8.7,
-            ImdbVotes: 180000,
+            Rating: 8.7,
+            VoteCount: 180000,
             TotalSeasons: 2);
 
         // Act
@@ -252,8 +252,8 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
             ReleaseYear: 2019,
             SeriesType: SeriesType.Standard,
             TotalSeasons: 4,
-            ImdbRating: 8.9,
-            ImdbVotes: 200000);
+            Rating: 8.9,
+            VoteCount: 200000);
 
         // Act
         var updateResponse = await Client.PutAsJsonAsync($"api/catalog/series/{seriesId}", updateRequest);
@@ -270,7 +270,7 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
             updated.TotalSeasons.Should().Be(4);
             updated.TmdbId.Should().Be(76331);
             updated.ImdbId.Should().Be("tt7660850");
-            updated.ImdbRating.Should().Be(8.9);
+            updated.Rating.Should().Be(8.9);
             updated.ModifiedAtUtc.Should().NotBeNull();
 
             // Outbox mesajının yazıldığını doğrula

@@ -19,8 +19,8 @@ public class MovieTests
             runtimeMinutes: 148,
             posterUrl: "https://example.com/inception.jpg",
             backdropUrl: "https://example.com/inception-bg.jpg",
-            imdbRating: 8.8,
-            imdbVotes: 2500000,
+            rating: 8.8,
+            voteCount: 2500000,
             director: "Christopher Nolan");
 
         // Assert
@@ -34,8 +34,8 @@ public class MovieTests
         movie.Director.Should().Be("Christopher Nolan");
         movie.PosterUrl.Should().Be("https://example.com/inception.jpg");
         movie.BackdropUrl.Should().Be("https://example.com/inception-bg.jpg");
-        movie.ImdbRating.Should().Be(8.8);
-        movie.ImdbVotes.Should().Be(2500000);
+        movie.Rating.Should().Be(8.8);
+        movie.VoteCount.Should().Be(2500000);
 
         movie.GetDomainEvents().Should().ContainSingle(e => e is MediaCreatedDomainEvent);
     }
@@ -78,8 +78,8 @@ public class MovieTests
         movie.ReleaseYear.Should().Be(2011);
         movie.RuntimeMinutes.Should().Be(150);
         movie.Director.Should().Be("C. Nolan");
-        movie.ImdbRating.Should().Be(8.9);
-        movie.ImdbVotes.Should().Be(2600000);
+        movie.Rating.Should().Be(8.9);
+        movie.VoteCount.Should().Be(2600000);
         movie.PosterUrl.Should().Be("https://example.com/new-poster.jpg");
         movie.BackdropUrl.Should().Be("https://example.com/new-backdrop.jpg");
 
@@ -111,13 +111,13 @@ public class MovieTests
         var farFutureYear = () => Movie.Create(27205, "tt1375666", 2101, 120, "https://example.com/poster.jpg");
         farFutureYear.Should().Throw<ArgumentOutOfRangeException>();
 
-        var negativeRating = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", imdbRating: -0.5);
+        var negativeRating = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", rating: -0.5);
         negativeRating.Should().Throw<ArgumentOutOfRangeException>();
 
-        var highRating = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", imdbRating: 10.5);
+        var highRating = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", rating: 10.5);
         highRating.Should().Throw<ArgumentOutOfRangeException>();
 
-        var negativeVotes = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", imdbVotes: -1);
+        var negativeVotes = () => Movie.Create(27205, "tt1375666", 2020, 120, "https://example.com/poster.jpg", voteCount: -1);
         negativeVotes.Should().Throw<ArgumentOutOfRangeException>();
     }
 

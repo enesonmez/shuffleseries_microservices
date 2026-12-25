@@ -211,15 +211,15 @@ internal sealed class CatalogSyncGrpcClient(
     private static ShuffleMediaSnapshot MapMediaSnapshot(MediaGrpcModel model, int currentYear)
     {
         var kind = model.MediaType == 2 ? ShuffleMediaKind.Series : ShuffleMediaKind.Movie;
-        double? imdbRating = model.HasImdbRating ? model.ImdbRating : null;
-        int? imdbVotes = model.HasImdbVotes ? model.ImdbVotes : null;
+        double? rating = model.HasRating ? model.Rating : null;
+        int? voteCount = model.HasVoteCount ? model.VoteCount : null;
 
         var baseScore = BaseQualityScoreCalculator.CalculateMediaScore(
-            imdbRating,
-            imdbVotes,
+            rating,
+            voteCount,
             model.ReleaseYear,
             currentYear);
-        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(imdbRating, imdbVotes);
+        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(rating, voteCount);
 
         var translations = new Dictionary<string, ShuffleLocalizedText>(
             model.Translations.Count,
@@ -238,8 +238,8 @@ internal sealed class CatalogSyncGrpcClient(
             Kind: kind,
             TmdbId: model.TmdbId,
             ImdbId: model.ImdbId,
-            ImdbRating: imdbRating,
-            ImdbVotes: imdbVotes,
+            Rating: rating,
+            VoteCount: voteCount,
             ReleaseYear: model.ReleaseYear,
             PosterUrl: model.PosterUrl,
             BackdropUrl: model.HasBackdropUrl ? model.BackdropUrl : null,
@@ -257,12 +257,12 @@ internal sealed class CatalogSyncGrpcClient(
 
     private static ShuffleEpisodeSnapshot MapEpisodeSnapshot(StandaloneEpisodeGrpcModel model, int currentYear)
     {
-        double? imdbRating = model.HasImdbRating ? model.ImdbRating : null;
+        double? rating = model.HasRating ? model.Rating : null;
         var baseScore = BaseQualityScoreCalculator.CalculateEpisodeScore(
-            imdbRating,
+            rating,
             model.ReleaseYear,
             currentYear);
-        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(imdbRating);
+        var isSafetyNet = BaseQualityScoreCalculator.IsSafetyNetEligible(rating);
 
         var epTranslations = new Dictionary<string, ShuffleLocalizedText>(
             model.Translations.Count,
@@ -294,7 +294,7 @@ internal sealed class CatalogSyncGrpcClient(
             SeasonNumber: model.SeasonNumber,
             EpisodeNumber: model.EpisodeNumber,
             RuntimeMinutes: model.HasRuntimeMinutes ? model.RuntimeMinutes : null,
-            ImdbRating: imdbRating,
+            Rating: rating,
             ThumbnailUrl: model.HasThumbnailUrl ? model.ThumbnailUrl : null,
             SeriesPosterUrl: model.SeriesPosterUrl,
             ReleaseYear: model.ReleaseYear,

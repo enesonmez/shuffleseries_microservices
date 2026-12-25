@@ -33,6 +33,7 @@ Work towards the first version. Nothing has been released yet.
 - The texts of the mood "Beyin Yakanlar" / "Mind-Bending" no longer contain slang.
 - Linking a title to a platform in a country that the platform does not serve answers `422 PLATFORM_NOT_IN_COUNTRY`.
 - **Breaking:** Admin requests carry countries too: `countryCodes` for a platform, `countryCode` for a platform link, `?country=` to remove a link, and `platforms: [{ platformId, countryCode }]` instead of `platformIds` when creating a movie or series.
+- **Breaking:** `imdbRating` is now `rating` and `imdbVotes` is now `voteCount`, in every request and answer of the Catalog and on the Shuffle Engine cards. The admin media list sorts with `sortBy=rating`; `sortBy=imdbRating` answers `400`. A request that still sends the old names is accepted but its rating is ignored, and on `PUT` that clears the stored rating. `imdbId` keeps its name. Do not show the number as an "IMDb" rating: it can come from another source.
 - The platform list shows HBO Max (`hbo-max`) instead of BluTV, which it replaced in Türkiye. The platform keeps its `id`; `baseAppSchemeUrl` is now `null`, so open `baseWebUrl`.
 
 ### Fixed

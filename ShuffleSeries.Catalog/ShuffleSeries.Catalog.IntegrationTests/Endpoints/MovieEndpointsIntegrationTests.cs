@@ -41,8 +41,8 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             Overview: "Atom bombasının babası.",
             Tagline: "Dünyayı sonsuza dek değiştiren adam.",
             Director: "Christopher Nolan",
-            ImdbRating: 8.9,
-            ImdbVotes: 700000,
+            Rating: 8.9,
+            VoteCount: 700000,
             Platforms: [new(platformId, "TR")],
             MoodIds: [moodId],
             GenreIds: [genreId]);
@@ -180,8 +180,8 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             Title: "Yıldızlararası",
             Overview: "İnsanlığın yeni bir yuva arayışı.",
             Director: "Christopher Nolan",
-            ImdbRating: 8.7,
-            ImdbVotes: 1900000);
+            Rating: 8.7,
+            VoteCount: 1900000);
 
         var postResponse = await Client.PostAsJsonAsync("api/catalog/movies", createRequest);
         postResponse.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -344,8 +344,8 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             Director: "Christopher Nolan",
             TmdbId: 155,
             ImdbId: "tt0468569",
-            ImdbRating: 9.0,
-            ImdbVotes: 2700000);
+            Rating: 9.0,
+            VoteCount: 2700000);
 
         var postResponse = await Client.PostAsJsonAsync("api/catalog/movies", createRequest);
         var movieId = await postResponse.Content.ReadFromJsonAsync<Guid>();
@@ -357,8 +357,8 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             Director: "C. Nolan",
             TmdbId: 155,
             ImdbId: "tt0468569",
-            ImdbRating: 9.1,
-            ImdbVotes: 2800000);
+            Rating: 9.1,
+            VoteCount: 2800000);
 
         var updateResponse = await Client.PutAsJsonAsync($"api/catalog/movies/{movieId}", updateRequest);
 
@@ -374,8 +374,8 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             movie.Director.Should().Be("C. Nolan");
             movie.TmdbId.Should().Be(155);
             movie.ImdbId.Should().Be("tt0468569");
-            movie.ImdbRating.Should().Be(9.1);
-            movie.ImdbVotes.Should().Be(2800000);
+            movie.Rating.Should().Be(9.1);
+            movie.VoteCount.Should().Be(2800000);
         });
     }
 

@@ -36,12 +36,12 @@ public sealed class UpdateSeriesCommandValidator : AbstractValidator<UpdateSerie
             .MustBeHttpUrl().WithMessage("Arka plan URL geçerli bir HTTP veya HTTPS bağlantısı olmalıdır.")
             .When(x => !string.IsNullOrEmpty(x.BackdropUrl));
 
-        RuleFor(x => x.ImdbRating)
-            .InclusiveBetween(0.0, 10.0).When(x => x.ImdbRating.HasValue)
-            .WithMessage("IMDb puanı 0 ile 10 arasında olmalıdır.");
+        RuleFor(x => x.Rating)
+            .InclusiveBetween(0.0, 10.0).When(x => x.Rating.HasValue)
+            .WithMessage("Puan 0 ile 10 arasında olmalıdır.");
 
-        RuleFor(x => x.ImdbVotes)
-            .GreaterThanOrEqualTo(0).When(x => x.ImdbVotes.HasValue)
-            .WithMessage("IMDb oy sayısı 0 veya daha büyük olmalıdır.");
+        RuleFor(x => x.VoteCount)
+            .GreaterThanOrEqualTo(0).When(x => x.VoteCount.HasValue)
+            .WithMessage("Oy sayısı 0 veya daha büyük olmalıdır.");
     }
 }
