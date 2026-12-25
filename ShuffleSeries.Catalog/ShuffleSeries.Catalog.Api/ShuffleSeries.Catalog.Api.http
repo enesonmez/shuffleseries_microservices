@@ -976,3 +976,18 @@ Content-Type: application/grpc
   "media_id": "ffffffff-ffff-ffff-ffff-ffffffffffff"
 }
 
+### 🟢 Ruh Hali Görseli (Token Gerekmez)
+# Beklenen: 200 OK (dosya eklenince), Cache-Control: public, max-age=31536000, immutable
+GET {{Gateway_HostAddress}}/assets/moods/beyin-yakanlar-v1.webp
+
+### 🔴 Platformun Hizmet Vermediği Ülke
+# Beklenen: 422 -> code: "PLATFORM_NOT_IN_COUNTRY"
+POST {{Gateway_HostAddress}}/api/catalog/media/{{MovieId}}/platforms
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "platformId": "{{PlatformId}}",
+  "countryCode": "UK",
+  "webUrl": "https://www.netflix.com/title/80100172"
+}

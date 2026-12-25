@@ -407,6 +407,9 @@ def run_all_gateway_tests():
 
     redis_cli_del(cat_redis_key)
 
+    # 6.4b Artwork is public: Catalog itself answers 404 for a missing file, not 401 at the edge
+    test_case("ROUTING", "GET", "/assets/moods/missing.webp", 404, "Public Assets Route Needs No Token")
+
     # 6.5 Anonymous Request against /api/catalog/platforms (Edge Auth Policy - SEC-V2-01)
     test_case("BLACKLIST", "GET", "/api/catalog/platforms", 401, "Anonymous Request against Catalog Route -> 401 Unauthorized (Edge Gate)",
               token=None,

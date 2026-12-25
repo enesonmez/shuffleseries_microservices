@@ -64,6 +64,7 @@ public sealed class CreateSeriesCommandValidator : AbstractValidator<CreateSerie
 
         RuleForEach(x => x.Platforms)
             .Must(p => p is not null && p.PlatformId != Guid.Empty && CountryCode.IsValid(p.CountryCode))
+            .When(x => x.Platforms is null or { Count: <= 50 })
             .WithMessage("Her platform için platform ID ve iki harfli ülke kodu (örn. 'TR') gereklidir.");
 
         RuleFor(x => x.MoodIds)

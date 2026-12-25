@@ -647,6 +647,11 @@ def run_all_tests():
             "countryCode": "US",
             "webUrl": "https://netflix.com/us/watch"
         })
+        test_case("ASSOCIATIONS", "Country the Platform Does Not Serve -> 422", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 422, token=ADMIN_TOKEN, body={
+            "platformId": target_plat_id,
+            "countryCode": "UK",
+            "webUrl": "https://netflix.com/uk/watch"
+        }, validate_fn=lambda body, _: (body["code"] == "PLATFORM_NOT_IN_COUNTRY", str(body)))
         for country, web_url in (("TR", "https://netflix.com/watch"), ("US", "https://netflix.com/us/watch")):
             test_case("ASSOCIATIONS", f"Movie Detail Shows Only Links of {country} (200 OK)", "GET", f"/api/catalog/movies/{assoc_media_id}?country={country}", 200, token=GUEST_TOKEN,
                       validate_fn=lambda body, _, url=web_url: ([p["webUrl"] for p in body["platforms"]] == [url], str(body["platforms"])))

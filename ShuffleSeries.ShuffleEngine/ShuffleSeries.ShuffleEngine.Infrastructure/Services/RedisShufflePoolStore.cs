@@ -1,3 +1,4 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -833,13 +834,20 @@ internal sealed class RedisShufflePoolStore(
     private static string JoinAvailability(IReadOnlyList<ShufflePlatformDeepLink> links) =>
         string.Join(',', links.Select(l => $"{l.CountryCode}:{l.PlatformId}"));
 
-    private static ShuffleAvailability[] ParseAvailability(RedisValue csv) =>
-        [
-            .. ((string?)csv ?? string.Empty)
-                .Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(pair => pair.Split(':'))
-                .Select(pair => new ShuffleAvailability(string.Intern(pair[0]), Guid.Parse(pair[1])))
-        ];
+    private static ShuffleAvailability[] ParseAvailability(RedisValue csv)
+    {
+        List<ShuffleAvailability> result = [];
+        foreach (var pair in ((string?)csv ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            // One damaged entry must not take the whole pool down
+            if (pair.Split(':') is [{ Length: CountryCode.Length } country, var id] && Guid.TryParse(id, out var platformId))
+            {
+                result.Add(new ShuffleAvailability(string.Intern(country), platformId));
+            }
+        }
+
+        return [.. result];
+    }
 
     private static List<Guid> ParseGuids(RedisValue csv)
     {

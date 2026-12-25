@@ -1,3 +1,4 @@
+using ShuffleSeries.Catalog.Domain.Exceptions;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using ShuffleSeries.Catalog.Domain.Events;
@@ -8,7 +9,7 @@ namespace ShuffleSeries.Catalog.Domain.Entities;
 
 public partial class Platform : AggregateRoot
 {
-    [GeneratedRegex("^#[A-Fa-f0-9]{6}$", RegexOptions.None, matchTimeoutMilliseconds: 250)]
+    [GeneratedRegex(@"^#[A-Fa-f0-9]{6}\z", RegexOptions.None, matchTimeoutMilliseconds: 250)]
     private static partial Regex BrandColorRegex();
 
     public string Name { get; private set; } = string.Empty;
@@ -138,6 +139,14 @@ public partial class Platform : AggregateRoot
         BrandColorHex = NormalizeColor(brandColorHex);
 
         RaiseUpdatedEvent();
+    }
+
+    /// <summary>Guards title links: a link to a country the platform does not serve would never be shown.</summary>
+    public void EnsureServes(string countryCode)
+    {
+        var country = CountryCode.Normalize(countryCode);
+        if (!CountryCodes.Contains(country))
+            throw new PlatformNotInCountryException(Slug, country);
     }
 
     public void Delete(string? deletedBy = null)

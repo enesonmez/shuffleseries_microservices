@@ -34,6 +34,7 @@ public static class MediaAssociationEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("AddMediaPlatform")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Medyaya yayın platformu bağlar")
             .WithDescription("İçeriğin (Film/Dizi) yayınlandığı platform linkini ve uygulamasını tanımlar.")
             .Produces(StatusCodes.Status204NoContent)

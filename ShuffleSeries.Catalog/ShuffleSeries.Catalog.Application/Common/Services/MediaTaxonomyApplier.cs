@@ -42,6 +42,7 @@ public static class MediaTaxonomyApplier
                 throw new PlatformNotFoundException(platformId);
             }
 
+            platform.EnsureServes(countryCode);
             media.AddPlatform(platform.Id, countryCode, platform.BaseWebUrl);
         }
     }

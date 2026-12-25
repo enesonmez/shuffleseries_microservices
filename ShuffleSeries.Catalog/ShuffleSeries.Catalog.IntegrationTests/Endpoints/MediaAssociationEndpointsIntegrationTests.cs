@@ -174,4 +174,21 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
             tr.Should().BeNull();
         });
     }
+
+    [Fact]
+    public async Task AddPlatform_InACountryItDoesNotServe_ShouldReturn422()
+    {
+        var (movieId, platformId) = (Guid.Empty, Guid.Empty);
+        await ExecuteDbContextAsync(async context =>
+        {
+            movieId = (await context.Movies.FirstAsync()).Id;
+            platformId = (await context.Platforms.FirstAsync(p => p.Slug == "netflix")).Id;
+        });
+
+        var response = await Client.PostAsJsonAsync(
+            $"api/catalog/media/{movieId}/platforms", new AddMediaPlatformRequest(platformId, "UK", "https://netflix.com/uk"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("PLATFORM_NOT_IN_COUNTRY");
+    }
 }

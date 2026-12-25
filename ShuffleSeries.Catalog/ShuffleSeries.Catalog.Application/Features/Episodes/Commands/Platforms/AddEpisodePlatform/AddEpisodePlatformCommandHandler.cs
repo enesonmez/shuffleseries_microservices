@@ -28,6 +28,7 @@ public sealed class AddEpisodePlatformCommandHandler
         var platform = await _platformRepository.GetByIdAsync(request.PlatformId, cancellationToken)
             ?? throw new PlatformNotFoundException(request.PlatformId);
 
+        platform.EnsureServes(request.CountryCode);
         episode.AddPlatform(platform.Id, request.CountryCode, request.WebUrl, request.AppSchemeUrl);
 
         _episodeRepository.Update(episode);

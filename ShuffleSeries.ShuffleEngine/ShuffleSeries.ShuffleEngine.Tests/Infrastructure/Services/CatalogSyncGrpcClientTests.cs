@@ -76,6 +76,20 @@ public class CatalogSyncGrpcClientTests
     }
 
     [Fact]
+    public async Task GetMediaByIdAsync_FromACatalogThatSendsNoCountries_ShouldFailInsteadOfHidingTheTitle()
+    {
+        var model = new MediaGrpcModel { Id = Guid.NewGuid().ToString(), MediaType = 1, ReleaseYear = 2020 };
+        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = Guid.NewGuid().ToString(), WebUrl = "https://web" });
+        var grpcMock = new Mock<CatalogGrpc.CatalogGrpcClient>();
+        grpcMock
+            .Setup(c => c.GetMediaByIdAsync(It.IsAny<GetMediaByIdRequest>(), null, null, It.IsAny<CancellationToken>()))
+            .Returns(CreateAsyncUnaryCall(model));
+        var client = new CatalogSyncGrpcClient(grpcMock.Object, TimeProvider.System, NullLogger<CatalogSyncGrpcClient>.Instance);
+
+        await client.Invoking(c => c.GetMediaByIdAsync(Guid.NewGuid())).Should().ThrowAsync<ArgumentException>();
+    }
+
+    [Fact]
     public async Task GetMediaByIdAsync_WhenGrpcNotFound_ShouldReturnNull()
     {
         var mediaId = Guid.NewGuid();

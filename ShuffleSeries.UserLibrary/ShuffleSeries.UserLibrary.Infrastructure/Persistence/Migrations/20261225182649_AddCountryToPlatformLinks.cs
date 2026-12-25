@@ -23,7 +23,14 @@ namespace ShuffleSeries.UserLibrary.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            // Older code ignores the extra field.
+            // Older code would show the links of every country, so only the Turkish ones are kept.
+            migrationBuilder.Sql("""
+                UPDATE "MediaSnapshots"
+                SET "Details" = jsonb_set("Details", '{Platforms}', COALESCE((
+                    SELECT jsonb_agg(link - 'CountryCode')
+                    FROM jsonb_array_elements("Details" -> 'Platforms') AS link
+                    WHERE link ->> 'CountryCode' = 'TR'), '[]'::jsonb));
+                """);
         }
     }
 }

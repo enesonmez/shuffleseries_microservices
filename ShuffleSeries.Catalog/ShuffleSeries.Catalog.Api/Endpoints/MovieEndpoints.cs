@@ -47,6 +47,7 @@ public static class MovieEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanCreateCatalogMovies)
             .WithName("CreateMovie")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Yeni bir film oluşturur")
             .WithDescription("Kataloga yeni bir film ekler. Başlık ve IMDb tekilliğini doğrular.")
             .Produces<Guid>(StatusCodes.Status201Created)

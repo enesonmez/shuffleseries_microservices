@@ -1,3 +1,4 @@
+using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Events;
 
@@ -111,10 +112,20 @@ public class PlatformTests
     [InlineData("#FFF")]
     [InlineData("E50914")]
     [InlineData("red")]
+    [InlineData("#E50914\n")]
     public void BrandColor_ShouldOnlyAcceptSixDigits(string color)
     {
         var action = () => Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["TR"], brandColorHex: color);
         action.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void EnsureServes_ShouldRejectACountryWithoutThePlatform()
+    {
+        var hulu = Platform.Create("Hulu", "hulu", "logo", "inact", "https://hulu.com", ["US"]);
+
+        hulu.Invoking(p => p.EnsureServes("us")).Should().NotThrow();
+        hulu.Invoking(p => p.EnsureServes("GB")).Should().Throw<PlatformNotInCountryException>().Which.Code.Should().Be("PLATFORM_NOT_IN_COUNTRY");
     }
 
     [Fact]

@@ -47,6 +47,7 @@ public static class SeriesEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanCreateCatalogSeries)
             .WithName("CreateSeries")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Yeni bir dizi oluşturur")
             .WithDescription("Katalog bounded context'ine yeni bir dizi ekler. Başlık tekilliğini denetler ve Transactional Outbox üzerinden MediaCreatedEvent yayınlar.")
             .Produces<Guid>(StatusCodes.Status201Created)

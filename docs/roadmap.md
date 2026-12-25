@@ -138,11 +138,13 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * GET /api/catalog/countries: En az bir aktif platformu olan ülkeler.
 * [x] Task 3.5.1: Ruh Hali Görseli ve Platform Rengi
   * Ruh hali yanıtında `imageUrl`, platform yanıtında `brandColorHex`; ikisi de boş olabilir.
-  * Açık kalan: görsellerin barındırılacağı yer ve 9 görsel dosyası.
+  * Görsellerin Catalog tarafından `/assets/moods/` altında, token istemeden sunulması.
+  * Açık kalan: 9 görsel dosyası ve adreslerinin yazılması.
 * [ ] Task 3.6: Kaynaktan Bağımsız Puan Alanı
   * `ImdbRating` ve `ImdbVotes` alanlarının `Rating` ve `VoteCount` olması. IMDb verisinin ticari kullanımı lisans ister.
 * [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)
   * Hizmet verilen ülkelerdeki popüler film ve dizilerin günlük aktarımı; yalnızca değişen alanların yazılması, en geç 6 ayda bir yenileme.
+  * Bir yapımın bütün ülke bağlantılarının tek kayıtta yazılması; bağlantı başına ayrı istek yüz binlerce olay üretir.
   * Her ülkenin eksik platformlarının eklenmesi, ruh hallerinin tür ve anahtar kelime kurallarıyla atanması, rulet eşiklerinin TMDB oy sayılarına göre ayarlanması.
   * Referans verisinin (ruh hali, tür, platform) Development dışında da eklenmesi.
 * [ ] Task 3.8: Antoloji Bölümlerinin Aktarımı
@@ -181,6 +183,11 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
 * [ ] Task 4.3: Yük Testi ve Ölçüme Dayalı Performans İyileştirmesi
   * Kart endpoint'lerinin yük altında gecikme (p95/p99), bellek tahsisi ve Redis çağrı sayısı ölçümü; Span<T>, Memory<T> ve ArrayPool<T> yalnızca ölçümün gösterdiği darboğazlarda kullanılır.
+  * Çok ülkeye açılmadan önce (yaklaşık 20.000 yapım ve 30 ülke; 2.000 yapım ve 4 ülkede sorun ölçülmedi):
+    * Aday dizininin yükleme anında ülkeye göre gruplanması. Bir çekim 20.000 yapımda 4 ülkede 1,5 ms, 30 ülkede 6-13 ms sürüyor.
+    * Redis'te bağlantıların ülke başına ayrı alanda tutulması ve `maxmemory` değerinin artırılması. Bağlantılar 30 ülkede 360-900 MB tutar, sınır 256 MB.
+    * Dakikalık dizin yüklemesinin parçalara bölünmesi ve havuz değişmediyse atlanması.
+    * Detay sorgularının bağlantıları veritabanında ülkeye göre süzmesi.
   * Softmax sıcaklığı, %75/%25 payı ve 50.000 oy eşiğinin gerçek katalogla yeniden ayarlanması.
   * Not: Kilitli önbellek ısıtma Task 4.1'de, aday başına bellek tahsis etmeyen seçim Task 4.2a'da tamamlandı.
 * [x] Task 4.4: Polly ile Fallback (Circuit Breaker)

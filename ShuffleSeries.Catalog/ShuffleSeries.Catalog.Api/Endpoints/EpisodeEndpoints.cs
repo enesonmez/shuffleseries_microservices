@@ -133,6 +133,7 @@ public static class EpisodeEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("AddEpisodePlatform")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Bölüme yayın platformu bağlar")
             .WithDescription("Bölümün platformdaki doğrudan oynatıcı linkini (Deep Link) tanımlar.")
             .Produces(StatusCodes.Status204NoContent)

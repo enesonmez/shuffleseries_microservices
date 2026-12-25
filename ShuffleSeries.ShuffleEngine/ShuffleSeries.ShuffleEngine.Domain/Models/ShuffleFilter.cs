@@ -20,6 +20,8 @@ public sealed record ShuffleFilter(
         (!SafetyNetOnly || candidate.IsSafetyNetEligible) &&
         !ExcludedIds.Contains(candidate.Id);
 
+    // shortcut: walks the links of every country, 1.5 ms for 20,000 titles in 4 countries. Group the index by country before
+    // serving about 30 (Task 4.3).
     private bool IsWatchable(ShuffleCandidate candidate)
     {
         foreach (var (countryCode, platformId) in candidate.Availability)

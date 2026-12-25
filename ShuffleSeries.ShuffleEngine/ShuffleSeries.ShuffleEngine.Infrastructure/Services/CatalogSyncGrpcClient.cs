@@ -1,3 +1,4 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using ShuffleSeries.Shared.Core.Application.Requests;
@@ -339,7 +340,7 @@ internal sealed class CatalogSyncGrpcClient(
                 link.LogoUrl,
                 link.WebUrl,
                 link.HasAppSchemeUrl ? link.AppSchemeUrl : null,
-                link.CountryCode));
+                CountryCode.Normalize(link.CountryCode))); // an older Catalog sends none: fail instead of filling the pool with unwatchable titles
         }
 
         return list;

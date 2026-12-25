@@ -102,6 +102,18 @@ public class ShuffleEndpointsIntegrationTests(ShuffleEngineApiFactory factory)
         (await DrawAsync(client, "movies?country=JP")).Exhausted!.OtherPlatformsCardCount.Should().Be(0);
     }
 
+    [Fact]
+    public async Task ADamagedRecord_ShouldNotTakeThePoolDown()
+    {
+        await WarmAsync();
+        await Factory.Redis.GetDatabase().HashSetAsync(
+            $"shuffleseries:shuffle:media:{Seed.SeedMovieLowRatedId}", "availability", "TR,:,TR:not-a-guid,TUR:x");
+        Factory.Services.GetRequiredService<IShuffleCandidateIndex>().Invalidate();
+        using var client = CreateUserClient();
+
+        (await DrawAsync(client, "movies?count=5")).Cards.Should().ContainSingle().Which.Id.Should().Be(Seed.SeedMovieInceptionId);
+    }
+
     [Theory]
     [InlineData("movies")]
     [InlineData("vip-weekend?country=")]

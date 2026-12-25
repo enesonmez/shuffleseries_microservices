@@ -35,7 +35,7 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
     }
 
     [Fact]
-    public async Task Rollback_ShouldKeepOneLinkPerPlatform()
+    public async Task Rollback_ShouldKeepTheTurkishLinkOfEachPlatform()
     {
         await using var context = await CreateDatabaseBeforeHboMaxAsync();
         await context.Database.MigrateAsync();
@@ -45,7 +45,8 @@ public class PlatformDataMigrationTests(CatalogApiFactory factory) : CatalogInte
 
         await context.Database.MigrateAsync("ReplaceBluTvWithHboMax");
 
-        (await context.Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM \"MediaPlatforms\"").SingleAsync()).Should().Be(1);
+        (await context.Database.SqlQueryRaw<string>("SELECT \"WebUrl\" AS \"Value\" FROM \"MediaPlatforms\"").ToListAsync())
+            .Should().Equal("https://www.blutv.com");
     }
 
     // Own database: the shared one is already on the latest migration, and the model no longer fits the old tables.

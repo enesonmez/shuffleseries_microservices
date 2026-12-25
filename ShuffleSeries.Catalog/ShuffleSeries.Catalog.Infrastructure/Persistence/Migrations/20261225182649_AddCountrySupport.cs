@@ -81,14 +81,16 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                 name: "IX_EpisodePlatforms_EpisodeId_PlatformId_CountryCode",
                 table: "EpisodePlatforms");
 
-            // The old schema has room for one link per platform, so one country is kept.
+            // The old schema has room for one link per platform, so one country is kept: Türkiye when it is there.
             migrationBuilder.Sql("""
                 DELETE FROM "MediaPlatforms" a USING "MediaPlatforms" b
                 WHERE a."MediaId" = b."MediaId" AND a."PlatformId" = b."PlatformId"
-                  AND NOT a."IsDeleted" AND NOT b."IsDeleted" AND a."CountryCode" < b."CountryCode";
+                  AND NOT a."IsDeleted" AND NOT b."IsDeleted" AND (b."CountryCode" = 'TR' OR (a."CountryCode" <> 'TR' AND a."CountryCode" < b."CountryCode"))
+                  AND a."Id" <> b."Id";
                 DELETE FROM "EpisodePlatforms" a USING "EpisodePlatforms" b
                 WHERE a."EpisodeId" = b."EpisodeId" AND a."PlatformId" = b."PlatformId"
-                  AND NOT a."IsDeleted" AND NOT b."IsDeleted" AND a."CountryCode" < b."CountryCode";
+                  AND NOT a."IsDeleted" AND NOT b."IsDeleted" AND (b."CountryCode" = 'TR' OR (a."CountryCode" <> 'TR' AND a."CountryCode" < b."CountryCode"))
+                  AND a."Id" <> b."Id";
                 """);
 
             migrationBuilder.DropColumn(

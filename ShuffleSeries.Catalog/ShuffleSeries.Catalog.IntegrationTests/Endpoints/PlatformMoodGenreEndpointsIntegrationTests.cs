@@ -63,7 +63,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         platforms!.Single(p => p.Slug == "netflix").BrandColorHex.Should().Be("#E50914");
         platforms!.Should().OnlyContain(p => p.BrandColorHex != null);
 
-        const string image = "https://img.example.com/moods/chill.webp";
+        const string image = "/assets/moods/chill-v1.webp";
         var mood = new CreateMoodRequest("chill-image", "#112233", "Chill", "Calm", "en", ImageUrl: image);
         (await Client.PostAsJsonAsync("api/catalog/moods", mood)).StatusCode.Should().Be(HttpStatusCode.Created);
 
@@ -72,8 +72,21 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         moods!.Single(m => m.Code == "beyin-yakanlar").ImageUrl.Should().BeNull("the artwork is not ready yet");
     }
 
+    [Fact]
+    public async Task HugeCountryList_ShouldGetOneError_NotOnePerItem()
+    {
+        var request = new CreatePlatformRequest(
+            "Big", "big", "https://img/b", "https://img/bi", "https://big.tv", [.. Enumerable.Repeat(string.Empty, 5_000)]);
+
+        var response = await Client.PostAsJsonAsync("api/catalog/platforms", request);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await response.Content.ReadAsStringAsync()).Length.Should().BeLessThan(2_000);
+    }
+
     [Theory]
     [InlineData("api/catalog/moods", "imageUrl", "javascript:alert(1)")]
+    [InlineData("api/catalog/moods", "imageUrl", "//evil.example/x.webp")]
     [InlineData("api/catalog/platforms", "brandColorHex", "#FFF")]
     public async Task InvalidImageOrColor_ShouldReturn400(string path, string field, string value)
     {

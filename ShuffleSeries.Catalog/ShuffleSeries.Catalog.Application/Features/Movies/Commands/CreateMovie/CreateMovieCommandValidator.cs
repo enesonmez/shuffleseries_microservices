@@ -62,6 +62,7 @@ public sealed class CreateMovieCommandValidator : AbstractValidator<CreateMovieC
 
         RuleForEach(x => x.Platforms)
             .Must(p => p is not null && p.PlatformId != Guid.Empty && CountryCode.IsValid(p.CountryCode))
+            .When(x => x.Platforms is null or { Count: <= 50 })
             .WithMessage("Each platform needs a platform ID and a two-letter country code (e.g. 'TR').");
 
         RuleFor(x => x.MoodIds)

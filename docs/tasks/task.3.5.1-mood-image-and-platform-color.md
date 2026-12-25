@@ -6,7 +6,7 @@ Mobil onboarding, ruh hallerini görselli ızgara, platformları renkli liste ol
 
 | Alan | Uç nokta | Kural |
 | :--- | :--- | :--- |
-| `imageUrl` | `GET /api/catalog/moods` | Boş olabilir. Boşsa istemci `ambientColorHex` rengini gösterir |
+| `imageUrl` | `GET /api/catalog/moods` | `/assets/...` ile başlayan yol veya tam adres. Yolu istemci Gateway adresiyle birleştirir. Boş olabilir. Boşsa istemci `ambientColorHex` rengini gösterir |
 | `brandColorHex` | `GET /api/catalog/platforms` | `#RRGGBB`, büyük harf. Boş olabilir. Ülkeye göre değişmez |
 
 Yönetim istekleri iki alanı da kabul eder. `PUT` alanı göndermezse değer silinir (diğer isteğe bağlı alanlarla aynı).
@@ -17,6 +17,17 @@ Yönetim istekleri iki alanı da kabul eder. `PUT` alanı göndermezse değer si
 * **Neden yalnızca altı haneli renk?** İstemci kontrast hesabını tek biçimle yapar.
 * **Neden yazı rengi yok?** Renkten hesaplanabilir; istemci kendi temasına göre seçer.
 * **Neden kart ve Listem yanıtlarında yok?** İstemci platform listesini zaten tutar ve rengi `platformId` ile bulur.
+
+* **Neden görselleri Catalog sunuyor?** `assets.shuffleseries.com` henüz yok. Dokuz küçük dosya için ayrı depolama hesabı ve alan adı gerekmez. CDN'e geçilirse yalnızca `imageUrl` değerleri değişir.
+* **Neden tam adres yerine yol?** Gateway adresi ortama göre değişir (yerel, Wi-Fi, canlı). Tam adres veritabanına yazılsaydı her ortamda farklı veri gerekirdi.
+* **Neden token istemiyor?** Görseller herkese açık. Gateway yolu yalnızca `GET` ve `HEAD` kabul eder.
+* **Neden dosya adında sürüm var?** Görsel bir yıl önbelleklenir. Değişen görsel yeni adla (`beyin-yakanlar-v2.webp`) eklenir.
+* **"Beyin Yakanlar" metni:** Uygulama mağazalarında yaş sınırını yükseltebilecek ifade "ters köşe" / "plot twist" ile değiştirildi. Migration yalnızca eski metni değiştirir, elle düzenlenmiş metne dokunmaz.
+
+### Görsel ekleme
+
+1. Dosyayı `ShuffleSeries.Catalog.Api/wwwroot/assets/moods/{kod}-v1.webp` olarak ekle.
+2. `Moods.ImageUrl` değerini `/assets/moods/{kod}-v1.webp` yap (seeder ve veri migration'ı).
 
 ### Renklerin kaynağı
 
@@ -41,6 +52,7 @@ Netflix dışındakiler resmî bir marka kılavuzundan doğrulanamadı. Apple TV
 | :--- | :--- | :--- |
 | Platform ve ruh hali listeleri | Renk dolu, görsel eklenince döner | `PlatformColorAndMoodImage_ShouldComeWithTheLists` |
 | `javascript:` görsel, `#FFF` renk | 400 | `InvalidImageOrColor_ShouldReturn400` |
+| Görsel dosyası | Token istemeden gelir, bir yıl önbelleklenir, klasör dışına çıkılamaz | `AssetsIntegrationTests`, `AssetsRoute_ShouldBePublic_AndReadOnly` |
 | Eski veritabanı | Bilinen platformlar renk alır, elle eklenen boş kalır | `PlatformDataMigrationTests` |
 
 ```bash

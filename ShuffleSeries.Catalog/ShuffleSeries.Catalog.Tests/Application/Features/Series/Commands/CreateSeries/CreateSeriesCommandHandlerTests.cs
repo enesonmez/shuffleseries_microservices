@@ -145,7 +145,7 @@ public class CreateSeriesCommandHandlerTests
     public async Task Handle_Should_AssociatePlatformsMoodsGenres_When_Provided()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com", ["TR"]);
+        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com", ["TR", "US"]);
         var mood = Mood.Create("kafa-dagitmalik", "#FF0000");
         mood.AddOrUpdateTranslation("tr", "Kafa Dağıtmalık", "Açıklama");
         var genre = Genre.Create("action");

@@ -1,3 +1,4 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
@@ -134,7 +135,7 @@ internal sealed class CatalogClient(
     private static List<MediaPlatformLink> ToPlatforms(RepeatedField<PlatformDeepLinkGrpcModel> links) =>
         [.. links.Select(l => new MediaPlatformLink(
             Guid.Parse(l.PlatformId),
-            l.CountryCode,
+            CountryCode.Normalize(l.CountryCode), // an older Catalog sends none: fail instead of storing a link nobody sees
             l.WebUrl,
             l.HasAppSchemeUrl ? l.AppSchemeUrl : null))];
 }

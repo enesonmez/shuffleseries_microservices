@@ -32,12 +32,37 @@ Uygulama Türkiye, ABD ve Avrupa'da yayınlanacak. Platformlar ve içerik bağla
 
 ## 4. Bilinen Sınırlar
 
+* **Yayın sırası:** Catalog, Shuffle Engine ve User Library birlikte güncellenir. Yeni servisler, ülke göndermeyen eski Catalog'dan veri almayı reddeder; böylece havuz izlenemeyen yapımlarla dolmaz.
 * Platformu bir ülkede kapatmak, o ülkedeki içerik bağlantılarını silmez. Aktarım (Task 3.7) bunu düzenli olarak eşitlemelidir.
 * Film, dizi ve bölüm oluşturma yanıtındaki `Location` adresi `country` içermez; adres açılırken eklenmelidir.
-* Kart verisi her ülkenin bağlantısını taşır. 20-30 ülkeye çıkılırsa Redis boyutu ölçülmelidir (Task 4.3).
+* 30 ülkeye çıkmadan önce Task 4.3'teki işler yapılmalıdır; ölçümler aşağıda.
 * Ruh hali ve tür adları yalnızca Türkçe ve İngilizcedir.
 
-## 5. Nasıl Test Edilir?
+## 5. Performans ve Güvenlik İncelemesi
+
+Değişiklik iki bağımsız incelemeden geçti ve ölçüldü (Release, tek çekirdek, yapay katalog, ülke başına 2 platform; son satır 5 platform).
+
+| Yapım / ülke | Bir çekim (p50) | gRPC sayfası (100) | Redis'te bağlantılar |
+| :--- | :--- | :--- | :--- |
+| 2.000 / 1 | 0,09 ms | 0,15 MB | 1 MB |
+| 2.000 / 4 (ilk hedef) | 0,16 ms | 0,27 MB | 5 MB |
+| 20.000 / 4 | 1,5 ms | 0,27 MB | 48 MB |
+| 20.000 / 30 | 6 ms | 1,35 MB | 359 MB |
+| 20.000 / 30, 5 platform | 13 ms | 3,2 MB | 898 MB |
+
+İlk hedefte sorun yok. İncelemede bulunup düzeltilenler:
+
+* Geri alma migration'ı TR bağlantısını silip alfabetik olarak son ülkeyi bırakıyordu; artık TR kalır.
+* Yönetici, platformun hizmet vermediği ülkeye bağlantı ekleyebiliyordu; artık `422 PLATFORM_NOT_IN_COUNTRY`.
+* `countryCodes` listesinin üst sınırı yoktu; milyonlarca öğe, öğe başına bir hata nesnesi üretirdi. Sınır 250.
+* Redis'teki tek bozuk kayıt bütün havuzu düşürüyordu; artık yalnızca o kayıt atlanır.
+* Eski Catalog'dan gelen ülkesiz bağlantı sessizce saklanıyordu; artık hata verir.
+* Yönetim listesi aynı platform adını ülke sayısı kadar tekrarlıyordu.
+* gRPC istemci sınırı 4 MB'tan 16 MB'a çıktı; tek büyük sayfa bütün ısınmayı durdururdu.
+
+Güvenli bulunanlar: `country` önbellek anahtarına girmez (anahtar çoğaltma yapılamaz), bütün yeni girdiler kullanılmadan önce doğrulanır, yeni uç nokta token ister, hata yanıtları girdiyi geri yazmaz.
+
+## 6. Nasıl Test Edilir?
 
 | Senaryo | Beklenen | Test |
 | :--- | :--- | :--- |

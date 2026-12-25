@@ -27,6 +27,15 @@ public class PlatformLinkMigrationTests(UserLibraryApiFactory factory) : UserLib
         (link.PlatformId, link.CountryCode, link.WebUrl).Should().Be((platform, "TR", "https://web"));
         snapshots[unlinked].Details.Platforms.Should().BeEmpty();
 
+        // The older version knows no countries, so it must not see the links of the others
+        var (path, usLink) = ("{Platforms,0}", """{"CountryCode": "US", "WebUrl": "https://us"}""");
+        await context.Database.ExecuteSqlAsync(
+            $"""UPDATE "MediaSnapshots" SET "Details" = jsonb_insert("Details", {path}::text[], {usLink}::jsonb) WHERE "Id" = {linked}""");
+        await context.Database.MigrateAsync("InitialUserLibrarySchema");
+        (await context.Database.SqlQuery<string>(
+            $"""SELECT "Details" -> 'Platforms' ->> 0 AS "Value" FROM "MediaSnapshots" WHERE "Id" = {linked} AND jsonb_array_length("Details" -> 'Platforms') = 1""")
+            .SingleAsync()).Should().Contain("https://web").And.NotContain("CountryCode");
+
         Task<int> InsertAsync(Guid id, string platforms)
         {
             var details = $$"""{"Titles": {}, "PosterUrl": "p", "ReleaseYear": 2020, "MoodIds": [], "GenreIds": [], "Platforms": {{platforms}}}""";
