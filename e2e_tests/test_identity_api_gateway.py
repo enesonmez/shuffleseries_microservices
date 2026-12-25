@@ -431,6 +431,9 @@ def run_all_tests():
                   token=pwd_token,
                   body={"currentPassword": pwd_orig_pass, "newPassword": pwd_orig_pass})
 
+        forgotten_device, _ = test_case("PASSWORD", "Login on a Second Device (200 OK)", "POST", "/api/auth/login", 200,
+                                        body={"email": pwd_email, "password": pwd_orig_pass})
+
         # Happy Path Password Change -> 204 NoContent
         test_case("PASSWORD", "Successful Password Change (204 NoContent)", "POST", "/api/auth/change-password", 204,
                   token=pwd_token,
@@ -441,8 +444,16 @@ def run_all_tests():
                   body={"email": pwd_email, "password": pwd_orig_pass})
 
         # Verify new password works
-        test_case("PASSWORD", "Login with New Password (200 OK)", "POST", "/api/auth/login", 200,
-                  body={"email": pwd_email, "password": new_reg_password})
+        new_session, _ = test_case("PASSWORD", "Login with New Password (200 OK)", "POST", "/api/auth/login", 200,
+                                   body={"email": pwd_email, "password": new_reg_password})
+
+        # A device that slept through the password change must not end the new session
+        test_case("PASSWORD", "Forgotten Device Refreshes -> 401 INVALID_REFRESH_TOKEN", "POST", "/api/auth/refresh", 401,
+                  body={"refreshToken": forgotten_device["refreshToken"]}, validate_fn=has_code("INVALID_REFRESH_TOKEN"))
+        test_case("PASSWORD", "New Session Access Token Still Works (200 OK)", "GET", "/api/auth/me", 200,
+                  token=new_session["accessToken"])
+        test_case("PASSWORD", "New Session Still Refreshes (200 OK)", "POST", "/api/auth/refresh", 200,
+                  body={"refreshToken": new_session["refreshToken"]})
 
     # Change password without auth token -> 401 Unauthorized
     test_case("PASSWORD", "Change Password without Auth Token -> 401 Unauthorized", "POST", "/api/auth/change-password", 401,

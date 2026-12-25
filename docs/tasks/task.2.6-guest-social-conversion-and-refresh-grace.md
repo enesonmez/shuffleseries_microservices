@@ -89,5 +89,5 @@ Elle denemek için `ShuffleSeries.Identity.Api.http` içindeki 6.6-6.13 ve 7.1-7
 | 7 | Eşzamanlı refresh istekleri | Hepsi 200, hepsi aynı refresh token | Entegrasyon |
 | 8 | Eski token, yenisi kullanıldıktan sonra sunulur | 401, bütün oturumlar kapanır | Entegrasyon, E2E |
 | 9 | Eski token pencere dışında sunulur | 401, bütün oturumlar kapanır | Birim, Entegrasyon |
-| 10 | Çıkışla iptal edilen token veya pencere 0 | Hoşgörü yok, hırsızlık akışı | Birim |
+| 10 | Pencere 0 | Hoşgörü yok, hırsızlık akışı (çıkışla iptal edilen token için bkz. Task 2.8) | Birim |
 | 11 | Pencere ayarı 0-60 dışında | 30 saniye kullanılır | Birim |

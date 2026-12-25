@@ -108,6 +108,26 @@ public class UserTests
     }
 
     [Fact]
+    public void RevokeRefreshToken_WhenTokenWasRotated_ShouldRevokeItsSuccessor_AndKeepTheRotationRecord()
+    {
+        // Arrange
+        var rotatedAt = DateTime.UtcNow.AddSeconds(-5);
+        var user = User.CreateStandard("user@test.com", "hash");
+        var rotated = user.AddRefreshToken("rotated", DateTime.UtcNow.AddDays(7));
+        rotated.Revoke("successor", rotatedAt);
+        var successor = user.AddRefreshToken("successor", DateTime.UtcNow.AddDays(7));
+
+        // Act: the second call must not change anything
+        user.RevokeRefreshToken("rotated");
+        user.RevokeRefreshToken("rotated");
+
+        // Assert
+        rotated.ReplacedByTokenHash.Should().Be("successor");
+        rotated.RevokedAtUtc.Should().Be(rotatedAt);
+        successor.IsRevoked.Should().BeTrue();
+    }
+
+    [Fact]
     public void DeleteAccount_ShouldSoftDelete_AndRaiseUserAccountDeletedEvent()
     {
         // Arrange

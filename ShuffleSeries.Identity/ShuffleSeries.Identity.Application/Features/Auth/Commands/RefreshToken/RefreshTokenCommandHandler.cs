@@ -53,18 +53,20 @@ public sealed class RefreshTokenCommandHandler
             throw new InvalidRefreshTokenException();
         }
 
+        // A stale stamp means a bulk revocation ended every token of this family, even one inserted by a login that was in flight.
+        // Without a successor the session was ended on purpose. Either way no thief can hold a live descendant: a forgotten device, not theft.
+        if (currentToken.SecurityStamp != user.SecurityStamp
+            || currentToken is { IsRevoked: true, ReplacedByTokenHash: null })
+        {
+            throw new InvalidRefreshTokenException();
+        }
+
         var now = _timeProvider.GetUtcNow().UtcDateTime;
         var newRawRefreshToken = _tokenService.DeriveSuccessorRefreshToken(request.RefreshToken);
         var newHashedRefreshToken = _tokenService.HashToken(newRawRefreshToken);
 
         if (!currentToken.IsRevoked)
         {
-            // A login in flight during a bulk revocation can insert a token that the revocation never saw; its stale stamp gives it away.
-            if (currentToken.SecurityStamp != user.SecurityStamp)
-            {
-                throw new InvalidRefreshTokenException();
-            }
-
             if (currentToken.IsExpiredAt(now))
             {
                 throw new RefreshTokenExpiredException();

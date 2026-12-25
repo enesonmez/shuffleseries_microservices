@@ -159,12 +159,18 @@ public class User : AggregateRoot
     public void RevokeRefreshToken(string tokenHash, string? replacedByTokenHash = null, DateTime? revokedAtUtc = null)
     {
         var token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == tokenHash);
+        if (token?.ReplacedByTokenHash is { } successorHash)
+        {
+            // The response of the last rotation was lost, so the session lives on in the successor.
+            token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == successorHash);
+        }
+
         token?.Revoke(replacedByTokenHash, revokedAtUtc);
     }
 
     /// <summary>
     /// True when <paramref name="token"/> was rotated into <paramref name="successorHash"/> moments ago and that successor
-    /// is still unused and issued under the current security stamp: the client lost the response. Any other replay of a revoked token is treated as theft.
+    /// is still unused and issued under the current security stamp: the client lost the response.
     /// </summary>
     public bool IsLostRotationRetry(RefreshToken token, string successorHash, DateTime utcNow, TimeSpan gracePeriod) =>
         token.ReplacedByTokenHash == successorHash

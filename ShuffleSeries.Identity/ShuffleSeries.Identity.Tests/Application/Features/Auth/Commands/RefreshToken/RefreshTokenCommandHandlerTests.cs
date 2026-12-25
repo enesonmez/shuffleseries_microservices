@@ -97,12 +97,12 @@ public class RefreshTokenCommandHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WhenTokenWasRevokedByLogout_ShouldRevokeAllSessions_EvenWithinGrace()
+    public async Task Handle_WhenTokenWasRevokedByLogout_ShouldRejectOnlyPresentedToken()
     {
         _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7)).Revoke();
-        _user.AddRefreshToken("other_device", DateTime.UtcNow.AddDays(7));
+        var otherDevice = _user.AddRefreshToken("other_device", DateTime.UtcNow.AddDays(7));
 
-        await ThenReplayIsTreatedAsTheft();
+        await ThenOnlyPresentedTokenIsRejected(otherDevice);
     }
 
     [Fact]
@@ -139,22 +139,29 @@ public class RefreshTokenCommandHandlerTests
     {
         _user.AddRefreshToken(OldHash, DateTime.UtcNow.AddDays(7));
         _user.TouchSecurityStamp();
-        _user.AddRefreshToken("current_session", DateTime.UtcNow.AddDays(7));
+        var currentSession = _user.AddRefreshToken("current_session", DateTime.UtcNow.AddDays(7));
 
-        Func<Task> act = Refresh;
-
-        await act.Should().ThrowAsync<InvalidRefreshTokenException>();
-        _user.RefreshTokens.Should().AllSatisfy(rt => rt.IsRevoked.Should().BeFalse());
-        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        await ThenOnlyPresentedTokenIsRejected(currentSession);
     }
 
     [Fact]
-    public async Task Handle_WhenSuccessorHasStaleSecurityStamp_ShouldRevokeAllSessions_EvenWithinGrace()
+    public async Task Handle_WhenRotatedTokenIsOlderThanBulkRevocation_ShouldRejectOnlyPresentedToken()
+    {
+        GivenRotatedToken(TimeSpan.FromSeconds(31));
+        _user.RevokeAllRefreshTokens(DateTime.UtcNow);
+        var newSession = _user.AddRefreshToken("new_session", DateTime.UtcNow.AddDays(7));
+
+        await ThenOnlyPresentedTokenIsRejected(newSession);
+    }
+
+    [Fact]
+    public async Task Handle_WhenSuccessorHasStaleSecurityStamp_ShouldNotReturnIt_EvenWithinGrace()
     {
         GivenRotatedToken(TimeSpan.FromSeconds(5));
         _user.TouchSecurityStamp();
+        var currentSession = _user.AddRefreshToken("current_session", DateTime.UtcNow.AddDays(7));
 
-        await ThenReplayIsTreatedAsTheft();
+        await ThenOnlyPresentedTokenIsRejected(currentSession);
     }
 
     private void GivenRotatedToken(TimeSpan rotatedAgo)
@@ -164,6 +171,16 @@ public class RefreshTokenCommandHandlerTests
     }
 
     private Task<TokenResponse> Refresh() => _handler.Handle(new RefreshTokenCommand(OldRaw), CancellationToken.None);
+
+    private async Task ThenOnlyPresentedTokenIsRejected(ShuffleSeries.Identity.Domain.Entities.RefreshToken otherSession)
+    {
+        Func<Task> act = Refresh;
+
+        await act.Should().ThrowAsync<InvalidRefreshTokenException>();
+        otherSession.IsRevoked.Should().BeFalse();
+        _unitOfWorkMock.Verify(u => u.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _blacklistServiceMock.VerifyNoOtherCalls();
+    }
 
     private async Task ThenReplayIsTreatedAsTheft()
     {

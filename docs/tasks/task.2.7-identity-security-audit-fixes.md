@@ -39,6 +39,6 @@ dotnet test ShuffleSeries.Identity/ShuffleSeries.Identity.IntegrationTests
 | :--- | :--- |
 | Şifre değişikliği sırasında uçuşta olan giriş, `/refresh` → 401 (PostgreSQL) | `RefreshToken_WhenLoginWasInFlightDuringPasswordChange_ShouldReturn401` |
 | Eski damgalı token reddedilir, diğer oturumlar kalır | `Handle_WhenSecurityStampChangedAfterIssue_ShouldRejectOnlyPresentedToken` |
-| Tekrar penceresinde halefin damgası eskiyse oturumlar kapatılır | `Handle_WhenSuccessorHasStaleSecurityStamp_ShouldRevokeAllSessions_EvenWithinGrace` |
+| Tekrar penceresinde halefin damgası eskiyse token dönmez (Task 2.8'den beri diğer oturumlar kapanmaz) | `Handle_WhenSuccessorHasStaleSecurityStamp_ShouldNotReturnIt_EvenWithinGrace` |
 | Aynı hesaba giden yazımlar aynı sayacı kullanır | `IsLockedAsync_WhenSpellingResolvesToSameAccount_ShouldUseSameCounter` |
 | İmzalı Google token'ı kabul edilir | `ValidateTokenAsync_WhenSignatureIsValid_ShouldReturnPrincipalFromRawClaims` |

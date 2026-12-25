@@ -361,6 +361,16 @@ Content-Type: application/json
   "refreshToken": "completely_fake_refresh_token_xyz_123"
 }
 
+### 🔴 7.3b Parola Değişiminden Önceki Cihazın Token'ı (POST - Unutulmuş Cihaz)
+# Ön koşul: 3.1 ile {{RefreshToken}} alın, parolayı değiştirin ve yeni parolayla yeniden giriş yapın.
+# Beklenen Sonuç: 401 Unauthorized -> code: "INVALID_REFRESH_TOKEN"; yeni oturum açık kalır.
+POST {{Identity_HostAddress}}/api/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{RefreshToken}}"
+}
+
 ### 🔴 7.4 Boş Refresh Token Validasyon Hatası (POST - 400 Bad Request)
 # Beklenen Sonuç: 400 Bad Request -> RFC 7807 Validation Problem Details
 POST {{Identity_HostAddress}}/api/auth/refresh
