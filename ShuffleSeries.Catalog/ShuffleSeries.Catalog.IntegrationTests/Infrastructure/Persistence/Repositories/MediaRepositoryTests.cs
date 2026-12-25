@@ -24,16 +24,16 @@ public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegratio
         context.Moods.Add(mood);
         context.Genres.Add(genre);
 
-        var activeMovie = Movie.Create(1, "tt0000001", 2020, 120, "https://example.com/m1.jpg", imdbRating: 8.5);
+        var activeMovie = Movie.Create(1, "tt0000001", 2020, 120, "https://example.com/m1.jpg", rating: 8.5);
         activeMovie.AddOrUpdateTranslation("en", "Active Movie", "Overview");
         activeMovie.AddPlatform(platform.Id, "TR", "https://netflix.com/1");
         activeMovie.AddMood(mood.Id);
         activeMovie.AddGenre(genre.Id);
 
-        var deletedMovie = Movie.Create(2, "tt0000002", 2021, 110, "https://example.com/m2.jpg", imdbRating: 9.0);
+        var deletedMovie = Movie.Create(2, "tt0000002", 2021, 110, "https://example.com/m2.jpg", rating: 9.0);
         deletedMovie.Delete("admin");
 
-        var activeSeries = Series.Create(3, "tt0000003", 2022, SeriesType.EpisodicAnthology, "https://example.com/s1.jpg", imdbRating: 8.9);
+        var activeSeries = Series.Create(3, "tt0000003", 2022, SeriesType.EpisodicAnthology, "https://example.com/s1.jpg", rating: 8.9);
         activeSeries.AddOrUpdateTranslation("tr", "Aktif Dizi", "Özet");
 
         context.Movies.AddRange(activeMovie, deletedMovie);

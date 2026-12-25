@@ -14,8 +14,8 @@ public sealed record CreateMovieRequest(
     string Overview,
     string? Tagline = null,
     string? Director = null,
-    double? ImdbRating = null,
-    int? ImdbVotes = null,
+    double? Rating = null,
+    int? VoteCount = null,
     IReadOnlyList<PlatformCountrySelection>? Platforms = null,
     IReadOnlyList<Guid>? MoodIds = null,
     IReadOnlyList<Guid>? GenreIds = null);

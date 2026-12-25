@@ -7,7 +7,7 @@ public sealed record UpdateMovieCommand(
     int ReleaseYear,
     int RuntimeMinutes,
     string? Director = null,
-    double? ImdbRating = null,
-    int? ImdbVotes = null,
+    double? Rating = null,
+    int? VoteCount = null,
     string? PosterUrl = null,
     string? BackdropUrl = null);

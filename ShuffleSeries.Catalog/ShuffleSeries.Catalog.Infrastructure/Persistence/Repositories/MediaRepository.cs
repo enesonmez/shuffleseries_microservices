@@ -149,8 +149,8 @@ internal sealed class MediaRepository : MediaRepositoryBase<Media>, IMediaReposi
 
         return (normalizedSortBy, filter.SortDescending) switch
         {
-            ("imdbrating", true) => query.OrderByDescending(x => x.ImdbRating).ThenByDescending(x => x.CreatedAtUtc),
-            ("imdbrating", false) => query.OrderBy(x => x.ImdbRating).ThenByDescending(x => x.CreatedAtUtc),
+            ("rating", true) => query.OrderByDescending(x => x.Rating).ThenByDescending(x => x.CreatedAtUtc),
+            ("rating", false) => query.OrderBy(x => x.Rating).ThenByDescending(x => x.CreatedAtUtc),
             ("releaseyear", true) => query.OrderByDescending(x => x.ReleaseYear).ThenByDescending(x => x.CreatedAtUtc),
             ("releaseyear", false) => query.OrderBy(x => x.ReleaseYear).ThenByDescending(x => x.CreatedAtUtc),
             ("title", true) => query.OrderByDescending(x => x.Translations.Where(t => t.LanguageCode == lang).Select(t => t.Title).FirstOrDefault() ?? x.Translations.OrderBy(t => t.LanguageCode).Select(t => t.Title).FirstOrDefault()).ThenByDescending(x => x.CreatedAtUtc),

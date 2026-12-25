@@ -56,7 +56,7 @@ public sealed class GetEpisodeByIdQueryHandler
             episode.EpisodeNumber,
             episode.IsStandalone,
             episode.RuntimeMinutes,
-            episode.ImdbRating,
+            episode.Rating,
             episode.ThumbnailUrl,
             title,
             overview,

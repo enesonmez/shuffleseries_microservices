@@ -6,7 +6,7 @@ public sealed record EpisodeDetailResponse(
     int EpisodeNumber,
     bool IsStandalone,
     int? RuntimeMinutes,
-    double? ImdbRating,
+    double? Rating,
     string? ThumbnailUrl,
     string Title,
     string? Overview,

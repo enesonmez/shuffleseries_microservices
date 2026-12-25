@@ -41,8 +41,8 @@ public class GetMovieByIdQueryHandlerTests
             runtimeMinutes: 180,
             posterUrl: "https://example.com/oppenheimer.jpg",
             director: "Christopher Nolan",
-            imdbRating: 8.9,
-            imdbVotes: 700000);
+            rating: 8.9,
+            voteCount: 700000);
         movie.AddOrUpdateTranslation("tr", "Oppenheimer", "Atom bombasının babası", "Dünyayı sonsuza dek değiştirdi");
 
         var query = new GetMovieByIdQuery(movie.Id, "TR");

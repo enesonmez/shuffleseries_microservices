@@ -208,8 +208,8 @@ public static class CatalogDbSeeder
             runtimeMinutes: 148,
             posterUrl: "https://image.tmdb.org/t/p/original/edv5CZvWj09upOsy2Y6IwDhK8bt.jpg",
             backdropUrl: "https://image.tmdb.org/t/p/original/s3TBrRGB1iav7gFOCNx3H31MoES.jpg",
-            imdbRating: 8.8,
-            imdbVotes: 2500000,
+            rating: 8.8,
+            voteCount: 2500000,
             director: "Christopher Nolan");
 
         inception.AddOrUpdateTranslation(LanguageCode.Turkish, "Başlangıç",
@@ -246,8 +246,8 @@ public static class CatalogDbSeeder
             seriesType: SeriesType.EpisodicAnthology,
             posterUrl: "https://image.tmdb.org/t/p/original/5UaMirnkW6v99uqR5Bw9ZfB63jE.jpg",
             backdropUrl: "https://image.tmdb.org/t/p/original/vxuoP3c9Vq2P4v2f92r4r6y1A6T.jpg",
-            imdbRating: 8.7,
-            imdbVotes: 620000,
+            rating: 8.7,
+            voteCount: 620000,
             totalSeasons: 6);
 
         blackMirror.AddOrUpdateTranslation(LanguageCode.Turkish, "Black Mirror",
@@ -276,25 +276,25 @@ public static class CatalogDbSeeder
             blackMirror.AddGenre(drama.Id);
 
         // Bağımsız bölümler (Bölüm Ruleti)
-        var s1e1 = blackMirror.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, imdbRating: 7.7,
+        var s1e1 = blackMirror.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, rating: 7.7,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/bm1h9T4gZ8bK6v8f9s3T5r8g1A.jpg");
         s1e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Milli Marş (The National Anthem)", "Başbakan Michael Callow, Kraliyet Ailesi'nin çok sevilen bir üyesi kaçırıldığında şok edici bir ikilemle karşı karşıya kalır.");
         s1e1.AddOrUpdateTranslation(LanguageCode.English, "The National Anthem", "Prime Minister Michael Callow faces a shocking dilemma when Princess Susannah is kidnapped.");
         if (netflix is not null) s1e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264888", "netflix://watch/70264888");
 
-        var s1e2 = blackMirror.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 62, imdbRating: 8.0,
+        var s1e2 = blackMirror.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 62, rating: 8.0,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/15millionmerits.jpg");
         s1e2.AddOrUpdateTranslation(LanguageCode.Turkish, "15 Milyon Değer (15 Million Merits)", "Günlük hayatın egzersiz bisikletlerinde puan kazanmaktan ibaret olduğu bir dünyada iki genç özgürlük arar.");
         s1e2.AddOrUpdateTranslation(LanguageCode.English, "15 Million Merits", "In a world where daily life consists of riding exercise bikes for credits, two youths seek freedom.");
         if (netflix is not null) s1e2.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264889", "netflix://watch/70264889");
 
-        var s3e1 = blackMirror.AddEpisode(3, 1, isStandalone: true, runtimeMinutes: 63, imdbRating: 8.3,
+        var s3e1 = blackMirror.AddEpisode(3, 1, isStandalone: true, runtimeMinutes: 63, rating: 8.3,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/nosedive.jpg");
         s3e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Düşüş (Nosedive)", "İnsanların sosyal puanlarına göre sınıflandırıldığı bir toplumda, genç bir kadın statüsünü artırmak için her şeyi riske atar.");
         s3e1.AddOrUpdateTranslation(LanguageCode.English, "Nosedive", "A woman desperate to boost her socioeconomic standing goes to extremes at a friend's wedding.");
         if (netflix is not null) s3e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/80104625", "netflix://watch/80104625");
 
-        var s3e4 = blackMirror.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6,
+        var s3e4 = blackMirror.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, rating: 8.6,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/sanjunipero.jpg");
         s3e4.AddOrUpdateTranslation(LanguageCode.Turkish, "San Junipero", "1987 yılında bir sahil kasabasında utangaç bir kadınla dışadönük bir parti kızı arasında beklenmedik bir aşk doğar.");
         s3e4.AddOrUpdateTranslation(LanguageCode.English, "San Junipero", "In a seaside town in 1987, a shy young woman and an outgoing girl strike up an unexpected bond.");

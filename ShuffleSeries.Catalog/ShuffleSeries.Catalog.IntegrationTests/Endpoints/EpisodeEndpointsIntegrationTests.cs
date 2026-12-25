@@ -51,7 +51,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             IsStandalone: false,
             RuntimeMinutes: 58,
-            ImdbRating: 9.0,
+            Rating: 9.0,
             ThumbnailUrl: "https://example.com/bb-s1e1.jpg");
 
         // Act
@@ -72,7 +72,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             episode.Should().NotBeNull();
             episode!.EpisodeNumber.Should().Be(1);
             episode.RuntimeMinutes.Should().Be(58);
-            episode.ImdbRating.Should().Be(9.0);
+            episode.Rating.Should().Be(9.0);
 
             var season = await context.Seasons.FindAsync(episode.SeasonId);
             season.Should().NotBeNull();
@@ -131,7 +131,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             EpisodeNumber: 3,
             IsStandalone: true,
             RuntimeMinutes: 50,
-            ImdbRating: 8.8,
+            Rating: 8.8,
             ThumbnailUrl: "https://example.com/updated-thumb.jpg");
 
         var updateResponse = await Client.PutAsJsonAsync($"api/catalog/episodes/{episodeId}", updateRequest);
@@ -146,7 +146,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             episode.Should().NotBeNull();
             episode!.IsStandalone.Should().BeTrue();
             episode.RuntimeMinutes.Should().Be(50);
-            episode.ImdbRating.Should().Be(8.8);
+            episode.Rating.Should().Be(8.8);
             episode.ThumbnailUrl.Should().Be("https://example.com/updated-thumb.jpg");
         });
     }
@@ -364,7 +364,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             Overview: "Overview",
             LanguageCode: "tr",
             RuntimeMinutes: -10, // Geçersiz
-            ImdbRating: 11.5); // Geçersiz (> 10.0)
+            Rating: 11.5); // Geçersiz (> 10.0)
 
         // Act
         var response = await Client.PostAsJsonAsync("api/catalog/episodes", invalidRequest);
@@ -474,7 +474,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             IsStandalone: true,
             RuntimeMinutes: 45,
-            ImdbRating: 7.5);
+            Rating: 7.5);
         var resp1 = await Client.PostAsJsonAsync("api/catalog/episodes", ep1Request);
         var ep1Id = await resp1.Content.ReadFromJsonAsync<Guid>();
 
@@ -487,7 +487,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             IsStandalone: false,
             RuntimeMinutes: 45,
-            ImdbRating: 9.8);
+            Rating: 9.8);
         var resp2 = await Client.PostAsJsonAsync("api/catalog/episodes", ep2Request);
         var ep2Id = await resp2.Content.ReadFromJsonAsync<Guid>();
 
@@ -500,7 +500,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             IsStandalone: true,
             RuntimeMinutes: 50,
-            ImdbRating: 9.2);
+            Rating: 9.2);
         var resp3 = await Client.PostAsJsonAsync("api/catalog/episodes", ep3Request);
         var ep3Id = await resp3.Content.ReadFromJsonAsync<Guid>();
 
@@ -604,7 +604,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             LanguageCode: "tr",
             IsStandalone: true,
             RuntimeMinutes: 50,
-            ImdbRating: 9.0);
+            Rating: 9.0);
 
         var postResponse = await Client.PostAsJsonAsync("api/catalog/episodes", createRequest);
         postResponse.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -621,7 +621,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             EpisodeNumber: 99,
             IsStandalone: true,
             RuntimeMinutes: 55,
-            ImdbRating: 9.2);
+            Rating: 9.2);
 
         var putResponse = await Client.PutAsJsonAsync($"api/catalog/episodes/{episodeId}", updateRequest);
         putResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);

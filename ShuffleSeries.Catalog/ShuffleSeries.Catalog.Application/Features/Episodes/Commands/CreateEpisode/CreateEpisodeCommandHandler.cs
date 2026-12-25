@@ -27,7 +27,7 @@ public sealed class CreateEpisodeCommandHandler
             request.EpisodeNumber,
             request.IsStandalone,
             request.RuntimeMinutes,
-            request.ImdbRating,
+            request.Rating,
             request.ThumbnailUrl);
 
         episode.AddOrUpdateTranslation(

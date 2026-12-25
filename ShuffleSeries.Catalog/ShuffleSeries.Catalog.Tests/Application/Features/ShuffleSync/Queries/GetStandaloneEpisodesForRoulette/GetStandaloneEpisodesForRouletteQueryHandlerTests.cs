@@ -22,7 +22,7 @@ public class GetStandaloneEpisodesForRouletteQueryHandlerTests
     [Fact]
     public async Task Handle_Should_MapStandaloneEpisodes_WithSeriesContextAndFallbackPlatforms_And_ClampPagination()
     {
-        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", imdbRating: 8.7);
+        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", rating: 8.7);
         series.AddOrUpdateTranslation("tr", "Black Mirror", "Antoloji dizisi");
         series.AddOrUpdateTranslation("en", "Black Mirror", "Anthology series");
 
@@ -34,11 +34,11 @@ public class GetStandaloneEpisodesForRouletteQueryHandlerTests
         series.AddMood(moodId);
         series.AddGenre(genreId);
 
-        var episodeWithOwnPlatform = series.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6, thumbnailUrl: "https://example.com/s3e4.jpg");
+        var episodeWithOwnPlatform = series.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, rating: 8.6, thumbnailUrl: "https://example.com/s3e4.jpg");
         episodeWithOwnPlatform.AddOrUpdateTranslation("tr", "San Junipero", "1987 sahil kasabası");
         SetPlatform(episodeWithOwnPlatform.AddPlatform(netflix.Id, "TR", "https://netflix.com/watch/80104628", "netflix://watch/80104628"), netflix);
 
-        var episodeWithoutOwnPlatform = series.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, imdbRating: 7.7);
+        var episodeWithoutOwnPlatform = series.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, rating: 7.7);
         episodeWithoutOwnPlatform.AddOrUpdateTranslation("en", "The National Anthem", "Prime minister dilemma");
 
         var s3 = series.Seasons.First(s => s.SeasonNumber == 3);

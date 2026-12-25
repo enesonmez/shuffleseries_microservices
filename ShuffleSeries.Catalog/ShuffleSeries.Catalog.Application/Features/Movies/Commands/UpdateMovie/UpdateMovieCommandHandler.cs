@@ -38,8 +38,8 @@ public sealed class UpdateMovieCommandHandler
             request.ReleaseYear,
             request.RuntimeMinutes,
             request.Director,
-            request.ImdbRating,
-            request.ImdbVotes,
+            request.Rating,
+            request.VoteCount,
             request.PosterUrl,
             request.BackdropUrl);
 

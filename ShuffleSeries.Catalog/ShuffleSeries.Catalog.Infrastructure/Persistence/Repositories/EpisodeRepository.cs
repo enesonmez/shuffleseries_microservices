@@ -79,7 +79,7 @@ internal sealed class EpisodeRepository : IEpisodeRepository
             .Include(x => x.Translations)
             .Include(x => x.EpisodePlatforms).ThenInclude(p => p.Platform)
             .AsSplitQuery()
-            .OrderByDescending(x => x.ImdbRating)
+            .OrderByDescending(x => x.Rating)
             .Take(effectiveLimit)
             .ToListAsync(cancellationToken);
     }
@@ -107,7 +107,7 @@ internal sealed class EpisodeRepository : IEpisodeRepository
             .Include(x => x.Translations)
             .Include(x => x.EpisodePlatforms.Where(ep => ep.Platform != null)).ThenInclude(p => p.Platform)
             .AsSplitQuery()
-            .OrderByDescending(x => x.ImdbRating)
+            .OrderByDescending(x => x.Rating)
             .ThenBy(x => x.Id)
             .ApplyPagination(page, pageSize)
             .ToListAsync(cancellationToken);

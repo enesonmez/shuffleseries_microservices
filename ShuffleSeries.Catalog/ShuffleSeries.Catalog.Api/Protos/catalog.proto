@@ -71,8 +71,8 @@ message MediaGrpcModel {
   int32 media_type = 2;
   int32 tmdb_id = 3;
   string imdb_id = 4;
-  optional double imdb_rating = 5;
-  optional int32 imdb_votes = 6;
+  optional double rating = 5;
+  optional int32 vote_count = 6;
   int32 release_year = 7;
   string poster_url = 8;
   optional string backdrop_url = 9;
@@ -95,7 +95,7 @@ message StandaloneEpisodeGrpcModel {
   int32 episode_number = 5;
   bool is_standalone = 6;
   optional int32 runtime_minutes = 7;
-  optional double imdb_rating = 8;
+  optional double rating = 8;
   optional string thumbnail_url = 9;
   string series_poster_url = 10;
   int32 release_year = 11;

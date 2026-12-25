@@ -181,11 +181,11 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
             PosterUrl = item.PosterUrl
         };
 
-        if (item.ImdbRating.HasValue)
-            model.ImdbRating = item.ImdbRating.Value;
+        if (item.Rating.HasValue)
+            model.Rating = item.Rating.Value;
 
-        if (item.ImdbVotes.HasValue)
-            model.ImdbVotes = item.ImdbVotes.Value;
+        if (item.VoteCount.HasValue)
+            model.VoteCount = item.VoteCount.Value;
 
         if (item.BackdropUrl is not null)
             model.BackdropUrl = item.BackdropUrl;
@@ -231,8 +231,8 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         if (item.RuntimeMinutes.HasValue)
             model.RuntimeMinutes = item.RuntimeMinutes.Value;
 
-        if (item.ImdbRating.HasValue)
-            model.ImdbRating = item.ImdbRating.Value;
+        if (item.Rating.HasValue)
+            model.Rating = item.Rating.Value;
 
         if (item.ThumbnailUrl is not null)
             model.ThumbnailUrl = item.ThumbnailUrl;

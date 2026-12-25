@@ -21,7 +21,7 @@ public class GetBulkMediaForShuffleQueryHandlerTests
     [Fact]
     public async Task Handle_Should_NormalizePaginationBounds_And_MapMovieAndSeriesTranslations()
     {
-        var movie = Movie.Create(27205, "tt1375666", 2010, 148, "https://example.com/inception.jpg", imdbRating: 8.8, imdbVotes: 2500000, director: "Christopher Nolan");
+        var movie = Movie.Create(27205, "tt1375666", 2010, 148, "https://example.com/inception.jpg", rating: 8.8, voteCount: 2500000, director: "Christopher Nolan");
         movie.AddOrUpdateTranslation("tr", "Başlangıç", "Rüya içinde rüya", "Rüyanız gerçek dünyanızdır");
         movie.AddOrUpdateTranslation("en", "Inception", "Dream sharing thief", "Your mind is the scene of the crime");
         var platformId = Guid.NewGuid();
@@ -31,7 +31,7 @@ public class GetBulkMediaForShuffleQueryHandlerTests
         movie.AddMood(moodId);
         movie.AddGenre(genreId);
 
-        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", imdbRating: 8.7, totalSeasons: 6);
+        var series = SeriesEntity.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", rating: 8.7, totalSeasons: 6);
         series.AddOrUpdateTranslation("en", "Black Mirror", "Anthology series");
 
         _mediaRepositoryMock

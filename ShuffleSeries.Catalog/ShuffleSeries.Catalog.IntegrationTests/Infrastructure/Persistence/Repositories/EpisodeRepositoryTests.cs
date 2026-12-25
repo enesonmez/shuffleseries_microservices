@@ -24,20 +24,20 @@ public class EpisodeRepositoryTests(CatalogApiFactory factory) : CatalogIntegrat
         context.Moods.Add(mood);
         context.Genres.Add(genre);
 
-        var activeSeries = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", imdbRating: 8.7);
+        var activeSeries = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", rating: 8.7);
         activeSeries.AddOrUpdateTranslation("en", "Black Mirror", "Anthology");
         activeSeries.AddPlatform(platform.Id, "TR", "https://netflix.com/title/70264888");
         activeSeries.AddMood(mood.Id);
         activeSeries.AddGenre(genre.Id);
 
-        var standaloneEp = activeSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, imdbRating: 8.2);
+        var standaloneEp = activeSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, rating: 8.2);
         standaloneEp.AddOrUpdateTranslation("en", "The National Anthem", "Episode overview");
-        var nonStandaloneEp = activeSeries.AddEpisode(1, 2, isStandalone: false, runtimeMinutes: 50, imdbRating: 7.5);
+        var nonStandaloneEp = activeSeries.AddEpisode(1, 2, isStandalone: false, runtimeMinutes: 50, rating: 7.5);
         nonStandaloneEp.AddOrUpdateTranslation("en", "Serialized", "Not standalone");
 
         var deletedSeries = Series.Create(99999, "tt9999999", 2019, SeriesType.EpisodicAnthology, "https://example.com/del.jpg");
         deletedSeries.AddOrUpdateTranslation("en", "Deleted Series", "Deleted");
-        var ghostEpisode = deletedSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 40, imdbRating: 9.9);
+        var ghostEpisode = deletedSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 40, rating: 9.9);
         ghostEpisode.AddOrUpdateTranslation("en", "Ghost Episode", "Should not leak");
         deletedSeries.SoftDelete("admin");
 
@@ -73,15 +73,15 @@ public class EpisodeRepositoryTests(CatalogApiFactory factory) : CatalogIntegrat
         await using var context = CreateContext();
 
         var activeSeries = Series.Create(42010, "tt2085060", 2015, SeriesType.EpisodicAnthology, "https://example.com/bm2.jpg");
-        var ep1 = activeSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 30, imdbRating: 9.0);
-        var ep2 = activeSeries.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 35, imdbRating: 8.5);
-        var ep3 = activeSeries.AddEpisode(1, 3, isStandalone: true, runtimeMinutes: 40, imdbRating: 8.0);
+        var ep1 = activeSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 30, rating: 9.0);
+        var ep2 = activeSeries.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 35, rating: 8.5);
+        var ep3 = activeSeries.AddEpisode(1, 3, isStandalone: true, runtimeMinutes: 40, rating: 8.0);
         ep1.AddOrUpdateTranslation("en", "Ep 1");
         ep2.AddOrUpdateTranslation("en", "Ep 2");
         ep3.AddOrUpdateTranslation("en", "Ep 3");
 
         var otherSeries = Series.Create(42011, "tt2085061", 2020, SeriesType.EpisodicAnthology, "https://example.com/ldr.jpg");
-        var otherEp = otherSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 15, imdbRating: 8.8);
+        var otherEp = otherSeries.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 15, rating: 8.8);
         otherEp.AddOrUpdateTranslation("en", "Sonnie's Edge");
 
         context.Series.AddRange(activeSeries, otherSeries);

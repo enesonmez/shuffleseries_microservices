@@ -103,7 +103,7 @@ public sealed class ProcessOutboxMessagesJob : IJob
                     e.EpisodeNumber,
                     e.IsStandalone,
                     e.RuntimeMinutes,
-                    e.ImdbRating,
+                    e.Rating,
                     outboxMessage.OccurredOnUtc);
                 await _messageBus.PublishConfirmedAsync(epUpdated, cancellationToken);
                 return nameof(EpisodeUpdatedEvent);

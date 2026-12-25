@@ -34,13 +34,13 @@ public class SeasonTests
     {
         var season = new Season(Guid.NewGuid(), 1);
 
-        var episode = season.AddEpisode(1, isStandalone: true, runtimeMinutes: 45, imdbRating: 8.5);
+        var episode = season.AddEpisode(1, isStandalone: true, runtimeMinutes: 45, rating: 8.5);
 
         season.Episodes.Should().ContainSingle();
         episode.EpisodeNumber.Should().Be(1);
         episode.IsStandalone.Should().BeTrue();
         episode.RuntimeMinutes.Should().Be(45);
-        episode.ImdbRating.Should().Be(8.5);
+        episode.Rating.Should().Be(8.5);
     }
 
     [Fact]

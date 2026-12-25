@@ -220,7 +220,7 @@ def run_card_tests():
             body, _ = test_case("CARDS", f"Create Movie {rating}/{votes} (201 Created)", "POST", "/api/catalog/movies", 201, token=ADMIN_TOKEN, body={
                 "tmdbId": seed + i, "imdbId": f"tt{seed + i:07d}", "releaseYear": year, "runtimeMinutes": 100,
                 "posterUrl": "https://image.tmdb.org/t/p/original/e2e.jpg", "languageCode": "en", "title": f"Cards E2E {seed + i}",
-                "overview": "Recommendation engine verification movie.", "director": "E2E", "imdbRating": rating, "imdbVotes": votes,
+                "overview": "Recommendation engine verification movie.", "director": "E2E", "rating": rating, "voteCount": votes,
                 "platforms": [{"platformId": platform, "countryCode": "TR"}], "moodIds": [mood], "genreIds": []})
             if isinstance(body, str):
                 created.append(body)
@@ -386,8 +386,8 @@ def run_all_tests() -> int:
             "overview": "Live event choreography verification movie.",
             "tagline": "Long live the fighters.",
             "director": "Denis Villeneuve",
-            "imdbRating": 8.5,
-            "imdbVotes": 550000,
+            "rating": 8.5,
+            "voteCount": 550000,
             "platforms": [],
             "moodIds": [],
             "genreIds": [],

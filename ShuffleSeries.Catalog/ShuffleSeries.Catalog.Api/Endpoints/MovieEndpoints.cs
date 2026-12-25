@@ -36,8 +36,8 @@ public static class MovieEndpoints
                     request.Overview,
                     request.Tagline,
                     request.Director,
-                    request.ImdbRating,
-                    request.ImdbVotes,
+                    request.Rating,
+                    request.VoteCount,
                     request.Platforms,
                     request.MoodIds,
                     request.GenreIds);
@@ -91,8 +91,8 @@ public static class MovieEndpoints
                     request.ReleaseYear,
                     request.RuntimeMinutes,
                     request.Director,
-                    request.ImdbRating,
-                    request.ImdbVotes,
+                    request.Rating,
+                    request.VoteCount,
                     request.PosterUrl,
                     request.BackdropUrl);
 
@@ -102,7 +102,7 @@ public static class MovieEndpoints
             .RequireAuthorization(SystemPolicies.CanUpdateCatalogMovies)
             .WithName("UpdateMovie")
             .WithSummary("Mevcut bir filmi günceller")
-            .WithDescription("Filmin yayın yılı, süre, yönetmen ve IMDb bilgilerini günceller.")
+            .WithDescription("Filmin yayın yılı, süre, yönetmen, IMDb ID ve puan bilgilerini günceller.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)

@@ -4,5 +4,5 @@ public sealed record UpdateEpisodeRequest(
     int EpisodeNumber,
     bool IsStandalone,
     int? RuntimeMinutes = null,
-    double? ImdbRating = null,
+    double? Rating = null,
     string? ThumbnailUrl = null);

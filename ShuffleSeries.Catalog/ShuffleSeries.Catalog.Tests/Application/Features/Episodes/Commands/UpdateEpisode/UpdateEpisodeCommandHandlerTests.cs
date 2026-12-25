@@ -45,7 +45,7 @@ public class UpdateEpisodeCommandHandlerTests
         episode.EpisodeNumber.Should().Be(2);
         episode.IsStandalone.Should().BeTrue();
         episode.RuntimeMinutes.Should().Be(55);
-        episode.ImdbRating.Should().Be(9.2);
+        episode.Rating.Should().Be(9.2);
         episode.ThumbnailUrl.Should().Be("https://example.com/still.jpg");
 
         _episodeRepositoryMock.Verify(x => x.Update(episode), Times.Once);

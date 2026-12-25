@@ -11,7 +11,7 @@ public sealed record ShuffleCardResponse(
     string ResolvedLanguage,
     string PosterUrl,
     string? BackdropUrl,
-    double? ImdbRating,
+    double? Rating,
     int ReleaseYear,
     int? RuntimeMinutes,
     string? Director,

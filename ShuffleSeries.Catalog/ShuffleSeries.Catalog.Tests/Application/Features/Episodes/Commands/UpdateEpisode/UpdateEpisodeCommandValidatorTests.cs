@@ -15,7 +15,7 @@ public class UpdateEpisodeCommandValidatorTests
             EpisodeNumber: 3,
             IsStandalone: true,
             RuntimeMinutes: 45,
-            ImdbRating: 8.7,
+            Rating: 8.7,
             ThumbnailUrl: "https://example.com/ep3.jpg");
 
         var result = _validator.TestValidate(command);
@@ -44,10 +44,10 @@ public class UpdateEpisodeCommandValidatorTests
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10.1)]
-    public void Should_Fail_When_ImdbRatingIsOutOfBounds(double rating)
+    public void Should_Fail_When_RatingIsOutOfBounds(double rating)
     {
         var command = new UpdateEpisodeCommand(Guid.NewGuid(), 1, false, 50, rating, null);
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(x => x.ImdbRating);
+        result.ShouldHaveValidationErrorFor(x => x.Rating);
     }
 }

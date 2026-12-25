@@ -100,8 +100,8 @@ public class UpdateSeriesCommandHandlerTests
         existingSeries.SeriesType.Should().Be(SeriesType.EpisodicAnthology);
         existingSeries.TotalSeasons.Should().Be(5);
         existingSeries.ImdbId.Should().Be("tt1234567");
-        existingSeries.ImdbRating.Should().Be(8.9);
-        existingSeries.ImdbVotes.Should().Be(120000);
+        existingSeries.Rating.Should().Be(8.9);
+        existingSeries.VoteCount.Should().Be(120000);
 
         _seriesRepositoryMock.Verify(x => x.Update(existingSeries), Times.Once);
         _unitOfWorkMock.Verify(x => x.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);

@@ -19,7 +19,7 @@ public class CreateEpisodeCommandValidatorTests
             LanguageCode: "en",
             IsStandalone: true,
             RuntimeMinutes: 45,
-            ImdbRating: 9.8,
+            Rating: 9.8,
             ThumbnailUrl: "https://example.com/blink.jpg");
 
         var result = _validator.TestValidate(command);

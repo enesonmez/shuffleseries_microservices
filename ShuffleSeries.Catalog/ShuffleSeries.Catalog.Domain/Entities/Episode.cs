@@ -41,7 +41,7 @@ public class Episode : BaseEntity, IHaveDomainEvents
     public int EpisodeNumber { get; private set; }
     public bool IsStandalone { get; private set; }
     public int? RuntimeMinutes { get; private set; }
-    public double? ImdbRating { get; private set; }
+    public double? Rating { get; private set; }
     public string? ThumbnailUrl { get; private set; }
 
     public IReadOnlyCollection<EpisodeTranslation> Translations => _translations.AsReadOnly();
@@ -54,7 +54,7 @@ public class Episode : BaseEntity, IHaveDomainEvents
         int episodeNumber,
         bool isStandalone,
         int? runtimeMinutes = null,
-        double? imdbRating = null,
+        double? rating = null,
         string? thumbnailUrl = null) : base(Guid.Empty)
     {
         if (episodeNumber <= 0)
@@ -63,14 +63,14 @@ public class Episode : BaseEntity, IHaveDomainEvents
         if (runtimeMinutes is <= 0)
             throw new ArgumentOutOfRangeException(nameof(runtimeMinutes), "Runtime minutes must be greater than zero.");
 
-        if (imdbRating is < 0.0 or > 10.0)
-            throw new ArgumentOutOfRangeException(nameof(imdbRating), "IMDb rating must be between 0.0 and 10.0.");
+        if (rating is < 0.0 or > 10.0)
+            throw new ArgumentOutOfRangeException(nameof(rating), "Rating must be between 0.0 and 10.0.");
 
         SeasonId = seasonId;
         EpisodeNumber = episodeNumber;
         IsStandalone = isStandalone;
         RuntimeMinutes = runtimeMinutes;
-        ImdbRating = imdbRating;
+        Rating = rating;
         ThumbnailUrl = string.IsNullOrWhiteSpace(thumbnailUrl) ? null : thumbnailUrl.Trim();
     }
 
@@ -78,7 +78,7 @@ public class Episode : BaseEntity, IHaveDomainEvents
         int episodeNumber,
         bool isStandalone,
         int? runtimeMinutes = null,
-        double? imdbRating = null,
+        double? rating = null,
         string? thumbnailUrl = null)
     {
         if (episodeNumber <= 0)
@@ -87,13 +87,13 @@ public class Episode : BaseEntity, IHaveDomainEvents
         if (runtimeMinutes is <= 0)
             throw new ArgumentOutOfRangeException(nameof(runtimeMinutes), "Runtime minutes must be greater than zero.");
 
-        if (imdbRating is < 0.0 or > 10.0)
-            throw new ArgumentOutOfRangeException(nameof(imdbRating), "IMDb rating must be between 0.0 and 10.0.");
+        if (rating is < 0.0 or > 10.0)
+            throw new ArgumentOutOfRangeException(nameof(rating), "Rating must be between 0.0 and 10.0.");
 
         EpisodeNumber = episodeNumber;
         IsStandalone = isStandalone;
         RuntimeMinutes = runtimeMinutes;
-        ImdbRating = imdbRating;
+        Rating = rating;
         ThumbnailUrl = string.IsNullOrWhiteSpace(thumbnailUrl) ? null : thumbnailUrl.Trim();
 
         RaiseUpdatedEvent();
@@ -197,6 +197,6 @@ public class Episode : BaseEntity, IHaveDomainEvents
         if (_pendingCreatedSeriesId.HasValue || GetDomainEvents().Any(e => e is EpisodeCreatedDomainEvent or EpisodeUpdatedDomainEvent or EpisodeDeletedDomainEvent))
             return;
 
-        RaiseDomainEvent(new EpisodeUpdatedDomainEvent(Id, EpisodeNumber, IsStandalone, RuntimeMinutes, ImdbRating));
+        RaiseDomainEvent(new EpisodeUpdatedDomainEvent(Id, EpisodeNumber, IsStandalone, RuntimeMinutes, Rating));
     }
 }

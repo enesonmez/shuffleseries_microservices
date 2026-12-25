@@ -49,13 +49,13 @@ public sealed class CreateMovieCommandValidator : AbstractValidator<CreateMovieC
         RuleFor(x => x.Director)
             .MaximumLength(150).WithMessage("Director cannot exceed 150 characters.");
 
-        RuleFor(x => x.ImdbRating)
-            .InclusiveBetween(0.0, 10.0).When(x => x.ImdbRating.HasValue)
-            .WithMessage("IMDb rating must be between 0.0 and 10.0.");
+        RuleFor(x => x.Rating)
+            .InclusiveBetween(0.0, 10.0).When(x => x.Rating.HasValue)
+            .WithMessage("Rating must be between 0.0 and 10.0.");
 
-        RuleFor(x => x.ImdbVotes)
-            .GreaterThanOrEqualTo(0).When(x => x.ImdbVotes.HasValue)
-            .WithMessage("IMDb votes cannot be negative.");
+        RuleFor(x => x.VoteCount)
+            .GreaterThanOrEqualTo(0).When(x => x.VoteCount.HasValue)
+            .WithMessage("Vote count cannot be negative.");
 
         RuleFor(x => x.Platforms)
             .Must(platforms => platforms == null || platforms.Count <= 50)

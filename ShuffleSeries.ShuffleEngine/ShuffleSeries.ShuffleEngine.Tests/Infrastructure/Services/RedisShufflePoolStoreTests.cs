@@ -12,15 +12,15 @@ public class RedisShufflePoolStoreTests
 {
     private static ShuffleMediaSnapshot CreateMovie(
         Guid id,
-        double imdbRating = 8.5,
+        double rating = 8.5,
         bool safetyNet = true) =>
         new(
             Id: id,
             Kind: ShuffleMediaKind.Movie,
             TmdbId: 100,
             ImdbId: "tt0000100",
-            ImdbRating: imdbRating,
-            ImdbVotes: 150_000,
+            Rating: rating,
+            VoteCount: 150_000,
             ReleaseYear: 2020,
             PosterUrl: "https://img/poster.jpg",
             BackdropUrl: null,
@@ -77,7 +77,7 @@ public class RedisShufflePoolStoreTests
         var oldTicks = new DateTime(2026, 11, 27, 10, 0, 0, DateTimeKind.Utc).Ticks;
         var newTicks = new DateTime(2026, 11, 27, 11, 0, 0, DateTimeKind.Utc).Ticks;
 
-        var movie = CreateMovie(mediaId, imdbRating: 6.8, safetyNet: false);
+        var movie = CreateMovie(mediaId, rating: 6.8, safetyNet: false);
 
         var readBatchMock = new Mock<IBatch>();
         readBatchMock

@@ -18,9 +18,9 @@ public class ShuffleCardSelectorTests
         var cards = DrawMany(catalog, random);
 
         Share(cards, c => c.IsHiddenGem).Should().BeApproximately(ShuffleDomainConstants.HiddenGemShare, 0.03);
-        Share(cards, c => c.ImdbRating >= 7.5).Should().BeGreaterThan(0.45);
-        Share(cards, c => c.ImdbRating < 6.0).Should().BeLessThan(0.10);
-        Share(catalog, c => c.ImdbRating < 6.0).Should().BeGreaterThan(0.25, "the catalog itself must contain plenty of weak titles");
+        Share(cards, c => c.Rating >= 7.5).Should().BeGreaterThan(0.45);
+        Share(cards, c => c.Rating < 6.0).Should().BeLessThan(0.10);
+        Share(catalog, c => c.Rating < 6.0).Should().BeGreaterThan(0.25, "the catalog itself must contain plenty of weak titles");
         cards.Distinct().Count().Should().BeGreaterThan(100, "the wheel must stay surprising");
     }
 

@@ -48,8 +48,8 @@ public sealed class CreateMovieCommandHandler
             request.RuntimeMinutes,
             request.PosterUrl,
             request.BackdropUrl,
-            request.ImdbRating,
-            request.ImdbVotes,
+            request.Rating,
+            request.VoteCount,
             request.Director);
 
         movie.AddOrUpdateTranslation(

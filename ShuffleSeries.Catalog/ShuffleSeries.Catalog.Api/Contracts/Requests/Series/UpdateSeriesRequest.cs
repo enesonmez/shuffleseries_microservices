@@ -8,7 +8,7 @@ public sealed record UpdateSeriesRequest(
     int ReleaseYear,
     SeriesType SeriesType,
     int TotalSeasons,
-    double? ImdbRating = null,
-    int? ImdbVotes = null,
+    double? Rating = null,
+    int? VoteCount = null,
     string? PosterUrl = null,
     string? BackdropUrl = null);

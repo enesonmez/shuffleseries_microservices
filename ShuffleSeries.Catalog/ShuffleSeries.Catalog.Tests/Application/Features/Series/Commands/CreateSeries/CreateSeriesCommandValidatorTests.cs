@@ -19,8 +19,8 @@ public class CreateSeriesCommandValidatorTests
         Title: "Breaking Bad",
         Overview: "A high school chemistry teacher turned methamphetamine producer.",
         Tagline: "Remember my name",
-        ImdbRating: 9.5,
-        ImdbVotes: 2000000,
+        Rating: 9.5,
+        VoteCount: 2000000,
         TotalSeasons: 5);
 
     [Fact]
@@ -201,24 +201,24 @@ public class CreateSeriesCommandValidatorTests
     [Theory]
     [InlineData(-0.1)]
     [InlineData(10.1)]
-    public void Validate_WithInvalidImdbRating_ShouldHaveValidationError(double invalidRating)
+    public void Validate_WithInvalidRating_ShouldHaveValidationError(double invalidRating)
     {
-        var command = CreateValidCommand() with { ImdbRating = invalidRating };
+        var command = CreateValidCommand() with { Rating = invalidRating };
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbRating)
-              .WithErrorMessage("IMDb puanı 0 ile 10 arasında olmalıdır.");
+        result.ShouldHaveValidationErrorFor(x => x.Rating)
+              .WithErrorMessage("Puan 0 ile 10 arasında olmalıdır.");
     }
 
     [Fact]
-    public void Validate_WithNegativeImdbVotes_ShouldHaveValidationError()
+    public void Validate_WithNegativeVoteCount_ShouldHaveValidationError()
     {
-        var command = CreateValidCommand() with { ImdbVotes = -5 };
+        var command = CreateValidCommand() with { VoteCount = -5 };
 
         var result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.ImdbVotes)
-              .WithErrorMessage("IMDb oy sayısı 0 veya daha büyük olmalıdır.");
+        result.ShouldHaveValidationErrorFor(x => x.VoteCount)
+              .WithErrorMessage("Oy sayısı 0 veya daha büyük olmalıdır.");
     }
 }
