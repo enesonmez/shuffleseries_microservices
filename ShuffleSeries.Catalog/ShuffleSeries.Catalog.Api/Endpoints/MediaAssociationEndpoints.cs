@@ -56,6 +56,7 @@ public static class MediaAssociationEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("RemoveMediaPlatform")
+            .RequiresQueryParameter("country")
             .ProducesValidationProblem()
             .WithSummary("Medyadan yayın platformu bağını kaldırır")
             .Produces(StatusCodes.Status204NoContent)

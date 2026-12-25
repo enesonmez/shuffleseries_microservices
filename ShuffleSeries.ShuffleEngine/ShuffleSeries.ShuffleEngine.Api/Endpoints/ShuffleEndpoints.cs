@@ -154,6 +154,7 @@ public static class ShuffleEndpoints
     private static RouteHandlerBuilder ProducesCards(this RouteHandlerBuilder builder) =>
         builder
             .Produces<ShuffleCardsResponse>(StatusCodes.Status200OK)
+            .RequiresQueryParameter("country")
             .ProducesValidationProblem()
             .ProducesSecurityAndErrorProblems()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);

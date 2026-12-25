@@ -45,6 +45,7 @@ public static class PlatformEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogPlatforms)
             .WithName("GetActivePlatforms")
+            .RequiresQueryParameter("country")
             .WithSummary("Bir ülkedeki aktif platformları listeler")
             .WithDescription("Verilen ülkede (?country=TR, zorunlu) hizmet veren aktif platformları listeler. Read-Through Memory Cache ile önbelleklenir.")
             .Produces<IReadOnlyList<PlatformResponse>>(StatusCodes.Status200OK)

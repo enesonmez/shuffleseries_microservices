@@ -69,6 +69,7 @@ public static class MovieEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogMovies)
             .WithName("GetMovieById")
+            .RequiresQueryParameter("country")
             .WithSummary("ID'ye göre film detayını getirir")
             .WithDescription("Film zengin detaylarını (çeviri, platform, mood ve türler) döner. Platformlar ?country= ülkesine göre süzülür (zorunlu). ?lang= ve Accept-Language destekler.")
             .Produces<MovieDetailResponse>(StatusCodes.Status200OK)
