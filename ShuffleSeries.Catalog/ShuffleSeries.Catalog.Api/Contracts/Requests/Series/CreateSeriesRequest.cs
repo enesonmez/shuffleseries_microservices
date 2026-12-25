@@ -1,5 +1,5 @@
-using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Application.Common.Models;
+using ShuffleSeries.Catalog.Domain.Enums;
 
 namespace ShuffleSeries.Catalog.Api.Contracts.Requests.Series;
 

@@ -1,6 +1,6 @@
-using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Events;
+using ShuffleSeries.Catalog.Domain.Exceptions;
 
 namespace ShuffleSeries.Catalog.Tests.Domain.Entities;
 

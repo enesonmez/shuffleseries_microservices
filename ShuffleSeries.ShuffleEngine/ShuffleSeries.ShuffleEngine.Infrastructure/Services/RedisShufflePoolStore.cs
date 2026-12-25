@@ -1,7 +1,7 @@
-using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using System.Globalization;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Application.Common.Models;

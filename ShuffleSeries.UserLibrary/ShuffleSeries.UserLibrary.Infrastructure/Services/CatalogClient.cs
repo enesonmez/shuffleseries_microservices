@@ -1,8 +1,8 @@
-using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using Google.Protobuf.Collections;
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using ShuffleSeries.Shared.Core.Application.Requests;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.UserLibrary.Application.Common.Interfaces;
 using ShuffleSeries.UserLibrary.Domain.Entities;
 using ShuffleSeries.UserLibrary.Domain.Enums;

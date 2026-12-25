@@ -1,8 +1,8 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.UserLibrary.Application.Features.Library.Responses;
 using ShuffleSeries.UserLibrary.Domain.Entities;
 using ShuffleSeries.UserLibrary.Domain.Enums;
 using ShuffleSeries.UserLibrary.Domain.Repositories;
-using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.UserLibrary.Application.Features.Library.Queries.GetLibrary;
 

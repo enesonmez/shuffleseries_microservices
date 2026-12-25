@@ -1,7 +1,7 @@
-using ShuffleSeries.Catalog.Domain.Exceptions;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using ShuffleSeries.Catalog.Domain.Events;
+using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 

@@ -1,6 +1,6 @@
 using FluentValidation;
-using ShuffleSeries.ShuffleEngine.Application.Common.Validators;
 using ShuffleSeries.Shared.Core.Application.Validators;
+using ShuffleSeries.ShuffleEngine.Application.Common.Validators;
 
 namespace ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards;
 

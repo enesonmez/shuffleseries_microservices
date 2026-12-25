@@ -1,3 +1,4 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Application.Common.Models;
 using ShuffleSeries.ShuffleEngine.Application.Common.Services;
@@ -5,7 +6,6 @@ using ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Responses
 using ShuffleSeries.ShuffleEngine.Domain.Enums;
 using ShuffleSeries.ShuffleEngine.Domain.Exceptions;
 using ShuffleSeries.ShuffleEngine.Domain.Models;
-using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards;
 
