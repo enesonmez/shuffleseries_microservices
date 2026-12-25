@@ -7,6 +7,7 @@
 | Unutulmuş cihazın ölü token'ı kullanıcının bütün oturumlarını kapatıyordu | `RefreshTokenCommandHandler`: oturumu çıkışla veya toplu iptalle bitmiş token yalnızca `INVALID_REFRESH_TOKEN` alır |
 | Çıkış, rotasyon kaydını silebiliyordu | `RefreshToken.Revoke` ilk iptal kaydını değiştirmez |
 | Yanıtı kaybolmuş refresh'ten sonra çıkış, halef token'ı açık bırakıyordu | `User.RevokeRefreshToken` bu durumda halefi iptal eder |
+| Hırsız token'ı iki kez döndürdükten sonra yapılan çıkış, onun oturumunu açık bırakıyordu | `RevokeTokenCommandHandler` bunu hırsızlık sayar: bütün oturumları kapatır, erişim token'larını kara listeye alır, yine `204` döner |
 
 ## Neden Yaptık?
 
@@ -47,6 +48,14 @@ Refresh token'lar bir zincirdir: her kullanım eskisini iptal eder, yerine yenis
 
 Bunun yan etkisi de kapatıldı: yanıtı kaybolmuş bir refresh'ten sonra eski token'la çıkış yapılırsa halefi de iptal edilir. Aksi hâlde eski token 30 saniyelik pencere içinde oturumu geri açabilirdi.
 
+### Çıkışta hırsızlık tespiti
+
+Kurban eski token'la çıkış yapınca uygulaması token'ı siler, yani hırsızlığı gösterecek bir refresh bir daha gelmez. Bu yüzden kanıt çıkış anında değerlendirilir (`User.IsContinuedBySomeoneElse`).
+
+* **Ölçüt:** Sunulan token'ın halefi de rotasyona girmiş olmalı. Yalnızca iptal edilmiş halef, yanıtı kaybolduğu için tekrarlanan çıkıştır ve hırsızlık değildir.
+* **Neden `204`?** Kullanıcı çıkmak istedi ve çıktı. Diğer cihazlar bir sonraki isteklerinde yeniden giriş ister.
+* **Kalan sınır:** Hırsız token'ı kurbanın çıkışından önce yalnızca bir kez döndürdüyse kanıt yoktur; bu durumda çıkış onun refresh token'ını iptal eder, erişim token'ı en çok süresi dolana kadar çalışır.
+
 ## Hangi Pattern'leri Kullandık?
 
 * **Refresh Token Rotation ve Reuse Detection:** Zincirin canlı ucu olabilecek her tekrar hâlâ bütün oturumları kapatır.
@@ -71,6 +80,8 @@ python3 e2e_tests/run_all.py
 | İki cihaz, parola değişimi, eski cihaz refresh; yeni oturum kalır (son yanıtı kaybolmuş cihaz dahil, PostgreSQL) | `RefreshToken_WhenForgottenDeviceReplaysAfterPasswordChange_ShouldKeepTheNewSession` |
 | Hırsız döndürdüğü token'la çıkış yapsa da hırsızlık yakalanır (PostgreSQL) | `RefreshToken_WhenThiefRevokesTheRotatedToken_ShouldStillDetectTheft` |
 | Yanıtı kaybolmuş refresh'ten sonra çıkış oturumu bitirir (PostgreSQL) | `RevokeToken_WhenLastRefreshResponseWasLost_ShouldEndTheSession_EvenWithinGrace` |
+| Hırsızın devam ettirdiği oturumdan çıkış bütün oturumları kapatır (PostgreSQL) | `RevokeToken_WhenThiefAlreadyUsedTheSuccessor_ShouldEndEverySession` |
+| Tekrarlanan çıkış diğer oturumlara dokunmaz (PostgreSQL) | `RevokeToken_WhenRepeatedAfterLostResponses_ShouldKeepOtherSessions` |
 | Çıkışla iptal edilmiş token yalnızca reddedilir | `Handle_WhenTokenWasRevokedByLogout_ShouldRejectOnlyPresentedToken` |
 | Toplu iptalden önceki rotasyonlu token yalnızca reddedilir | `Handle_WhenRotatedTokenIsOlderThanBulkRevocation_ShouldRejectOnlyPresentedToken` |
 | Halefin damgası eskiyse pencere içinde bile token dönmez | `Handle_WhenSuccessorHasStaleSecurityStamp_ShouldNotReturnIt_EvenWithinGrace` |

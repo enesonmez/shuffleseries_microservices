@@ -396,6 +396,16 @@ Authorization: Bearer {{AccessToken}}
   "accessToken": "{{AccessToken}}"
 }
 
+### 🟢 8.1b Başkasının Devam Ettirdiği Oturumdan Çıkış (POST - Çalınma Tespiti)
+# Ön koşul: 7.1'i {{RefreshToken}} ile, sonra dönen yeni refreshToken ile bir kez daha çalıştırın (hırsızın iki adımı).
+# Beklenen Sonuç: 204 No Content; kullanıcının bütün oturumları kapanır.
+POST {{Identity_HostAddress}}/api/auth/revoke
+Content-Type: application/json
+
+{
+  "refreshToken": "{{RefreshToken}}"
+}
+
 ### 🔴 8.2 Sistemde Olmayan Token'ı İptal Etmeye Çalışma (POST - Not Found)
 # Beklenen Sonuç: 404 Not Found -> code: "TOKEN_NOT_FOUND"
 POST {{Identity_HostAddress}}/api/auth/revoke

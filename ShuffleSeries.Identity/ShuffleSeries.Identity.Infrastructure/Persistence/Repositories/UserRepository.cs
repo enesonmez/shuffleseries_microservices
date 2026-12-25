@@ -75,7 +75,9 @@ internal sealed class UserRepository : IUserRepository
             .AsSplitQuery()
             .Include(u => u.UserRoles)
             .Include(u => u.UserPermissions)
-            .Include(u => u.RefreshTokens.Where(rt => rt.TokenHash == refreshTokenHash || (rt.RevokedAtUtc == null && rt.ExpiresAtUtc > now)))
+            .Include(u => u.RefreshTokens.Where(rt => rt.TokenHash == refreshTokenHash
+                || (rt.RevokedAtUtc == null && rt.ExpiresAtUtc > now)
+                || _context.RefreshTokens.Any(presented => presented.TokenHash == refreshTokenHash && presented.ReplacedByTokenHash == rt.TokenHash)))
             .FirstOrDefaultAsync(u => u.RefreshTokens.Any(rt => rt.TokenHash == refreshTokenHash), cancellationToken);
     }
 

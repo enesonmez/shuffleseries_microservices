@@ -57,7 +57,7 @@ We will not take action against research that follows this policy. Run the stack
 
 The reference is the [OWASP API Security Top 10](https://owasp.org/API-Security/). The rules for contributors are in [threat-modeling.md](.agents/rules/threat-modeling.md).
 
-- **Tokens:** refresh tokens are stored only as SHA-256 hashes and change on every use. Using an old one ends all sessions of that user, because it can mean theft. There are two exceptions: a repeat within 30 seconds, which covers a lost answer, and a token whose session was already ended by a sign-out or a password change. Such a token is only refused.
+- **Tokens:** refresh tokens are stored only as SHA-256 hashes and change on every use. Using an old one ends all sessions of that user, because it can mean theft. There are two exceptions: a repeat within 30 seconds, which covers a lost answer, and a token whose session was already ended by a sign-out or a password change. Such a token is only refused. Signing out with a token that someone else already continued also ends all sessions.
 - **Sign-out and password change:** the Gateway and the services refuse revoked access tokens, through Redis.
 - **Passwords:** stored as salted Argon2id hashes, with the cost OWASP recommends.
 - **Guessing:** sign-in endpoints accept 5 requests per second from one address, and 10 failed sign-ins for one account in 15 minutes lock it for a while. Identity also limits how many passwords it hashes at the same time, so an attack from many addresses does not stop token refresh or guest sessions.

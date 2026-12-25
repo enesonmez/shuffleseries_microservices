@@ -479,6 +479,19 @@ def run_all_tests():
         test_case("REVOKE", "Refresh with Revoked Token -> 401 Unauthorized", "POST", "/api/auth/refresh", 401,
                   body={"refreshToken": rev_refresh})
 
+    # Sign-out with a token that a thief already continued ends every session, the thief's included
+    stolen, _ = test_case("REVOKE", "Guest Session to be Stolen (200 OK)", "POST", "/api/auth/guest", 200)
+    thief, _ = test_case("REVOKE", "Thief Rotates the Stolen Token (200 OK)", "POST", "/api/auth/refresh", 200,
+                         body={"refreshToken": stolen["refreshToken"]})
+    thief, _ = test_case("REVOKE", "Thief Rotates Again (200 OK)", "POST", "/api/auth/refresh", 200,
+                         body={"refreshToken": thief["refreshToken"]})
+    test_case("REVOKE", "Victim Signs Out with the Original Token (204 NoContent)", "POST", "/api/auth/revoke", 204,
+              body={"refreshToken": stolen["refreshToken"]})
+    test_case("REVOKE", "Thief Refresh after Victim Sign-Out -> 401", "POST", "/api/auth/refresh", 401,
+              body={"refreshToken": thief["refreshToken"]}, validate_fn=has_code("INVALID_REFRESH_TOKEN"))
+    test_case("REVOKE", "Thief Access Token after Victim Sign-Out -> 401 AUTH_TOKEN_REVOKED", "GET", "/api/auth/me", 401,
+              token=thief["accessToken"], validate_fn=has_code("AUTH_TOKEN_REVOKED"))
+
     # Non-existent refresh token -> 404 NotFound
     test_case("REVOKE", "Revoke Non-Existent Token -> 404 NotFound", "POST", "/api/auth/revoke", 404,
               body={"refreshToken": "non_existent_refresh_token_to_revoke_12345"})

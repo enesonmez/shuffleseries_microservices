@@ -566,9 +566,7 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
         // Arrange: the thief rotates the stolen token, then "logs out" with it to hide the rotation
         var victim = await CreateGuestAsync();
         var thief = await RefreshOkAsync(victim.RefreshToken);
-        thief = await RefreshOkAsync(thief.RefreshToken);
-        (await Client.PostAsJsonAsync("api/auth/revoke", new RevokeTokenRequest(victim.RefreshToken)))
-            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await RevokeOkAsync(victim.RefreshToken);
 
         // Act
         var replay = await RefreshAsync(victim.RefreshToken);
@@ -579,6 +577,40 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
     }
 
     [Fact]
+    public async Task RevokeToken_WhenThiefAlreadyUsedTheSuccessor_ShouldEndEverySession()
+    {
+        // Arrange: the thief is two rotations ahead when the victim signs out with the original token
+        var victim = await CreateGuestAsync();
+        var thief = await RefreshOkAsync((await RefreshOkAsync(victim.RefreshToken)).RefreshToken);
+
+        // Act
+        await RevokeOkAsync(victim.RefreshToken);
+
+        // Assert
+        await ShouldFailAsync(await RefreshAsync(thief.RefreshToken), HttpStatusCode.Unauthorized, "INVALID_REFRESH_TOKEN");
+        (await IsRevokedAsync(thief.AccessToken)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task RevokeToken_WhenRepeatedAfterLostResponses_ShouldKeepOtherSessions()
+    {
+        // Arrange: neither the refresh response nor the first sign-out response reached the tablet
+        const string email = "repeated.signout@shuffleseries.com";
+        var phone = await ReadOkAsync<AuthResponse>(
+            await Client.PostAsJsonAsync("api/auth/register", new RegisterRequest(email, "Password123!")));
+        var tablet = await LoginAsync(email, "Password123!");
+        await RefreshOkAsync(tablet.RefreshToken);
+
+        // Act
+        await RevokeOkAsync(tablet.RefreshToken);
+        await RevokeOkAsync(tablet.RefreshToken);
+
+        // Assert
+        (await IsRevokedAsync(phone.AccessToken)).Should().BeFalse();
+        await RefreshOkAsync(phone.RefreshToken);
+    }
+
+    [Fact]
     public async Task RevokeToken_WhenLastRefreshResponseWasLost_ShouldEndTheSession_EvenWithinGrace()
     {
         // Arrange: the client never saw the successor, so it signs out with the token it still has
@@ -586,8 +618,7 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
         var lost = await RefreshOkAsync(guest.RefreshToken);
 
         // Act
-        (await Client.PostAsJsonAsync("api/auth/revoke", new RevokeTokenRequest(guest.RefreshToken)))
-            .StatusCode.Should().Be(HttpStatusCode.NoContent);
+        await RevokeOkAsync(guest.RefreshToken);
 
         // Assert
         (await RefreshAsync(lost.RefreshToken)).StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -715,6 +746,10 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
 
     private async Task<AuthResponse> LoginAsync(string email, string password) =>
         await ReadOkAsync<AuthResponse>(await Client.PostAsJsonAsync("api/auth/login", new LoginRequest(email, password)));
+
+    private async Task RevokeOkAsync(string refreshToken) =>
+        (await Client.PostAsJsonAsync("api/auth/revoke", new RevokeTokenRequest(refreshToken)))
+            .StatusCode.Should().Be(HttpStatusCode.NoContent);
 
     private Task<HttpResponseMessage> RefreshAsync(string refreshToken) =>
         Client.PostAsJsonAsync("api/auth/refresh", new RefreshTokenRequest(refreshToken));

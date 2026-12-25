@@ -39,6 +39,15 @@ public sealed class RevokeTokenCommandHandler
         }
 
         var now = _timeProvider.GetUtcNow().UtcDateTime;
+        if (user.IsContinuedBySomeoneElse(incomingHash))
+        {
+            // Theft: the client forgets its token now, so no later refresh would reveal it. Sign-out itself still succeeds.
+            user.RevokeAllRefreshTokens(revokedAtUtc: now);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+            await _blacklistService.BlacklistUserTokensAsync(user.Id, _tokenService.AccessTokenLifetime, cancellationToken);
+            return;
+        }
+
         user.RevokeRefreshToken(incomingHash, revokedAtUtc: now);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
 

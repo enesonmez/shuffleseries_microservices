@@ -177,6 +177,18 @@ public class User : AggregateRoot
         && utcNow - token.RevokedAtUtc < gracePeriod
         && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.IsActiveAt(utcNow) && rt.SecurityStamp == SecurityStamp);
 
+    /// <summary>
+    /// True when the successor of <paramref name="tokenHash"/> was rotated too, although the caller still holds the old token:
+    /// someone else continued the session. Families that a bulk revocation already ended do not count.
+    /// </summary>
+    public bool IsContinuedBySomeoneElse(string tokenHash)
+    {
+        var token = _refreshTokens.FirstOrDefault(rt => rt.TokenHash == tokenHash);
+        return token?.ReplacedByTokenHash is { } successorHash
+            && token.SecurityStamp == SecurityStamp
+            && _refreshTokens.Any(rt => rt.TokenHash == successorHash && rt.ReplacedByTokenHash is not null);
+    }
+
     public void RevokeAllRefreshTokens(DateTime revokedAtUtc)
     {
         foreach (var token in _refreshTokens.Where(rt => rt.IsActiveAt(revokedAtUtc)))
