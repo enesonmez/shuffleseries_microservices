@@ -240,7 +240,8 @@ erDiagram
     Media {
         uuid Id PK
         int MediaType "1=Movie, 2=Series (TPH Discriminator)"
-        string ImdbId UK "Unique partial index where not null"
+        int TmdbId UK "Unique per MediaType, active rows only"
+        string ImdbId UK "Unique, active rows only"
         double Rating
         int VoteCount
         int ReleaseYear "Indexed"
@@ -414,8 +415,9 @@ Film (`Movie`) ve Dizi (`Series`) varlıklarını tek bir tabloda polimorfik ola
 | Kolon Adı | Veri Tipi | Nullable | Varsayılan | Açıklama / Kısıtlar |
 | :--- | :--- | :--- | :--- | :--- |
 | `Id` | `uuid` | Hayır | `gen_random_uuid()` | **Primary Key** |
-| `MediaType` | `integer` | Hayır | - | **TPH Discriminator**: `1 = Movie`, `2 = Series`. |
-| `ImdbId` | `varchar(20)` | Evet | `NULL` | IMDb ID'si (`tt1375666`). **Unique Partial Index:** `WHERE "IsDeleted" = false AND "ImdbId" IS NOT NULL`. |
+| `MediaType` | `integer` | Hayır | - | **TPH Discriminator**: `1 = Movie`, `2 = Series`. `CreatedAtUtc` ile birlikte kısmi indekslidir (`WHERE "IsDeleted" = false`). |
+| `TmdbId` | `integer` | Hayır | - | TMDB ID'si (`27205`), 0'dan büyük olmalıdır. **Unique Partial Index:** `(MediaType, TmdbId) WHERE "IsDeleted" = false`; TMDB'de bir film ile bir dizi aynı numarayı taşıyabilir. |
+| `ImdbId` | `varchar(20)` | Hayır | - | IMDb ID'si (`tt1375666`). **Unique Partial Index:** `WHERE "IsDeleted" = false`. |
 | `Rating` | `double precision` | Evet | `NULL` | Yapımın puanı (0.0 - 10.0). Kaynaktan bağımsızdır; IMDb puanı olarak gösterilmez |
 | `VoteCount` | `integer` | Evet | `NULL` | Puanı oluşturan oy adedi |
 | `ReleaseYear` | `integer` | Hayır | - | Çıkış yılı. Filtreleme ve arama için B-Tree indeksli. |
@@ -425,7 +427,9 @@ Film (`Movie`) ve Dizi (`Series`) varlıklarını tek bir tabloda polimorfik ola
 | `Director` | `varchar(150)` | Evet | `NULL` | **Movie özel kolonu:** Yönetmen adı |
 | `SeriesType` | `integer` | Evet | `NULL` | **Series özel kolonu:** `1 = Standard`, `2 = EpisodicAnthology`, `3 = SeasonalAnthology` |
 | `TotalSeasons` | `integer` | Evet | `0` | **Series özel kolonu:** Toplam sezon adedi |
-| `IsDeleted` | `boolean` | Hayır | `false` | Soft Delete bayrağı. B-Tree indeksli. |
+| `IsDeleted` | `boolean` | Hayır | `false` | Soft Delete bayrağı. Kendi indeksi yoktur, kısmi indekslerin koşuludur. |
+| `DeletedAtUtc` | `timestamp with time zone` | Evet | `NULL` | Silinme tarihi (UTC) |
+| `DeletedBy` | `text` | Evet | `NULL` | Silen kullanıcı / servis |
 | `CreatedAtUtc` | `timestamp with time zone` | Hayır | - | Oluşturulma tarihi (UTC) |
 | `CreatedBy` | `text` | Evet | `NULL` | Oluşturan kullanıcı / servis |
 | `ModifiedAtUtc`| `timestamp with time zone` | Evet | `NULL` | Son güncellenme tarihi (UTC) |
