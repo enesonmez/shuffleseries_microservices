@@ -32,7 +32,7 @@ public class UpdatePlatformCommandHandlerTests
     {
         // Arrange
         var platformId = Guid.NewGuid();
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"]);
         var command = new UpdatePlatformCommand(
             platformId,
             "Netflix Updated",
@@ -40,6 +40,7 @@ public class UpdatePlatformCommandHandlerTests
             "https://example.com/logo2.svg",
             "https://example.com/inact2.svg",
             "https://netflix.com/tr",
+            ["TR"],
             "netflix://",
             2);
 
@@ -65,7 +66,7 @@ public class UpdatePlatformCommandHandlerTests
     {
         // Arrange
         var platformId = Guid.NewGuid();
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"]);
         var command = new UpdatePlatformCommand(
             platformId,
             "Netflix Rebranded",
@@ -73,6 +74,7 @@ public class UpdatePlatformCommandHandlerTests
             "https://example.com/logo2.svg",
             "https://example.com/inact2.svg",
             "https://netflix.com/tr",
+            ["TR"],
             null,
             1);
 
@@ -100,6 +102,7 @@ public class UpdatePlatformCommandHandlerTests
             "https://example.com/logo.svg",
             "https://example.com/inact.svg",
             "https://netflix.com",
+            ["TR"],
             null,
             0);
 
@@ -120,7 +123,7 @@ public class UpdatePlatformCommandHandlerTests
     {
         // Arrange
         var platformId = Guid.NewGuid();
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"]);
         var command = new UpdatePlatformCommand(
             platformId,
             "Netflix Prime",
@@ -128,6 +131,7 @@ public class UpdatePlatformCommandHandlerTests
             "https://example.com/logo.svg",
             "https://example.com/inact.svg",
             "https://netflix.com",
+            ["TR"],
             null,
             0);
 

@@ -8,7 +8,7 @@ public class AddEpisodePlatformCommandValidatorTests
     public void Validate_WhenInvalid_ShouldHaveValidationErrors()
     {
         var validator = new AddEpisodePlatformCommandValidator();
-        var invalidCommand = new AddEpisodePlatformCommand(Guid.Empty, Guid.Empty, "not-a-valid-url", "ftp://invalid-scheme");
+        var invalidCommand = new AddEpisodePlatformCommand(Guid.Empty, Guid.Empty, "TR", "not-a-valid-url", "ftp://invalid-scheme");
 
         var result = validator.Validate(invalidCommand);
 

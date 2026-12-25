@@ -22,7 +22,7 @@ public class GetLibraryQueryHandlerTests
         items
             .Setup(i => i.GetPageAsync(It.IsAny<Guid>(), status, LibraryMediaKind.Movie, 2, 20, It.IsAny<CancellationToken>()))
             .ReturnsAsync(([], totalCount));
-        var query = new GetLibraryQuery(Guid.NewGuid(), status, "tr")
+        var query = new GetLibraryQuery(Guid.NewGuid(), status, "tr", "TR")
         {
             Kind = LibraryMediaKind.Movie,
             PageNumber = 2,

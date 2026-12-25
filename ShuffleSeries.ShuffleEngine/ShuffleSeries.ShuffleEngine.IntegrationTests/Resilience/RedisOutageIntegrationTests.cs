@@ -46,7 +46,7 @@ public class RedisOutageIntegrationTests(ShuffleEngineApiFactory factory)
             var stopwatch = Stopwatch.StartNew();
             await DrawAsync("movies");
             stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromMilliseconds(500));
-            (await Client.GetAsync($"/api/shuffle/similar/{Guid.NewGuid()}")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+            (await Client.GetAsync($"/api/shuffle/similar/{Guid.NewGuid()}?country=TR")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
             await scope.ServiceProvider.GetRequiredService<IMessageBus>()
                 .EndpointFor(new Uri($"rabbitmq://queue/{ShuffleEngine.Infrastructure.DependencyInjection.InboundQueueName}"))
@@ -65,7 +65,7 @@ public class RedisOutageIntegrationTests(ShuffleEngineApiFactory factory)
     }
 
     private async Task<ShuffleCardsResponse> DrawAsync(string path) =>
-        (await Client.GetFromJsonAsync<ShuffleCardsResponse>($"/api/shuffle/{path}"))!;
+        (await Client.GetFromJsonAsync<ShuffleCardsResponse>($"/api/shuffle/{InTurkey(path)}"))!;
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition, string because)
     {
@@ -82,4 +82,7 @@ public class RedisOutageIntegrationTests(ShuffleEngineApiFactory factory)
 
         Assert.Fail(because);
     }
+
+    private static string InTurkey(string path) =>
+        path.Contains("country=") ? path : path + (path.Contains('?') ? '&' : '?') + "country=TR";
 }

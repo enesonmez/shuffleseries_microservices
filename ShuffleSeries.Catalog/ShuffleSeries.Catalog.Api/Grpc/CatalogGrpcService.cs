@@ -202,7 +202,6 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         if (item.TotalSeasons.HasValue)
             model.TotalSeasons = item.TotalSeasons.Value;
 
-        model.PlatformIds.AddRange(item.PlatformIds.Select(id => id.ToString()));
         model.MoodIds.AddRange(item.MoodIds.Select(id => id.ToString()));
         model.GenreIds.AddRange(item.GenreIds.Select(id => id.ToString()));
         model.PlatformLinks.AddRange(item.PlatformLinks.Select(MapToPlatformLink));
@@ -238,7 +237,6 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
         if (item.ThumbnailUrl is not null)
             model.ThumbnailUrl = item.ThumbnailUrl;
 
-        model.PlatformIds.AddRange(item.PlatformIds.Select(id => id.ToString()));
         model.MoodIds.AddRange(item.MoodIds.Select(id => id.ToString()));
         model.GenreIds.AddRange(item.GenreIds.Select(id => id.ToString()));
         model.PlatformLinks.AddRange(item.PlatformLinks.Select(MapToPlatformLink));
@@ -268,7 +266,8 @@ public sealed class CatalogGrpcService : CatalogGrpc.CatalogGrpcBase
             PlatformName = link.PlatformName,
             PlatformSlug = link.PlatformSlug,
             LogoUrl = link.LogoUrl,
-            WebUrl = link.WebUrl
+            WebUrl = link.WebUrl,
+            CountryCode = link.CountryCode
         };
 
         if (link.AppSchemeUrl is not null)

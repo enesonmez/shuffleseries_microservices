@@ -255,7 +255,7 @@ def run_all_gateway_tests():
     test_case("ROUTING", "GET", "/identity-api/openapi/v1.json", 200, "Identity OpenAPI v3 Specification via Gateway",
               validator=lambda s, b, h: "openapi" in b or "paths" in b)
 
-    test_case("ROUTING", "GET", "/api/catalog/platforms", 200, "Catalog Route Forwarding (/api/catalog/platforms)",
+    test_case("ROUTING", "GET", "/api/catalog/platforms?country=TR", 200, "Catalog Route Forwarding (/api/catalog/platforms)",
               token=standard_token, validator=lambda s, b, h: isinstance(b, list))
 
     test_case("ROUTING", "POST", "/api/auth/guest", 200, "Identity Route Forwarding (/api/auth/guest)",
@@ -347,7 +347,7 @@ def run_all_gateway_tests():
               token=tampered_token,
               validator=lambda s, b, h: isinstance(b, dict) and b.get("code") == "AUTH_UNAUTHORIZED")
 
-    test_case("AUTH-EDGE", "GET", "/api/catalog/platforms", 200, "Protected Route with Valid Token -> Auth Passes at Edge (200 OK)",
+    test_case("AUTH-EDGE", "GET", "/api/catalog/platforms?country=TR", 200, "Protected Route with Valid Token -> Auth Passes at Edge (200 OK)",
               token=standard_token,
               validator=lambda s, b, h: isinstance(b, list))
 
@@ -406,6 +406,9 @@ def run_all_gateway_tests():
               validator=lambda s, b, h: isinstance(b, dict) and b.get("code") == "AUTH_TOKEN_REVOKED")
 
     redis_cli_del(cat_redis_key)
+
+    # 6.4b Artwork is public: Catalog itself answers 404 for a missing file, not 401 at the edge
+    test_case("ROUTING", "GET", "/assets/moods/missing.webp", 404, "Public Assets Route Needs No Token")
 
     # 6.5 Anonymous Request against /api/catalog/platforms (Edge Auth Policy - SEC-V2-01)
     test_case("BLACKLIST", "GET", "/api/catalog/platforms", 401, "Anonymous Request against Catalog Route -> 401 Unauthorized (Edge Gate)",

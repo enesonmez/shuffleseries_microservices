@@ -107,7 +107,7 @@ public class ObservabilityAndHealthIntegrationTests : CatalogIntegrationTestBase
         // Arrange
         var customCorrelationId = "corr-error-trace-777";
         var nonExistentId = Guid.NewGuid();
-        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/catalog/series/{nonExistentId}");
+        var request = new HttpRequestMessage(HttpMethod.Get, $"/api/catalog/series/{nonExistentId}?country=TR");
         request.Headers.Add(CorrelationIdConstants.HeaderName, customCorrelationId);
 
         // Act

@@ -1,3 +1,4 @@
+using ShuffleSeries.Catalog.Application.Common.Models;
 using ShuffleSeries.Catalog.Domain.Enums;
 
 namespace ShuffleSeries.Catalog.Application.Features.Series.Commands.CreateSeries;
@@ -16,6 +17,6 @@ public sealed record CreateSeriesCommand(
     double? ImdbRating = null,
     int? ImdbVotes = null,
     int TotalSeasons = 0,
-    IReadOnlyList<Guid>? PlatformIds = null,
+    IReadOnlyList<PlatformCountrySelection>? Platforms = null,
     IReadOnlyList<Guid>? MoodIds = null,
     IReadOnlyList<Guid>? GenreIds = null);

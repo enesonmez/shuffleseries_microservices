@@ -142,6 +142,7 @@ Motor, her rulet çevirme isteğinde 4 farklı veri katmanını değerlendirir:
 Algoritma saf bir rastgele seçim yapmaz; 3 aşamalı bir süzgeçten geçer:
 
 Aşama 1: Sert Filtreleme (Candidate Generation / Hard Filtering)
+- Ülke Filtresi: Yalnızca kullanıcının ülkesinde izlenebilen içerikler havuza alınır; platform seçilmese de geçerlidir. Ülkeyi istemci gönderir (telefonun bölgesinden önerilir, kullanıcı değiştirebilir). Dil ile ülke birbirinden bağımsızdır.
 - Platform Filtresi: Yalnızca kullanıcının profilinde aktif olan platformlarda yayınlanan içerikler havuza alınır (MediaPlatforms).
 - Mod Filtresi: Seçilen moda göre Movie, Series veya Episode.IsStandalone == true olan yapımlar ayrıştırılır.
 - Ruh Hali Filtresi: Yalnızca kullanıcının seçtiği Mood etiketine sahip yapımlar (MediaMoods) çekilir.
@@ -198,7 +199,7 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 2. Ruh Hali Modları (Mood): Kullanıcı psikolojisine ve anlık hissiyatına odaklanan özgün deneyim havuzlarıdır. Shuffle Engine rulet algoritmasının ana itici gücüdür. Ruh halleri klasik tür isimleriyle değil, özgün his başlıklarıyla sunulur ve altında hangi klasik türleri kapsadığı açıkça belirtilir:
 - Kafa Dağıtmalık: Çerezlik, yormayan komedi ve sitcomlar.
 - İçini Isıtanlar: Sıcak romantizm, dostluk, aile ve moral düzelten naif hikayeler.
-- Beyin Yakanlar: Karmaşık kurgulu, zaman yolculuğu veya mind-fuck filmler/diziler.
+- Beyin Yakanlar: Karmaşık kurgulu, zaman yolculuklu ve ters köşe yapan filmler/diziler.
 - Zeka Oyunları: Katil kim bulmacaları (whodunnit), dedektiflik, organize suç ve akıl almaz soygunlar.
 - Gaza Getirenler: Yüksek aksiyon, intikam ve dövüş odaklı yapımlar.
 - Gerim Gerim Gerenler: Yüksek tansiyonlu thriller ve korku yapımları.
@@ -215,6 +216,7 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 | **Listeye Eklenen İçerik** | Kalıcı Muafiyet | Sağa kaydırılan veya listeye eklenen yapımlar ana rulet havuzundan tamamen çıkarılır. |
 | **Listemden Shuffle Barajı** | Minimum 3 İçerik | İzleyeceklerim listesinde 3'ten az içerik varsa rulet başlatılmaz, boş durum rehberi açılır. |
 | **Katalogdan Silinen İçerik** | Listede Gizlenir | Katalogdan kaldırılan yapım "İzleyeceklerim" ve "İzlediklerim" listelerinde görünmez, sayılmaz; kullanıcının kaydı silinmez. |
+| **Ülkede İzlenemeyen İçerik** | Listede Kalır | Kullanıcı ülke değiştirince kayıtlı yapım listede kalır, izleme bağlantısı gösterilmez; rulette çıkmaz. |
 | **Derin Bağlantı (Deep Link)** | Native App Scheme -> Web Fallback | "Hemen İzle" butonu cihazda yüklü platform uygulamasını (`nflx://` vb.) doğrudan ilgili içerikte açar. |
 | **Ön Yükleme (Prefetch Buffer)** | 3 - 5 Kart | İstemci sıfır gecikmeli kaydırma için sonraki kartları arka planda önceden belleğe alır. |
 | **Sıfır Sonuç (Zero-Result)** | Akıllı Öneri (Fallback) | Havuz tükendiğinde beyaz ekran yerine katalogda en çok birlikte geçen ruh hali ve platform genişletme önerisi sunulur. |

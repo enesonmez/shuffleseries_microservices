@@ -21,7 +21,7 @@ public class AddEpisodePlatformCommandHandlerTests
     }
 
     private static Platform CreateSamplePlatform() =>
-        Platform.Create("Netflix", "netflix", "https://netflix.com/logo.png", "https://netflix.com/off.png", "https://netflix.com");
+        Platform.Create("Netflix", "netflix", "https://netflix.com/logo.png", "https://netflix.com/off.png", "https://netflix.com", ["TR"]);
 
     [Fact]
     public async Task Handle_WhenValid_ShouldAddPlatformAndSaveChanges()
@@ -39,7 +39,7 @@ public class AddEpisodePlatformCommandHandlerTests
             _platformRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new AddEpisodePlatformCommand(episode.Id, platform.Id, "https://netflix.com/watch/123", "nflx://watch/123");
+        var command = new AddEpisodePlatformCommand(episode.Id, platform.Id, "TR", "https://netflix.com/watch/123", "nflx://watch/123");
 
         await handler.Handle(command, CancellationToken.None);
 
@@ -57,7 +57,7 @@ public class AddEpisodePlatformCommandHandlerTests
     {
         var episode = CreateSampleEpisode();
         var platform = CreateSamplePlatform();
-        episode.AddPlatform(platform.Id, "https://netflix.com/watch/old", "nflx://watch/old");
+        episode.AddPlatform(platform.Id, "TR", "https://netflix.com/watch/old", "nflx://watch/old");
 
         _episodeRepositoryMock.Setup(x => x.GetByIdWithDetailsAsync(episode.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(episode);
@@ -69,7 +69,7 @@ public class AddEpisodePlatformCommandHandlerTests
             _platformRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new AddEpisodePlatformCommand(episode.Id, platform.Id, "https://netflix.com/watch/updated", "nflx://watch/updated");
+        var command = new AddEpisodePlatformCommand(episode.Id, platform.Id, "TR", "https://netflix.com/watch/updated", "nflx://watch/updated");
 
         var act = () => handler.Handle(command, CancellationToken.None);
 
@@ -90,7 +90,7 @@ public class AddEpisodePlatformCommandHandlerTests
             _platformRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new AddEpisodePlatformCommand(nonExistentId, Guid.NewGuid(), "https://netflix.com/watch/123");
+        var command = new AddEpisodePlatformCommand(nonExistentId, Guid.NewGuid(), "TR", "https://netflix.com/watch/123");
 
         var act = () => handler.Handle(command, CancellationToken.None);
 
@@ -113,7 +113,7 @@ public class AddEpisodePlatformCommandHandlerTests
             _platformRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new AddEpisodePlatformCommand(episode.Id, nonExistentPlatformId, "https://netflix.com/watch/123");
+        var command = new AddEpisodePlatformCommand(episode.Id, nonExistentPlatformId, "TR", "https://netflix.com/watch/123");
 
         var act = () => handler.Handle(command, CancellationToken.None);
 

@@ -65,8 +65,7 @@ public class MediaRatedEventHandlerTests
 
         var fetched = new ShuffleMediaSnapshot(
             mediaId, ShuffleMediaKind.Movie, 100, "tt0100000", 6.2, 5000, 2020,
-            "https://img/m.jpg", null, 100, "Jane Doe", null, null, 6.0, false,
-            [], [moodId], [], [], new Dictionary<string, ShuffleLocalizedText>());
+            "https://img/m.jpg", null, 100, "Jane Doe", null, null, 6.0, false, [moodId], [], [], new Dictionary<string, ShuffleLocalizedText>());
 
         var catalogMock = new Mock<ICatalogSyncGrpcClient>();
         catalogMock.Setup(x => x.GetMediaByIdAsync(mediaId, It.IsAny<CancellationToken>())).ReturnsAsync(fetched);

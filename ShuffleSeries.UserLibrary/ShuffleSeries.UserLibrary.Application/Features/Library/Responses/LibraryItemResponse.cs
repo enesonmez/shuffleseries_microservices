@@ -7,6 +7,7 @@ namespace ShuffleSeries.UserLibrary.Application.Features.Library.Responses;
 /// <summary>
 /// A row of the watchlist or of the watched list. <c>BackdropUrl</c> is the landscape image (for an episode its own still)
 /// and can be missing. <c>MoodId</c> is the mood the user was browsing when they added the title, when it is known.
+/// <c>Platforms</c> is empty when the title cannot be watched in the requested country; the row stays in the list.
 /// </summary>
 public sealed record LibraryItemResponse(
     Guid MediaId,
@@ -24,7 +25,7 @@ public sealed record LibraryItemResponse(
     LibraryEpisodeInfoResponse? Episode,
     DateTime ListedAtUtc)
 {
-    public static LibraryItemResponse FromEntry(LibraryEntry entry, string language)
+    public static LibraryItemResponse FromEntry(LibraryEntry entry, string language, string countryCode)
     {
         var (item, media) = entry;
         var details = media.Details;
@@ -42,7 +43,7 @@ public sealed record LibraryItemResponse(
             item.MoodId,
             details.MoodIds,
             details.GenreIds,
-            [.. details.Platforms.Select(p => new LibraryPlatformResponse(p.PlatformId, p.WebUrl, p.AppSchemeUrl))],
+            [.. details.Platforms.Where(p => p.CountryCode == countryCode).Select(p => new LibraryPlatformResponse(p.PlatformId, p.WebUrl, p.AppSchemeUrl))],
             details.Episode is { } episode && media.SeriesId is { } seriesId
                 ? new LibraryEpisodeInfoResponse(
                     seriesId,

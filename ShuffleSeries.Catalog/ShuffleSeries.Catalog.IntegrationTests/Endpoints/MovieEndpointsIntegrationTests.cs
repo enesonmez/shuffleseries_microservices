@@ -43,7 +43,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             Director: "Christopher Nolan",
             ImdbRating: 8.9,
             ImdbVotes: 700000,
-            PlatformIds: [platformId],
+            Platforms: [new(platformId, "TR")],
             MoodIds: [moodId],
             GenreIds: [genreId]);
 
@@ -194,7 +194,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         addTranslationResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Act 1: Query with ?lang=en
-        var enResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=en");
+        var enResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=en&country=TR");
         enResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var enMovie = await enResponse.Content.ReadFromJsonAsync<MovieDetailResponse>();
         enMovie.Should().NotBeNull();
@@ -205,7 +205,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         var trClient = CreateAuthorizedClient();
         trClient.DefaultRequestHeaders.AcceptLanguage.Clear();
         trClient.DefaultRequestHeaders.AcceptLanguage.Add(new StringWithQualityHeaderValue("tr-TR"));
-        var trResponse = await trClient.GetAsync($"api/catalog/movies/{movieId}");
+        var trResponse = await trClient.GetAsync($"api/catalog/movies/{movieId}?country=TR");
         trResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var trMovie = await trResponse.Content.ReadFromJsonAsync<MovieDetailResponse>();
         trMovie.Should().NotBeNull();
@@ -219,7 +219,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         var unauthorizedClient = CreateUnauthorizedClient();
 
         // Act
-        var response = await unauthorizedClient.GetAsync($"api/catalog/movies/{Guid.NewGuid()}");
+        var response = await unauthorizedClient.GetAsync($"api/catalog/movies/{Guid.NewGuid()}?country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
@@ -234,7 +234,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             permissions: [SystemPermissions.ShuffleBasic]);
 
         // Act
-        var response = await forbiddenClient.GetAsync($"api/catalog/movies/{Guid.NewGuid()}");
+        var response = await forbiddenClient.GetAsync($"api/catalog/movies/{Guid.NewGuid()}?country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
@@ -265,7 +265,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
             role: SystemRoles.Standard,
             permissions: [SystemPermissions.Catalog.MoviesRead]);
 
-        var response = await granularClient.GetAsync($"api/catalog/movies/{movieId}");
+        var response = await granularClient.GetAsync($"api/catalog/movies/{movieId}?country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -313,7 +313,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         addMoodResp.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Act 1: Get with lang=tr
-        var trResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=tr");
+        var trResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=tr&country=TR");
         trResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var trMovie = await trResponse.Content.ReadFromJsonAsync<MovieDetailResponse>();
         trMovie.Should().NotBeNull();
@@ -321,7 +321,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         trMovie.Genres[0].Name.Should().Be("Bilim Kurgu", "Turkish translation must be loaded instead of raw code 'sci-fi'");
 
         // Act 2: Get with lang=en
-        var enResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=en");
+        var enResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?lang=en&country=TR");
         enResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         var enMovie = await enResponse.Content.ReadFromJsonAsync<MovieDetailResponse>();
         enMovie.Should().NotBeNull();
@@ -404,7 +404,7 @@ public class MovieEndpointsIntegrationTests : CatalogIntegrationTestBase
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert GET returns 404
-        var getResponse = await Client.GetAsync($"api/catalog/movies/{movieId}");
+        var getResponse = await Client.GetAsync($"api/catalog/movies/{movieId}?country=TR");
         getResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         // Assert Database State (Soft Deleted)

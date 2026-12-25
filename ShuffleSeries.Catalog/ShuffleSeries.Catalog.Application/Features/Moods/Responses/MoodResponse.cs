@@ -5,6 +5,7 @@ public sealed record MoodResponse(
     string Code,
     string AmbientColorHex,
     string? IconUrl,
+    string? ImageUrl,
     int DisplayOrder,
     bool IsActive,
     string Name,

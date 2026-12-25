@@ -12,13 +12,13 @@ public class GetLibraryQueryValidatorTests
     [InlineData(null)]
     [InlineData(LibraryMediaKind.StandaloneEpisode)]
     public void ValidQuery_ShouldPass(LibraryMediaKind? kind) =>
-        _validator.TestValidate(new GetLibraryQuery(Guid.NewGuid(), LibraryStatus.Watchlist, "tr") { Kind = kind })
+        _validator.TestValidate(new GetLibraryQuery(Guid.NewGuid(), LibraryStatus.Watchlist, "tr", "TR") { Kind = kind })
             .ShouldNotHaveAnyValidationErrors();
 
     [Fact]
     public void EmptyUserAndUnknownListOrKind_ShouldFail()
     {
-        var result = _validator.TestValidate(new GetLibraryQuery(Guid.Empty, 0, "tr") { Kind = (LibraryMediaKind)7 });
+        var result = _validator.TestValidate(new GetLibraryQuery(Guid.Empty, 0, "tr", "TR") { Kind = (LibraryMediaKind)7 });
 
         result.ShouldHaveValidationErrorFor(x => x.UserId);
         result.ShouldHaveValidationErrorFor(x => x.Status);

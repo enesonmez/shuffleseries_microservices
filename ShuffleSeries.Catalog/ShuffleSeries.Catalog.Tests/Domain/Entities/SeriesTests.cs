@@ -181,14 +181,14 @@ public class SeriesTests
         var platformId = Guid.NewGuid();
 
         // Act
-        var mediaPlatform = series.AddPlatform(platformId, "https://netflix.com/title/123", "netflix://title/123");
+        var mediaPlatform = series.AddPlatform(platformId, "TR", "https://netflix.com/title/123", "netflix://title/123");
 
         // Assert
         mediaPlatform.PlatformId.Should().Be(platformId);
         series.MediaPlatforms.Should().Contain(mediaPlatform);
 
         // Duplicate
-        var action = () => series.AddPlatform(platformId, "https://netflix.com/other");
+        var action = () => series.AddPlatform(platformId, "TR", "https://netflix.com/other");
         action.Should().Throw<DuplicateMediaPlatformException>();
     }
 
@@ -289,7 +289,7 @@ public class SeriesTests
         var series = Series.Create(42009, "tt2085059", 2020, SeriesType.Standard, "https://example.com/poster.jpg");
         var translation = series.AddOrUpdateTranslation("tr", "Başlık", "Özet");
         var platformId = Guid.NewGuid();
-        var mediaPlatform = series.AddPlatform(platformId, "https://netflix.com/title/1");
+        var mediaPlatform = series.AddPlatform(platformId, "TR", "https://netflix.com/title/1");
         var moodId = Guid.NewGuid();
         var mediaMood = series.AddMood(moodId);
         var genreId = Guid.NewGuid();
@@ -297,7 +297,7 @@ public class SeriesTests
 
         // Act
         series.RemoveTranslation("tr");
-        series.RemovePlatform(platformId);
+        series.RemovePlatform(platformId, "TR");
         series.RemoveMood(moodId);
         series.RemoveGenre(genreId);
 

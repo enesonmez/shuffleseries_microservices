@@ -145,7 +145,7 @@ public class CreateSeriesCommandHandlerTests
     public async Task Handle_Should_AssociatePlatformsMoodsGenres_When_Provided()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com", ["TR", "US"]);
         var mood = Mood.Create("kafa-dagitmalik", "#FF0000");
         mood.AddOrUpdateTranslation("tr", "Kafa Dağıtmalık", "Açıklama");
         var genre = Genre.Create("action");
@@ -172,7 +172,7 @@ public class CreateSeriesCommandHandlerTests
             8.7,
             750000,
             8,
-            PlatformIds: new[] { platform.Id },
+            Platforms: [new(platform.Id, "TR"), new(platform.Id, "tr"), new(platform.Id, "US")],
             MoodIds: new[] { mood.Id },
             GenreIds: new[] { genre.Id });
 
@@ -187,7 +187,7 @@ public class CreateSeriesCommandHandlerTests
         // Assert
         result.Should().NotBeEmpty();
         _seriesRepositoryMock.Verify(x => x.Add(It.Is<ShuffleSeries.Catalog.Domain.Entities.Series>(s =>
-            s.MediaPlatforms.Any(p => p.PlatformId == platform.Id) &&
+            s.MediaPlatforms.Select(p => p.CountryCode).SequenceEqual(new[] { "TR", "US" }) &&
             s.MediaMoods.Any(m => m.MoodId == mood.Id) &&
             s.MediaGenres.Any(g => g.GenreId == genre.Id))), Times.Once);
     }

@@ -24,7 +24,7 @@ public class RemoveEpisodePlatformCommandHandlerTests
     {
         var episode = CreateSampleEpisode();
         var platformId = Guid.NewGuid();
-        episode.AddPlatform(platformId, "https://netflix.com/watch/123");
+        episode.AddPlatform(platformId, "TR", "https://netflix.com/watch/123");
 
         _episodeRepositoryMock.Setup(x => x.GetByIdWithDetailsAsync(episode.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(episode);
@@ -33,7 +33,7 @@ public class RemoveEpisodePlatformCommandHandlerTests
             _episodeRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new RemoveEpisodePlatformCommand(episode.Id, platformId);
+        var command = new RemoveEpisodePlatformCommand(episode.Id, platformId, "TR");
 
         await handler.Handle(command, CancellationToken.None);
 
@@ -53,7 +53,7 @@ public class RemoveEpisodePlatformCommandHandlerTests
             _episodeRepositoryMock.Object,
             _unitOfWorkMock.Object);
 
-        var command = new RemoveEpisodePlatformCommand(nonExistentId, Guid.NewGuid());
+        var command = new RemoveEpisodePlatformCommand(nonExistentId, Guid.NewGuid(), "TR");
 
         var act = () => handler.Handle(command, CancellationToken.None);
 

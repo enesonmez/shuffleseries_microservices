@@ -52,6 +52,8 @@ public static class DependencyInjection
             {
                 // The default grows to 2 minutes, during which calls fail although Catalog is back
                 options.MaxReconnectBackoff = TimeSpan.FromSeconds(2);
+                // A page of 100 titles grows with the countries: 3.2 MB at 30, and the default limit is 4 MB
+                options.MaxReceiveMessageSize = 16 * 1024 * 1024;
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {

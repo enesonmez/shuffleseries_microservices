@@ -35,6 +35,7 @@ public sealed class GetMoodByIdQueryHandler
             mood.Code,
             mood.AmbientColorHex,
             mood.IconUrl,
+            mood.ImageUrl,
             mood.DisplayOrder,
             mood.IsActive,
             localized?.Name ?? mood.Code,

@@ -17,7 +17,7 @@ public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegratio
     {
         await using var context = CreateContext();
 
-        var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com", ["TR"]);
         var mood = Mood.Create("beyin-yakanlar", "#8B5CF6", "brain", 1);
         var genre = Genre.Create("science-fiction", 1);
         context.Platforms.Add(platform);
@@ -26,7 +26,7 @@ public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegratio
 
         var activeMovie = Movie.Create(1, "tt0000001", 2020, 120, "https://example.com/m1.jpg", imdbRating: 8.5);
         activeMovie.AddOrUpdateTranslation("en", "Active Movie", "Overview");
-        activeMovie.AddPlatform(platform.Id, "https://netflix.com/1");
+        activeMovie.AddPlatform(platform.Id, "TR", "https://netflix.com/1");
         activeMovie.AddMood(mood.Id);
         activeMovie.AddGenre(genre.Id);
 
@@ -66,8 +66,8 @@ public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegratio
     {
         await using var context = CreateContext();
 
-        var activePlatform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
-        var deletedPlatform = Platform.Create("OldPlatform", "old-platform", "https://example.com/o.svg", "https://example.com/oi.svg", "https://old.com");
+        var activePlatform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com", ["TR"]);
+        var deletedPlatform = Platform.Create("OldPlatform", "old-platform", "https://example.com/o.svg", "https://example.com/oi.svg", "https://old.com", ["TR"]);
         deletedPlatform.SoftDelete("admin");
 
         var activeMood = Mood.Create("beyin-yakanlar", "#8B5CF6", "brain", 1);
@@ -84,8 +84,8 @@ public class MediaRepositoryTests(CatalogApiFactory factory) : CatalogIntegratio
 
         var movie = Movie.Create(10, "tt0000010", 2023, 125, "https://example.com/m10.jpg");
         movie.AddOrUpdateTranslation("en", "Clean Movie", "Overview");
-        movie.AddPlatform(activePlatform.Id, "https://netflix.com/10");
-        movie.AddPlatform(deletedPlatform.Id, "https://old.com/10");
+        movie.AddPlatform(activePlatform.Id, "TR", "https://netflix.com/10");
+        movie.AddPlatform(deletedPlatform.Id, "TR", "https://old.com/10");
         movie.AddMood(activeMood.Id);
         movie.AddMood(deletedMood.Id);
         movie.AddGenre(activeGenre.Id);

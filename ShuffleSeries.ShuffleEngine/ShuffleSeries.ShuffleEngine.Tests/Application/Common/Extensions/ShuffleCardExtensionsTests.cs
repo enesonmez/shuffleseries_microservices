@@ -13,7 +13,7 @@ public class ShuffleCardExtensionsTests
     [InlineData("de", "Başlangıç", "tr")]
     public void ToCard_ShouldUseTheRequestedLanguageAndFallBackToTurkish(string language, string title, string resolved)
     {
-        var card = TestSnapshots.Movie(Guid.NewGuid(), ("en", "Inception"), ("tr", "Başlangıç")).ToCard(language);
+        var card = TestSnapshots.Movie(Guid.NewGuid(), ("en", "Inception"), ("tr", "Başlangıç")).ToCard(language, "TR");
 
         card.Title.Should().Be(title);
         card.ResolvedLanguage.Should().Be(resolved);
@@ -24,8 +24,8 @@ public class ShuffleCardExtensionsTests
     [Fact]
     public void ToCard_ShouldFallBackToAnyLanguage_AndNeverFailWithoutTranslations()
     {
-        TestSnapshots.Movie(Guid.NewGuid(), ("fr", "Origine")).ToCard("tr").ResolvedLanguage.Should().Be("fr");
-        TestSnapshots.Movie(Guid.NewGuid()).ToCard("tr").Title.Should().BeEmpty();
+        TestSnapshots.Movie(Guid.NewGuid(), ("fr", "Origine")).ToCard("tr", "TR").ResolvedLanguage.Should().Be("fr");
+        TestSnapshots.Movie(Guid.NewGuid()).ToCard("tr", "TR").Title.Should().BeEmpty();
     }
 
     [Fact]
@@ -33,7 +33,7 @@ public class ShuffleCardExtensionsTests
     {
         var seriesId = Guid.NewGuid();
 
-        var card = TestSnapshots.Episode(Guid.NewGuid(), seriesId).ToCard("en");
+        var card = TestSnapshots.Episode(Guid.NewGuid(), seriesId).ToCard("en", "TR");
 
         card.Kind.Should().Be(ShuffleMediaKind.StandaloneEpisode);
         card.PosterUrl.Should().Be("https://img/series.jpg");

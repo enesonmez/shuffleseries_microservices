@@ -2,6 +2,7 @@ using ShuffleSeries.Catalog.Application.Common.Extensions;
 using ShuffleSeries.Catalog.Application.Features.Movies.Responses;
 using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Repositories;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Application.Features.Movies.Queries.GetMovieById;
 
@@ -23,6 +24,7 @@ public sealed class GetMovieByIdQueryHandler
         var movie = await _movieRepository.GetByIdForDetailAsync(request.Id, cancellationToken)
             ?? throw new MovieNotFoundException(request.Id);
 
+        var country = CountryCode.Normalize(request.Country);
         var targetLanguage = request.Language ?? _languageContext.CurrentLanguage;
         var localized = movie.GetLocalizedTranslation(targetLanguage);
 
@@ -32,7 +34,7 @@ public sealed class GetMovieByIdQueryHandler
         var resolvedLanguage = localized?.LanguageCode.Value ?? targetLanguage;
 
         var platforms = movie.MediaPlatforms
-            .Where(mp => mp.Platform != null)
+            .Where(mp => mp.CountryCode == country && mp.Platform != null)
             .Select(mp => new MoviePlatformDto(
                 mp.PlatformId,
                 mp.Platform!.Name,

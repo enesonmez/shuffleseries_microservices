@@ -6,6 +6,7 @@ public class EpisodePlatform : BaseEntity
 {
     public Guid EpisodeId { get; private set; }
     public Guid PlatformId { get; private set; }
+    public string CountryCode { get; private set; } = string.Empty;
     public string WebUrl { get; private set; } = string.Empty;
     public string? AppSchemeUrl { get; private set; }
 
@@ -13,7 +14,7 @@ public class EpisodePlatform : BaseEntity
 
     private EpisodePlatform() : base(Guid.Empty) { }
 
-    internal EpisodePlatform(Guid episodeId, Guid platformId, string webUrl, string? appSchemeUrl = null)
+    internal EpisodePlatform(Guid episodeId, Guid platformId, string countryCode, string webUrl, string? appSchemeUrl = null)
         : base(Guid.Empty)
     {
         if (platformId == Guid.Empty)
@@ -24,6 +25,7 @@ public class EpisodePlatform : BaseEntity
 
         EpisodeId = episodeId;
         PlatformId = platformId;
+        CountryCode = Shared.Core.Domain.ValueObjects.CountryCode.Normalize(countryCode);
         WebUrl = webUrl.Trim();
         AppSchemeUrl = string.IsNullOrWhiteSpace(appSchemeUrl) ? null : appSchemeUrl.Trim();
     }

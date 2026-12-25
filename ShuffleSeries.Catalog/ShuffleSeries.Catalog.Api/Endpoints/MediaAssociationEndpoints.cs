@@ -28,12 +28,13 @@ public static class MediaAssociationEndpoints
                 IMessageBus bus,
                 CancellationToken cancellationToken) =>
             {
-                var command = new AddMediaPlatformCommand(id, request.PlatformId, request.WebUrl, request.AppSchemeUrl);
+                var command = new AddMediaPlatformCommand(id, request.PlatformId, request.CountryCode, request.WebUrl, request.AppSchemeUrl);
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("AddMediaPlatform")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Medyaya yayın platformu bağlar")
             .WithDescription("İçeriğin (Film/Dizi) yayınlandığı platform linkini ve uygulamasını tanımlar.")
             .Produces(StatusCodes.Status204NoContent)
@@ -45,15 +46,17 @@ public static class MediaAssociationEndpoints
         group.MapDelete("/platforms/{platformId:guid}", async (
                 Guid id,
                 Guid platformId,
+                string? country,
                 IMessageBus bus,
                 CancellationToken cancellationToken) =>
             {
-                var command = new RemoveMediaPlatformCommand(id, platformId);
+                var command = new RemoveMediaPlatformCommand(id, platformId, country ?? string.Empty);
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("RemoveMediaPlatform")
+            .ProducesValidationProblem()
             .WithSummary("Medyadan yayın platformu bağını kaldırır")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)

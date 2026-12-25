@@ -32,7 +32,7 @@ public class DeletePlatformCommandHandlerTests
     {
         // Arrange
         var platformId = Guid.NewGuid();
-        var platform = Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["TR"]);
         var command = new DeletePlatformCommand(platformId);
 
         _platformRepositoryMock.Setup(x => x.GetByIdAsync(platformId, It.IsAny<CancellationToken>()))

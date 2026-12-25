@@ -132,26 +132,27 @@ public abstract class Media : AggregateRoot
             RemoveTranslation(parsed);
     }
 
-    public MediaPlatform AddPlatform(Guid platformId, string webUrl, string? appSchemeUrl = null)
+    public MediaPlatform AddPlatform(Guid platformId, string countryCode, string webUrl, string? appSchemeUrl = null)
     {
-        if (_mediaPlatforms.Any(p => p.PlatformId == platformId))
-            throw new DuplicateMediaPlatformException(Id, platformId);
+        var mediaPlatform = new MediaPlatform(Id, platformId, countryCode, webUrl, appSchemeUrl);
+        if (_mediaPlatforms.Any(p => p.PlatformId == platformId && p.CountryCode == mediaPlatform.CountryCode))
+            throw new DuplicateMediaPlatformException(Id, platformId, mediaPlatform.CountryCode);
 
-        var mediaPlatform = new MediaPlatform(Id, platformId, webUrl, appSchemeUrl);
         _mediaPlatforms.Add(mediaPlatform);
         RaiseUpdatedEvent();
 
         return mediaPlatform;
     }
 
-    public void RemovePlatform(Guid platformId)
+    public void RemovePlatform(Guid platformId, string countryCode)
     {
-        foreach (var item in _mediaPlatforms.Where(p => p.PlatformId == platformId))
+        var country = CountryCode.Normalize(countryCode);
+        foreach (var item in _mediaPlatforms.Where(p => p.PlatformId == platformId && p.CountryCode == country))
         {
             item.HardDelete();
         }
 
-        var removed = _mediaPlatforms.RemoveAll(p => p.PlatformId == platformId);
+        var removed = _mediaPlatforms.RemoveAll(p => p.PlatformId == platformId && p.CountryCode == country);
         if (removed > 0)
         {
             RaiseUpdatedEvent();

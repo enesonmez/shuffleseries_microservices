@@ -28,7 +28,8 @@ public sealed class AddMediaPlatformCommandHandler
         var platform = await _platformRepository.GetByIdAsync(request.PlatformId, cancellationToken)
             ?? throw new PlatformNotFoundException(request.PlatformId);
 
-        media.AddPlatform(platform.Id, request.WebUrl, request.AppSchemeUrl);
+        platform.EnsureServes(request.CountryCode);
+        media.AddPlatform(platform.Id, request.CountryCode, request.WebUrl, request.AppSchemeUrl);
 
         _mediaRepository.Update(media);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

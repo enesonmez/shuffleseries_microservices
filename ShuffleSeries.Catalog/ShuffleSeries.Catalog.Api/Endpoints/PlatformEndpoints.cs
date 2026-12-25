@@ -4,6 +4,7 @@ using ShuffleSeries.Catalog.Application.Features.Platforms.Commands.CreatePlatfo
 using ShuffleSeries.Catalog.Application.Features.Platforms.Commands.DeletePlatform;
 using ShuffleSeries.Catalog.Application.Features.Platforms.Commands.UpdatePlatform;
 using ShuffleSeries.Catalog.Application.Features.Platforms.Queries.GetActivePlatforms;
+using ShuffleSeries.Catalog.Application.Features.Platforms.Queries.GetCountries;
 using ShuffleSeries.Catalog.Application.Features.Platforms.Queries.GetPlatformById;
 using ShuffleSeries.Catalog.Application.Features.Platforms.Responses;
 using ShuffleSeries.Shared.Core.Domain.Constants;
@@ -19,20 +20,35 @@ public static class PlatformEndpoints
         var group = app.MapGroup("api/catalog/platforms")
             .WithTags("Platforms");
 
+        // 0. GET: Countries that have at least one active platform
+        app.MapGet("api/catalog/countries", async (
+                IMessageBus bus,
+                CancellationToken cancellationToken) =>
+                Results.Ok(await bus.InvokeAsync<IReadOnlyList<string>>(new GetCountriesQuery(), cancellationToken)))
+            .WithTags("Platforms")
+            .RequireAuthorization(SystemPolicies.CanReadCatalogPlatforms)
+            .WithName("GetCountries")
+            .WithSummary("Hizmet verilen ülkeleri listeler")
+            .WithDescription("En az bir aktif platformu olan ülkelerin ISO 3166-1 kodlarını döner. İstemci ülke seçimini bu listeyle yapar.")
+            .Produces<IReadOnlyList<string>>(StatusCodes.Status200OK)
+            .ProducesSecurityAndErrorProblems();
+
         // 1. GET: Get active platforms (Cached, with Permission)
         group.MapGet("/", async (
+                string? country,
                 IMessageBus bus,
                 CancellationToken cancellationToken) =>
             {
-                var query = new GetActivePlatformsQuery();
+                var query = new GetActivePlatformsQuery(country ?? string.Empty);
                 var response = await bus.InvokeAsync<IReadOnlyList<PlatformResponse>>(query, cancellationToken);
                 return Results.Ok(response);
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogPlatforms)
             .WithName("GetActivePlatforms")
-            .WithSummary("Aktif platformları listeler")
-            .WithDescription("Kataloga kayıtlı aktif platformları (Netflix, Prime vb.) listeler. Read-Through Memory Cache ile önbelleklenir.")
+            .WithSummary("Bir ülkedeki aktif platformları listeler")
+            .WithDescription("Verilen ülkede (?country=TR, zorunlu) hizmet veren aktif platformları listeler. Read-Through Memory Cache ile önbelleklenir.")
             .Produces<IReadOnlyList<PlatformResponse>>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
             .ProducesSecurityAndErrorProblems();
 
         // 2. GET: Get platform by ID
@@ -64,9 +80,11 @@ public static class PlatformEndpoints
                     request.LogoUrl,
                     request.InactiveLogoUrl,
                     request.BaseWebUrl,
+                    request.CountryCodes,
                     request.BaseAppSchemeUrl,
                     request.DisplayOrder,
-                    request.IsActive);
+                    request.IsActive,
+                    request.BrandColorHex);
 
                 var platformId = await bus.InvokeAsync<Guid>(command, cancellationToken);
                 return Results.CreatedAtRoute("GetPlatformById", new { id = platformId }, platformId);
@@ -94,8 +112,10 @@ public static class PlatformEndpoints
                     request.LogoUrl,
                     request.InactiveLogoUrl,
                     request.BaseWebUrl,
+                    request.CountryCodes,
                     request.BaseAppSchemeUrl,
-                    request.DisplayOrder);
+                    request.DisplayOrder,
+                    request.BrandColorHex);
 
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();

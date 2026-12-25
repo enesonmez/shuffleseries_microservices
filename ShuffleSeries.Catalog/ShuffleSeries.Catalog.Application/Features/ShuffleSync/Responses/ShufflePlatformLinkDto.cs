@@ -6,4 +6,5 @@ public sealed record ShufflePlatformLinkDto(
     string PlatformSlug,
     string LogoUrl,
     string WebUrl,
-    string? AppSchemeUrl);
+    string? AppSchemeUrl,
+    string CountryCode);

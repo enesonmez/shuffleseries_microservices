@@ -343,6 +343,9 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 - **Anthology Modeling & Episode Roulette**: Rich `Series` -> `Season` -> `Episode` hierarchy supporting `SeriesType` (`Standard`, `EpisodicAnthology`, `SeasonalAnthology`). Standalone episodes (~45 min independent stories from series like *Black Mirror* or *Love, Death & Robots*) are marked with `IsStandalone = true`.
 - **Sub-Millisecond Filtered Partial Index**: PostgreSQL partial index `HasFilter("\"IsStandalone\" = true AND \"IsDeleted\" = false")` reduces index footprint by over 90% and provides microsecond-level query speed for the Shuffle Engine.
 - **Streaming Platforms & Deep Linking**: First-class `Platform` entity with active/inactive SVG logos, base web URLs, and deep link mobile URI schemes (`netflix://`, `primevideo://`).
+- **Brand Colors & Mood Artwork**: Platforms carry one brand color for every country, and moods an optional image, so clients can draw onboarding from server data.
+- **Self-Served Artwork**: Catalog serves its own small images under `/assets`, public and cached for a year, so no storage account is needed.
+- **Country Availability**: A platform is one global brand with a list of countries, and a title is linked to a platform once per country (`TR`, `US`, `GB`, `DE` at launch). Serving a new country is a data change, not a code change.
 - **Standardized Multi-Genre Taxonomy**: Dedicated `Genre` and `MediaGenre` entities covering all standard TMDB genres with multi-language naming for search indexing and recommendation affinity scoring.
 - **PRD 9 Vibe-Centric Moods (3x3 Grid)**: Ambient colors, vector icons, and multi-language descriptors for all 9 launch moods covering 100% of entertainment tastes (`kafa-dagitmalik`, `icini-isitanlar`, `beyin-yakanlar`, `zeka-oyunlari`, `gaza-getirenler`, `gerim-gerim-gerenler`, `dunyadan-uzaklas`, `gozyasi-garantili`, `ufkunu-genislet`).
 - **Cartesian Explosion Prevention (`AsSplitQuery`)**: All repository queries loading multi-level child collections strictly utilize split queries to guarantee linear database I/O and minimal memory allocations.
@@ -358,7 +361,8 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
   - `POST / PUT / DELETE /api/catalog/platforms`, `/moods` & `/genres`: Streaming platforms, vibe moods, and genre taxonomy with HATEOAS `Location` header (`Results.CreatedAtRoute`).
   - `POST / DELETE /api/catalog/moods/{id}/translations` & `/genres/{id}/translations`: Symmetric granular multi-language taxonomy translation management.
   - `POST / PUT / DELETE /api/catalog/media/{id}/...`: Association and translation management.
-  - `GET /api/catalog/platforms`, `/moods` & `/genres`: Read-through cached taxonomy lists.
+  - `GET /api/catalog/platforms?country=TR`, `/moods` & `/genres`: Read-through cached taxonomy lists. `GET /api/catalog/countries` lists the served countries.
+  - `country` is required wherever platforms are returned (platforms, details, cards and library lists). It never comes from the language.
   - `GET /api/catalog/platforms/{id}`, `/moods/{id}` & `/genres/{id}`: Detailed taxonomy lookups backed by zero-tracking queries (`GetByIdForDetailAsync`).
   - `GET /api/catalog/movies/{id}` & `/series/{id}`: Localized media detail pages with content negotiation (`SeriesDetailResponse`).
   - `GET /api/catalog/episodes/{id}`: Standalone episode detail page for Episode Roulette.
@@ -406,6 +410,7 @@ flowchart LR
 - **Hidden Gems**: One card in four comes from well-rated titles with fewer than 50,000 votes.
 - **Fair Scoring**: IMDb ratings are weighted by vote count, and a sitcom with hundreds of episodes gets the same share of the episode wheel as a short anthology.
 - **Cold Start**: The first deck of a new user comes only from the Safety Net pool.
+- **Only Watchable Titles**: Cards are filtered by the `country` of the request, even when the user picked no platform.
 - **Never a Blank Screen**: When no card is left, the response suggests the closest mood and how many cards other platforms have.
 - **Premium Check on Fresh Data**: The subscription record in Redis wins over the token, so new subscribers do not wait for a token refresh.
 - **Keeps Dealing When Redis Is Down**: Every pod remembers the 100 best titles of each kind. If Redis fails, cards come from this list and the response says `isFallback: true`. A Polly circuit breaker skips a hanging Redis, and queue messages wait on RabbitMQ until Redis is back.

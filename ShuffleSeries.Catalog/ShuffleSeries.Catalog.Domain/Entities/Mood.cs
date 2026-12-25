@@ -15,6 +15,10 @@ public partial class Mood : AggregateRoot
     public string Code { get; private set; } = string.Empty;
     public string AmbientColorHex { get; private set; } = string.Empty;
     public string? IconUrl { get; private set; }
+
+    /// <summary>Artwork of the mood card: a URL, or a path on the Gateway ("/assets/moods/..."). Clients fall back to <see cref="AmbientColorHex"/> when it is missing.</summary>
+    public string? ImageUrl { get; private set; }
+
     public int DisplayOrder { get; private set; }
     public bool IsActive { get; private set; } = true;
 
@@ -28,11 +32,13 @@ public partial class Mood : AggregateRoot
         string ambientColorHex,
         string? iconUrl,
         int displayOrder,
-        bool isActive) : base(id)
+        bool isActive,
+        string? imageUrl) : base(id)
     {
         Code = NormalizeCode(code);
         AmbientColorHex = NormalizeColorHex(ambientColorHex);
         IconUrl = string.IsNullOrWhiteSpace(iconUrl) ? null : iconUrl.Trim();
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
         DisplayOrder = displayOrder;
         IsActive = isActive;
     }
@@ -42,7 +48,8 @@ public partial class Mood : AggregateRoot
         string ambientColorHex,
         string? iconUrl = null,
         int displayOrder = 0,
-        bool isActive = true)
+        bool isActive = true,
+        string? imageUrl = null)
     {
         var mood = new Mood(
             Guid.NewGuid(),
@@ -50,7 +57,8 @@ public partial class Mood : AggregateRoot
             ambientColorHex,
             iconUrl,
             displayOrder,
-            isActive);
+            isActive,
+            imageUrl);
 
         mood.RaiseDomainEvent(new MoodCreatedDomainEvent(mood.Id));
 
@@ -61,11 +69,13 @@ public partial class Mood : AggregateRoot
         string code,
         string ambientColorHex,
         string? iconUrl = null,
-        int displayOrder = 0)
+        int displayOrder = 0,
+        string? imageUrl = null)
     {
         Code = NormalizeCode(code);
         AmbientColorHex = NormalizeColorHex(ambientColorHex);
         IconUrl = string.IsNullOrWhiteSpace(iconUrl) ? null : iconUrl.Trim();
+        ImageUrl = string.IsNullOrWhiteSpace(imageUrl) ? null : imageUrl.Trim();
         DisplayOrder = displayOrder;
 
         RaiseUpdatedEvent();

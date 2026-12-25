@@ -60,7 +60,7 @@ public sealed class CreateMovieCommandHandler
 
         await MediaTaxonomyApplier.ApplyAsync(
             movie,
-            new MediaTaxonomySelection(request.PlatformIds, request.MoodIds, request.GenreIds),
+            new MediaTaxonomySelection(request.Platforms, request.MoodIds, request.GenreIds),
             _platformRepository,
             _moodRepository,
             _genreRepository,

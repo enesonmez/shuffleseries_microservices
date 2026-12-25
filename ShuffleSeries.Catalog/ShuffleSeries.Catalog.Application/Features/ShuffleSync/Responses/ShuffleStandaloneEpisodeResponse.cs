@@ -15,7 +15,6 @@ public sealed record ShuffleStandaloneEpisodeResponse(
     string? ThumbnailUrl,
     string SeriesPosterUrl,
     int ReleaseYear,
-    IReadOnlyList<Guid> PlatformIds,
     IReadOnlyList<Guid> MoodIds,
     IReadOnlyList<Guid> GenreIds,
     IReadOnlyList<ShufflePlatformLinkDto> PlatformLinks,
@@ -28,9 +27,15 @@ public sealed record ShuffleStandaloneEpisodeResponse(
 
         var (episode, season, series) = context;
 
-        var (platformIds, platformLinks) = episode.EpisodePlatforms.Count > 0
-            ? MapPlatforms(episode.EpisodePlatforms, ep => (ep.PlatformId, ep.Platform, ep.WebUrl, ep.AppSchemeUrl))
-            : MapPlatforms(series.MediaPlatforms, mp => (mp.PlatformId, mp.Platform, mp.WebUrl, mp.AppSchemeUrl));
+        // An episode without its own link in a country uses the link of its series there.
+        var ownCountries = episode.EpisodePlatforms.Select(ep => ep.CountryCode).ToHashSet();
+        List<ShufflePlatformLinkDto> platformLinks =
+        [
+            .. MapPlatforms(episode.EpisodePlatforms, ep => (ep.PlatformId, ep.Platform, ep.WebUrl, ep.AppSchemeUrl, ep.CountryCode)),
+            .. MapPlatforms(
+                series.MediaPlatforms.Where(mp => !ownCountries.Contains(mp.CountryCode)),
+                mp => (mp.PlatformId, mp.Platform, mp.WebUrl, mp.AppSchemeUrl, mp.CountryCode))
+        ];
 
         var moodIds = series.MediaMoods
             .Select(mm => mm.MoodId)
@@ -66,7 +71,6 @@ public sealed record ShuffleStandaloneEpisodeResponse(
             episode.ThumbnailUrl,
             series.PosterUrl,
             series.ReleaseYear,
-            platformIds,
             moodIds,
             genreIds,
             platformLinks,
@@ -74,18 +78,11 @@ public sealed record ShuffleStandaloneEpisodeResponse(
             seriesTranslations);
     }
 
-    private static (IReadOnlyList<Guid> PlatformIds, IReadOnlyList<ShufflePlatformLinkDto> Links) MapPlatforms<T>(
+    private static List<ShufflePlatformLinkDto> MapPlatforms<T>(
         IEnumerable<T> source,
-        Func<T, (Guid PlatformId, Platform? Platform, string WebUrl, string? AppSchemeUrl)> selector)
-    {
-        var entries = source.Select(selector).ToList();
-
-        var ids = entries
-            .Select(e => e.PlatformId)
-            .Distinct()
-            .ToList();
-
-        var links = entries
+        Func<T, (Guid PlatformId, Platform? Platform, string WebUrl, string? AppSchemeUrl, string CountryCode)> selector) =>
+        source
+            .Select(selector)
             .Where(e => e.Platform is not null)
             .Select(e => new ShufflePlatformLinkDto(
                 e.PlatformId,
@@ -93,9 +90,7 @@ public sealed record ShuffleStandaloneEpisodeResponse(
                 e.Platform!.Slug,
                 e.Platform!.LogoUrl,
                 e.WebUrl,
-                e.AppSchemeUrl))
+                e.AppSchemeUrl,
+                e.CountryCode))
             .ToList();
-
-        return (ids, links);
-    }
 }

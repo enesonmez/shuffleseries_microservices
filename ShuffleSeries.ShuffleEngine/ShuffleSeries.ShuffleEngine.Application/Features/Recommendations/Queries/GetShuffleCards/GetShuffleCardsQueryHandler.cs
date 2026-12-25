@@ -1,3 +1,4 @@
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Application.Common.Models;
 using ShuffleSeries.ShuffleEngine.Application.Common.Services;
@@ -72,6 +73,7 @@ public sealed class GetShuffleCardsQueryHandler(
             query.Count,
             candidates,
             new ShuffleFilter(
+                CountryCode.Normalize(query.Country),
                 query.PlatformIds,
                 query.ExcludeIds.ToHashSet(),
                 query.MoodId,

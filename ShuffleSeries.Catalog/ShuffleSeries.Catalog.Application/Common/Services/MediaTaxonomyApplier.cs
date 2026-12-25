@@ -2,6 +2,7 @@ using ShuffleSeries.Catalog.Application.Common.Models;
 using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Repositories;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Application.Common.Services;
 
@@ -15,34 +16,34 @@ public static class MediaTaxonomyApplier
         IGenreRepository genreRepository,
         CancellationToken cancellationToken = default)
     {
-        await ApplyPlatformsAsync(media, selection.PlatformIds, platformRepository, cancellationToken);
+        await ApplyPlatformsAsync(media, selection.Platforms, platformRepository, cancellationToken);
         await ApplyMoodsAsync(media, selection.MoodIds, moodRepository, cancellationToken);
         await ApplyGenresAsync(media, selection.GenreIds, genreRepository, cancellationToken);
     }
 
     private static async Task ApplyPlatformsAsync(
         Media media,
-        IReadOnlyList<Guid>? platformIds,
+        IReadOnlyList<PlatformCountrySelection>? platforms,
         IPlatformRepository platformRepository,
         CancellationToken cancellationToken)
     {
-        if (platformIds is not { Count: > 0 })
+        if (platforms is not { Count: > 0 })
         {
             return;
         }
 
-        var distinctPlatformIds = platformIds.Distinct().ToList();
         var activePlatforms = (await platformRepository.GetActivePlatformsAsync(cancellationToken))
             .ToDictionary(p => p.Id);
 
-        foreach (var platformId in distinctPlatformIds)
+        foreach (var (platformId, countryCode) in platforms.DistinctBy(p => (p.PlatformId, CountryCode.Normalize(p.CountryCode))))
         {
             if (!activePlatforms.TryGetValue(platformId, out var platform))
             {
                 throw new PlatformNotFoundException(platformId);
             }
 
-            media.AddPlatform(platform.Id, platform.BaseWebUrl);
+            platform.EnsureServes(countryCode);
+            media.AddPlatform(platform.Id, countryCode, platform.BaseWebUrl);
         }
     }
 

@@ -1,4 +1,5 @@
 using FluentValidation;
+using ShuffleSeries.Shared.Core.Application.Validators;
 
 namespace ShuffleSeries.Catalog.Application.Features.Episodes.Commands.Platforms.RemoveEpisodePlatform;
 
@@ -11,5 +12,8 @@ public sealed class RemoveEpisodePlatformCommandValidator : AbstractValidator<Re
 
         RuleFor(x => x.PlatformId)
             .NotEmpty().WithMessage("Platform ID is required.");
+
+        RuleFor(x => x.CountryCode)
+            .MustBeCountryCode();
     }
 }

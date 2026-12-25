@@ -50,6 +50,7 @@ public sealed class GetAdminMediaListQueryHandler
             var platformNames = m.MediaPlatforms
                 .Where(p => p.Platform != null)
                 .Select(p => p.Platform!.Name)
+                .Distinct()
                 .ToList();
 
             var moodCodes = m.MediaMoods

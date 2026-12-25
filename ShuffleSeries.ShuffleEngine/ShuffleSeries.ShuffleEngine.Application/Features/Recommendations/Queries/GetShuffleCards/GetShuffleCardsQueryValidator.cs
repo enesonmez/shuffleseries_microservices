@@ -1,4 +1,5 @@
 using FluentValidation;
+using ShuffleSeries.Shared.Core.Application.Validators;
 using ShuffleSeries.ShuffleEngine.Application.Common.Validators;
 
 namespace ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards;
@@ -7,6 +8,7 @@ public sealed class GetShuffleCardsQueryValidator : AbstractValidator<GetShuffle
 {
     public GetShuffleCardsQueryValidator()
     {
+        RuleFor(x => x.Country).MustBeCountryCode();
         RuleFor(x => x.Count).ValidCardCount();
         RuleFor(x => x.PlatformIds).ValidIdList();
         RuleFor(x => x.ExcludeIds).ValidIdList();

@@ -27,6 +27,9 @@ internal sealed class MoodConfiguration : IEntityTypeConfiguration<Mood>
         builder.Property(x => x.IconUrl)
             .HasMaxLength(500);
 
+        builder.Property(x => x.ImageUrl)
+            .HasMaxLength(500);
+
         builder.Property(x => x.IsActive)
             .IsRequired()
             .HasDefaultValue(true);

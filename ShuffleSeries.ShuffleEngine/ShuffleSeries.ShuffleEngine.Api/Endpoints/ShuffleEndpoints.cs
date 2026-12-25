@@ -110,6 +110,7 @@ public static class ShuffleEndpoints
                     mediaId,
                     user.GetUserId(),
                     language.CurrentLanguage,
+                    deck.Country ?? string.Empty,
                     deck.Count ?? DefaultCount,
                     deck.PlatformIds ?? [],
                     deck.ExcludeIds ?? []);
@@ -145,6 +146,7 @@ public static class ShuffleEndpoints
             user.GetUserId(),
             user.HasPermission(SystemPermissions.ShuffleVip),
             language.CurrentLanguage,
+            deck.Country ?? string.Empty,
             deck.Count ?? DefaultCount,
             deck.PlatformIds ?? [],
             deck.ExcludeIds ?? []);

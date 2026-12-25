@@ -72,5 +72,5 @@ public class GetSimilarCardsQueryHandlerTests
     private GetSimilarCardsQueryHandler CreateHandler(bool isStoreDown) =>
         new(_index.Object, new TestStoreGuard(isStoreDown), new ShuffleCardDealer(_poolStore.Object, _userState.Object));
 
-    private static GetSimilarCardsQuery Query(Guid mediaId) => new(mediaId, Guid.NewGuid(), "en", Count: 3, [], []);
+    private static GetSimilarCardsQuery Query(Guid mediaId) => new(mediaId, Guid.NewGuid(), "en", "TR", Count: 3, [], []);
 }

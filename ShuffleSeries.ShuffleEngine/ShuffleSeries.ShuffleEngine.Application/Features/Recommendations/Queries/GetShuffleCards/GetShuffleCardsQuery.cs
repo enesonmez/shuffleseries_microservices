@@ -7,6 +7,7 @@ public sealed record GetShuffleCardsQuery(
     Guid UserId,
     bool HasPremiumClaim,
     string Language,
+    string Country,
     int Count,
     Guid[] PlatformIds,
     Guid[] ExcludeIds,

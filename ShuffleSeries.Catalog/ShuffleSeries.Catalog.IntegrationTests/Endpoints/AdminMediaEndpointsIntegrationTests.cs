@@ -166,7 +166,7 @@ public class AdminMediaEndpointsIntegrationTests : CatalogIntegrationTestBase
             Title: "Filter_100%_Match Movie",
             Overview: "Taxonomy and wildcard filter test.",
             ImdbRating: 8.4,
-            PlatformIds: [platformId],
+            Platforms: [new(platformId, "TR")],
             MoodIds: [moodId],
             GenreIds: [genreId]);
 

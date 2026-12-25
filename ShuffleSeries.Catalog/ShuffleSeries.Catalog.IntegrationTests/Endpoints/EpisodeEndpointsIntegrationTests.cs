@@ -99,7 +99,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         var episodeId = await postResponse.Content.ReadFromJsonAsync<Guid>();
 
         // Act
-        var response = await Client.GetAsync($"api/catalog/episodes/{episodeId}?lang=tr");
+        var response = await Client.GetAsync($"api/catalog/episodes/{episodeId}?lang=tr&country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -216,7 +216,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert GET returns 404
-        var getResponse = await Client.GetAsync($"api/catalog/episodes/{episodeId}");
+        var getResponse = await Client.GetAsync($"api/catalog/episodes/{episodeId}?country=TR");
         getResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         // Assert DB is soft-deleted
@@ -250,7 +250,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             platformId = (await context.Platforms.FirstAsync(p => p.Slug == "netflix")).Id;
         });
 
-        var addRequest = new AddEpisodePlatformRequest(platformId, "https://netflix.com/watch/555", "nflx://watch/555");
+        var addRequest = new AddEpisodePlatformRequest(platformId, "TR", "https://netflix.com/watch/555", "nflx://watch/555");
 
         // Act 1: Add episode platform
         var addResponse = await Client.PostAsJsonAsync($"api/catalog/episodes/{episodeId}/platforms", addRequest);
@@ -266,7 +266,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         });
 
         // Act 2: Remove episode platform
-        var removeResponse = await Client.DeleteAsync($"api/catalog/episodes/{episodeId}/platforms/{platformId}");
+        var removeResponse = await Client.DeleteAsync($"api/catalog/episodes/{episodeId}/platforms/{platformId}?country=TR");
         removeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert DB platform is removed
@@ -342,7 +342,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
             role: SystemRoles.Standard,
             permissions: [SystemPermissions.Catalog.EpisodesRead]);
 
-        var addRequest = new AddEpisodePlatformRequest(Guid.NewGuid(), "https://netflix.com/watch/999");
+        var addRequest = new AddEpisodePlatformRequest(Guid.NewGuid(), "TR", "https://netflix.com/watch/999");
 
         // Act
         var response = await nonAdminClient.PostAsJsonAsync($"api/catalog/episodes/{episodeId}/platforms", addRequest);
@@ -428,7 +428,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
     public async Task GetEpisodeById_WhenDoesNotExist_ShouldReturn404NotFound()
     {
         // Act
-        var response = await Client.GetAsync($"api/catalog/episodes/{Guid.NewGuid()}");
+        var response = await Client.GetAsync($"api/catalog/episodes/{Guid.NewGuid()}?country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -538,14 +538,14 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         var platformId = Guid.NewGuid();
         await ExecuteDbContextAsync(async context =>
         {
-            var p = Platform.Create("Netflix Test", "netflix-test", "https://logo.png", "https://off.png", "https://netflix.com");
+            var p = Platform.Create("Netflix Test", "netflix-test", "https://logo.png", "https://off.png", "https://netflix.com", ["TR"]);
             context.Platforms.Add(p);
             await context.SaveChangesAsync();
             platformId = p.Id;
         });
 
         // 1. Add Platform (Admin - 204)
-        var addRequest = new AddEpisodePlatformRequest(platformId, "https://netflix.com/watch/101", "nflx://watch/101");
+        var addRequest = new AddEpisodePlatformRequest(platformId, "TR", "https://netflix.com/watch/101", "nflx://watch/101");
         var addResponse = await Client.PostAsJsonAsync($"api/catalog/episodes/{episodeId}/platforms", addRequest);
         addResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
@@ -560,7 +560,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         });
 
         // 2. Try to add same Platform again -> 409 Conflict (Duplicate Protection)
-        var duplicateRequest = new AddEpisodePlatformRequest(platformId, "https://netflix.com/watch/102", "nflx://watch/102");
+        var duplicateRequest = new AddEpisodePlatformRequest(platformId, "TR", "https://netflix.com/watch/102", "nflx://watch/102");
         var duplicateResponse = await Client.PostAsJsonAsync($"api/catalog/episodes/{episodeId}/platforms", duplicateRequest);
         duplicateResponse.StatusCode.Should().Be(HttpStatusCode.Conflict);
 
@@ -576,7 +576,7 @@ public class EpisodeEndpointsIntegrationTests : CatalogIntegrationTestBase
         });
 
         // 3. Remove Platform (204)
-        var removeResponse = await Client.DeleteAsync($"api/catalog/episodes/{episodeId}/platforms/{platformId}");
+        var removeResponse = await Client.DeleteAsync($"api/catalog/episodes/{episodeId}/platforms/{platformId}?country=TR");
         removeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert removed from DB

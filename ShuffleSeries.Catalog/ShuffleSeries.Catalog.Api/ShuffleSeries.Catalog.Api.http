@@ -103,9 +103,19 @@ Content-Type: application/json
 
 ### 🟢 3.1 Aktif Platformları Listeleme (Read-Through Cache)
 # Beklenen: 200 OK -> IReadOnlyList<PlatformResponse>
-GET {{Gateway_HostAddress}}/api/catalog/platforms
+GET {{Gateway_HostAddress}}/api/catalog/platforms?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
+
+### 🟢 3.1b Hizmet Verilen Ülkeler
+# Beklenen: 200 OK -> ["DE", "GB", "TR", "US"]
+GET {{Gateway_HostAddress}}/api/catalog/countries
+Authorization: Bearer {{GuestToken}}
+
+### 🔴 3.1c Ülke Gönderilmedi veya Biçimi Hatalı
+# Beklenen: 400 Bad Request -> code: "VALIDATION_ERROR"
+GET {{Gateway_HostAddress}}/api/catalog/platforms
+Authorization: Bearer {{GuestToken}}
 
 ### 🟢 3.2 Yeni Platform Ekleme (Admin)
 # Beklenen: 201 Created -> Platform GUID (Örn: "ec8798dc-2c47-4301-8585-15c789d0e32e")
@@ -120,6 +130,8 @@ Content-Type: application/json
   "logoUrl": "https://example.com/hbomax.png",
   "inactiveLogoUrl": "https://example.com/hbomax-off.png",
   "baseWebUrl": "https://www.hbomax.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "hbomax://",
   "displayOrder": 5,
   "isActive": true
@@ -137,6 +149,8 @@ Content-Type: application/json
   "logoUrl": "https://example.com/hbomax.png",
   "inactiveLogoUrl": "https://example.com/hbomax-off.png",
   "baseWebUrl": "https://www.hbomax.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "hbomax://",
   "displayOrder": 5,
   "isActive": true
@@ -154,6 +168,8 @@ Content-Type: application/json
   "logoUrl": "https://example.com/logo.png",
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "displayOrder": 1,
   "isActive": true
 }
@@ -170,6 +186,8 @@ Content-Type: application/json
   "logoUrl": "not-a-valid-http-url",
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "displayOrder": 1,
   "isActive": true
 }
@@ -186,6 +204,8 @@ Content-Type: application/json
   "logoUrl": "https://example.com/logo.png",
   "inactiveLogoUrl": "https://example.com/off.png",
   "baseWebUrl": "https://example.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "javascript:alert(1)",
   "displayOrder": 1,
   "isActive": true
@@ -209,6 +229,8 @@ Content-Type: application/json
   "logoUrl": "https://example.com/max.png",
   "inactiveLogoUrl": "https://example.com/max-off.png",
   "baseWebUrl": "https://www.max.com",
+  "countryCodes": ["TR", "US"],
+  "brandColorHex": "#112233",
   "baseAppSchemeUrl": "max://watch",
   "displayOrder": 1
 }
@@ -248,6 +270,7 @@ Content-Type: application/json
   "description": "Zaman yolculuğu, ters köşe ve derin felsefi yapımlar",
   "languageCode": "tr",
   "iconUrl": "https://example.com/icons/brain.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 3,
   "isActive": true
 }
@@ -265,6 +288,7 @@ Content-Type: application/json
   "description": "Tekrar denemesi",
   "languageCode": "tr",
   "iconUrl": "https://example.com/icons/brain.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 3,
   "isActive": true
 }
@@ -292,6 +316,7 @@ Content-Type: application/json
   "code": "mind-bending-e2e",
   "ambientColorHex": "#A29BFE",
   "iconUrl": "https://example.com/icons/brain-v2.svg",
+  "imageUrl": "https://example.com/moods/brain.webp",
   "displayOrder": 2
 }
 
@@ -403,7 +428,7 @@ Content-Type: application/json
   "director": "Christopher Nolan",
   "imdbRating": 8.8,
   "imdbVotes": 2400000,
-  "platformIds": [],
+  "platforms": [],
   "moodIds": [],
   "genreIds": []
 }
@@ -461,19 +486,19 @@ Content-Type: application/json
 
 ### 🟢 6.5 Film Detayı Getirme (Standard User)
 # Beklenen: 200 OK -> MovieResponse (Başlık, Süre, Çeviriler, Platformlar, Modlar, Türler)
-GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}
+GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
 ### 🟢 6.6 Çok Dilli İçerik (Query Param: ?lang=tr)
 # Beklenen: 200 OK -> Türkçe çeviri lokalize edilmiş sonuç
-GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?lang=tr
+GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?lang=tr&country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
 ### 🟢 6.7 Çok Dilli İçerik (Header: Accept-Language: tr)
 # Beklenen: 200 OK -> Header üzerinden dil tespiti
-GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}
+GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept-Language: tr
 Accept: application/json
@@ -514,7 +539,7 @@ Authorization: Bearer {{AdminToken}}
 
 ### 🔴 6.11 Silinmiş Filmi Getirme (Soft-Delete Kontrolü)
 # Beklenen: 404 Not Found -> code: "MOVIE_NOT_FOUND"
-GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}
+GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -582,7 +607,7 @@ Content-Type: application/json
 
 ### 🟢 7.4 Dizi Detayı Getirme (Standard User)
 # Beklenen: 200 OK -> SeriesResponse (ve bağımsız bölümler varsa listesi)
-GET {{Gateway_HostAddress}}/api/catalog/series/{{SeriesId}}
+GET {{Gateway_HostAddress}}/api/catalog/series/{{SeriesId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -622,7 +647,7 @@ Authorization: Bearer {{AdminToken}}
 
 ### 🔴 7.11 Silinmiş Diziyi Getirme (Soft-Delete Kontrolü)
 # Beklenen: 404 Not Found -> code: "SERIES_NOT_FOUND"
-GET {{Gateway_HostAddress}}/api/catalog/series/{{SeriesId}}
+GET {{Gateway_HostAddress}}/api/catalog/series/{{SeriesId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -687,7 +712,7 @@ Content-Type: application/json
 
 ### 🟢 8.4 Bölüm Detayı Getirme (Standard User)
 # Beklenen: 200 OK -> EpisodeResponse
-GET {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}
+GET {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -712,7 +737,7 @@ Authorization: Bearer {{AdminToken}}
 
 ### 🔴 8.7 Silinmiş Bölümü Getirme (Soft-Delete Kontrolü)
 # Beklenen: 404 Not Found -> code: "EPISODE_NOT_FOUND"
-GET {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}
+GET {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -724,6 +749,7 @@ Content-Type: application/json
 
 {
   "platformId": "{{PlatformId}}",
+  "countryCode": "TR",
   "webUrl": "https://www.netflix.com/watch/80100172",
   "appSchemeUrl": "nflx://watch/80100172"
 }
@@ -736,13 +762,14 @@ Content-Type: application/json
 
 {
   "platformId": "{{PlatformId}}",
+  "countryCode": "TR",
   "webUrl": "https://www.netflix.com/watch/80100172",
   "appSchemeUrl": "nflx://watch/80100172"
 }
 
 ### 🟢 8.9 Bölümden Yayın Platformu Bağlantısını Kaldırma (Admin)
 # Beklenen: 204 No Content
-DELETE {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}/platforms/{{PlatformId}}
+DELETE {{Gateway_HostAddress}}/api/catalog/episodes/{{EpisodeId}}/platforms/{{PlatformId}}?country=TR
 Authorization: Bearer {{AdminToken}}
 
 ### 🟢 8.10 Bölüme Çeviri Ekleme veya Güncelleme (Admin)
@@ -775,12 +802,13 @@ Content-Type: application/json
 
 {
   "platformId": "{{PlatformId}}",
+  "countryCode": "TR",
   "webUrl": "https://www.netflix.com/title/80100172"
 }
 
 ### 🟢 9.2 Medyadan Yayın Platformu Bağlantısını Koparma (Admin)
 # Beklenen: 204 No Content
-DELETE {{Gateway_HostAddress}}/api/catalog/media/{{MovieId}}/platforms/{{PlatformId}}
+DELETE {{Gateway_HostAddress}}/api/catalog/media/{{MovieId}}/platforms/{{PlatformId}}?country=TR
 Authorization: Bearer {{AdminToken}}
 
 ### 🟢 9.3 Medyaya İzleme Modu Bağlama (Admin)
@@ -828,7 +856,7 @@ Content-Type: application/json
 
 ### 🟢 9.8 Medyayı Yeni Eklenen Dilde Getirme (?lang=en)
 # Beklenen: 200 OK -> Başlık: "Inception (English Title)"
-GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?lang=en
+GET {{Gateway_HostAddress}}/api/catalog/movies/{{MovieId}}?lang=en&country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -948,3 +976,18 @@ Content-Type: application/grpc
   "media_id": "ffffffff-ffff-ffff-ffff-ffffffffffff"
 }
 
+### 🟢 Ruh Hali Görseli (Token Gerekmez)
+# Beklenen: 200 OK (dosya eklenince), Cache-Control: public, max-age=31536000, immutable
+GET {{Gateway_HostAddress}}/assets/moods/beyin-yakanlar-v1.webp
+
+### 🔴 Platformun Hizmet Vermediği Ülke
+# Beklenen: 422 -> code: "PLATFORM_NOT_IN_COUNTRY"
+POST {{Gateway_HostAddress}}/api/catalog/media/{{MovieId}}/platforms
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "platformId": "{{PlatformId}}",
+  "countryCode": "UK",
+  "webUrl": "https://www.netflix.com/title/80100172"
+}

@@ -221,7 +221,16 @@ def run_all_tests():
     # 3. Taxonomy - Platforms CRUD & Caching
     # -------------------------------------------------------------
     print(f"\n{BOLD}3. Platforms Taxonomy CRUD & Caching{RESET}")
-    test_case("PLATFORMS", "Get All Active Platforms (200 Cached)", "GET", "/api/catalog/platforms", 200, token=GUEST_TOKEN)
+    test_case("PLATFORMS", "Get All Active Platforms (200 Cached)", "GET", "/api/catalog/platforms?country=TR", 200, token=GUEST_TOKEN,
+              validate_fn=lambda body, _: (
+                  any(p["slug"] == "hbo-max" and p["name"] == "HBO Max" for p in body) and all(p["slug"] != "blutv" and p["brandColorHex"] for p in body),
+                  "Expected HBO Max, no BluTV and a brand color on every platform"))
+    test_case("PLATFORMS", "Countries With a Platform (200 OK)", "GET", "/api/catalog/countries", 200, token=GUEST_TOKEN,
+              validate_fn=lambda body, _: ({"TR", "US", "GB", "DE"} <= set(body), f"Unexpected countries: {body}"))
+    test_case("PLATFORMS", "Country Without Platforms -> Empty List (200 OK)", "GET", "/api/catalog/platforms?country=AQ", 200, token=GUEST_TOKEN,
+              validate_fn=lambda body, _: (body == [], "Expected no platforms"))
+    test_case("PLATFORMS", "Missing Country -> 400 Bad Request", "GET", "/api/catalog/platforms", 400, token=GUEST_TOKEN)
+    test_case("PLATFORMS", "Three-Letter Country -> 400 Bad Request", "GET", "/api/catalog/platforms?country=TUR", 400, token=GUEST_TOKEN)
     
     unique_slug = f"plat-{int(time.time() * 1000) % 1000000}"
     create_plat_body = {
@@ -230,6 +239,7 @@ def run_all_tests():
         "logoUrl": f"https://example.com/{unique_slug}/logo.png",
         "inactiveLogoUrl": f"https://example.com/{unique_slug}/inactive.png",
         "baseWebUrl": f"https://example.com/{unique_slug}",
+        "countryCodes": ["TR"], "brandColorHex": "#112233",
         "baseAppSchemeUrl": f"{unique_slug}://",
         "displayOrder": 99,
         "isActive": True
@@ -266,6 +276,7 @@ def run_all_tests():
             "logoUrl": f"https://example.com/{unique_slug}/logo2.png",
             "inactiveLogoUrl": f"https://example.com/{unique_slug}/inactive2.png",
             "baseWebUrl": f"https://example.com/{unique_slug}/updated",
+            "countryCodes": ["TR"], "brandColorHex": "#112233",
             "baseAppSchemeUrl": f"{unique_slug}://watch",
             "displayOrder": 100
         })
@@ -277,7 +288,9 @@ def run_all_tests():
     # 4. Taxonomy - Moods CRUD & Caching
     # -------------------------------------------------------------
     print(f"\n{BOLD}4. Moods Taxonomy CRUD & Caching{RESET}")
-    test_case("MOODS", "Get All Active Moods (200 Cached)", "GET", "/api/catalog/moods", 200, token=GUEST_TOKEN)
+    moods, _ = test_case("MOODS", "Get All Active Moods (200 Cached)", "GET", "/api/catalog/moods", 200, token=GUEST_TOKEN)
+    for mood in (moods or [])[:9]:
+        test_case("MOODS", f"Image of {mood['code']} Opens Without a Token (200 OK)", "HEAD", mood["imageUrl"] or "/assets/missing", 200)
     
     unique_mood = f"mood-{int(time.time() * 1000) % 1000000}"
     create_mood_body = {
@@ -287,6 +300,7 @@ def run_all_tests():
         "description": "Heart-pounding thrilling content",
         "languageCode": "tr",
         "iconUrl": "https://example.com/icons/thrill.png",
+        "imageUrl": "https://example.com/moods/thrill.webp",
         "displayOrder": 10,
         "isActive": True
     }
@@ -297,7 +311,8 @@ def run_all_tests():
     test_case("MOODS", "Duplicate Mood Code -> 409 Conflict", "POST", "/api/catalog/moods", 409, token=ADMIN_TOKEN, body=create_mood_body)
 
     if mood_id:
-        test_case("MOODS", "Get Mood By Id (200 OK)", "GET", f"/api/catalog/moods/{mood_id}", 200, token=GUEST_TOKEN)
+        test_case("MOODS", "Get Mood By Id With Its Image (200 OK)", "GET", f"/api/catalog/moods/{mood_id}", 200, token=GUEST_TOKEN,
+                  validate_fn=lambda body, _: (body["imageUrl"] == create_mood_body["imageUrl"], str(body["imageUrl"])))
         test_case("MOODS", "Get Non-Existent Mood By Id -> 404 NotFound", "GET", f"/api/catalog/moods/{uuid.uuid4()}", 404, token=GUEST_TOKEN)
         test_case("MOODS", "Add or Update Mood Translation (204 NoContent)", "POST", f"/api/catalog/moods/{mood_id}/translations", 204, token=ADMIN_TOKEN, body={
             "languageCode": "en",
@@ -370,7 +385,7 @@ def run_all_tests():
         "director": "Christopher Nolan",
         "imdbRating": 8.7,
         "imdbVotes": 2100000,
-        "platformIds": [],
+        "platforms": [],
         "moodIds": [],
         "genreIds": []
     }
@@ -391,9 +406,9 @@ def run_all_tests():
     test_case("MOVIES", "Duplicate Movie TMDb ID -> 409 Conflict", "POST", "/api/catalog/movies", 409, token=ADMIN_TOKEN, body=create_movie_body)
 
     if movie_id:
-        test_case("MOVIES", "Get Movie By Id (200 OK)", "GET", f"/api/catalog/movies/{movie_id}", 200, token=GUEST_TOKEN)
-        test_case("MOVIES", "Get Movie with Content Negotiation ?lang=tr (200 OK)", "GET", f"/api/catalog/movies/{movie_id}?lang=tr", 200, token=GUEST_TOKEN)
-        test_case("MOVIES", "Get Movie with Accept-Language header (200 OK)", "GET", f"/api/catalog/movies/{movie_id}", 200, token=GUEST_TOKEN, headers={"Accept-Language": "tr"})
+        test_case("MOVIES", "Get Movie By Id (200 OK)", "GET", f"/api/catalog/movies/{movie_id}?country=TR", 200, token=GUEST_TOKEN)
+        test_case("MOVIES", "Get Movie with Content Negotiation ?lang=tr (200 OK)", "GET", f"/api/catalog/movies/{movie_id}?lang=tr&country=TR", 200, token=GUEST_TOKEN)
+        test_case("MOVIES", "Get Movie with Accept-Language header (200 OK)", "GET", f"/api/catalog/movies/{movie_id}?country=TR", 200, token=GUEST_TOKEN, headers={"Accept-Language": "tr"})
 
         # Update Movie
         test_case("MOVIES", "Update Movie Details (204 NoContent)", "PUT", f"/api/catalog/movies/{movie_id}", 204, token=ADMIN_TOKEN, body={
@@ -416,7 +431,7 @@ def run_all_tests():
 
         # Delete Movie
         test_case("MOVIES", "Delete Movie (204 NoContent)", "DELETE", f"/api/catalog/movies/{movie_id}", 204, token=ADMIN_TOKEN)
-        test_case("MOVIES", "Get Soft-Deleted Movie -> 404 NotFound", "GET", f"/api/catalog/movies/{movie_id}", 404, token=GUEST_TOKEN)
+        test_case("MOVIES", "Get Soft-Deleted Movie -> 404 NotFound", "GET", f"/api/catalog/movies/{movie_id}?country=TR", 404, token=GUEST_TOKEN)
 
     # -------------------------------------------------------------
     # 7. Series & Seasons CRUD & Edge Cases (SEC-01 Verified)
@@ -453,7 +468,7 @@ def run_all_tests():
     test_case("SERIES", "Get Series List -> 405 Method Not Allowed (Catalog list managed via /admin/media)", "GET", "/api/catalog/series", 405, token=GUEST_TOKEN)
 
     if series_id:
-        test_case("SERIES", "Get Series By Id (200 OK)", "GET", f"/api/catalog/series/{series_id}", 200, token=GUEST_TOKEN)
+        test_case("SERIES", "Get Series By Id (200 OK)", "GET", f"/api/catalog/series/{series_id}?country=TR", 200, token=GUEST_TOKEN)
 
         # SEC-01 Test: UpdateSeriesRequest has NO Id in body! Id is taken cleanly from route.
         test_case("SERIES", "Update Series (204 NoContent - SEC-01 DTO Isolation)", "PUT", f"/api/catalog/series/{series_id}", 204, token=ADMIN_TOKEN, body={
@@ -475,7 +490,7 @@ def run_all_tests():
         })
 
         test_case("SERIES", "Delete Series (204 NoContent)", "DELETE", f"/api/catalog/series/{series_id}", 204, token=ADMIN_TOKEN)
-        test_case("SERIES", "Get Soft-Deleted Series -> 404 NotFound", "GET", f"/api/catalog/series/{series_id}", 404, token=GUEST_TOKEN)
+        test_case("SERIES", "Get Soft-Deleted Series -> 404 NotFound", "GET", f"/api/catalog/series/{series_id}?country=TR", 404, token=GUEST_TOKEN)
 
     # -------------------------------------------------------------
     # 8. Episodes CRUD & Edge Cases
@@ -536,7 +551,7 @@ def run_all_tests():
         test_case("EPISODES", "Empty Episode Title -> 400 Bad Request", "POST", "/api/catalog/episodes", 400, token=ADMIN_TOKEN, body=invalid_ep_title)
 
         if episode_id:
-            test_case("EPISODES", "Get Episode By Id (200 OK)", "GET", f"/api/catalog/episodes/{episode_id}", 200, token=GUEST_TOKEN)
+            test_case("EPISODES", "Get Episode By Id (200 OK)", "GET", f"/api/catalog/episodes/{episode_id}?country=TR", 200, token=GUEST_TOKEN)
             test_case("EPISODES", "Update Episode (204 NoContent)", "PUT", f"/api/catalog/episodes/{episode_id}", 204, token=ADMIN_TOKEN, body={
                 "episodeNumber": 1,
                 "isStandalone": True,
@@ -546,13 +561,14 @@ def run_all_tests():
             })
 
             # Fetch platforms for Episode Association
-            plat_list, _ = test_case("EPISODES", "Fetch Platforms for Episode Association", "GET", "/api/catalog/platforms", 200, token=GUEST_TOKEN)
+            plat_list, _ = test_case("EPISODES", "Fetch Platforms for Episode Association", "GET", "/api/catalog/platforms?country=TR", 200, token=GUEST_TOKEN)
             ep_plat_id = plat_list[0]["id"] if plat_list and isinstance(plat_list, list) and len(plat_list) > 0 else None
 
             if ep_plat_id:
                 # Add Platform to Episode / Deep Link (Admin - 204)
                 test_case("EPISODES", "Add Platform to Episode / Deep Link (204 NoContent)", "POST", f"/api/catalog/episodes/{episode_id}/platforms", 204, token=ADMIN_TOKEN, body={
                     "platformId": ep_plat_id,
+                    "countryCode": "TR",
                     "webUrl": "https://netflix.com/watch/80045435",
                     "appSchemeUrl": "nflx://watch/80045435"
                 })
@@ -560,6 +576,7 @@ def run_all_tests():
                 # Duplicate Platform on Episode -> 409 Conflict
                 test_case("EPISODES", "Duplicate Platform on Episode -> 409 Conflict", "POST", f"/api/catalog/episodes/{episode_id}/platforms", 409, token=ADMIN_TOKEN, body={
                     "platformId": ep_plat_id,
+                    "countryCode": "TR",
                     "webUrl": "https://netflix.com/watch/80045435_updated",
                     "appSchemeUrl": "nflx://watch/80045435_updated"
                 })
@@ -567,11 +584,12 @@ def run_all_tests():
                 # RBAC Verification: Non-Admin (Guest) cannot add platform to episode -> 403 Forbidden
                 test_case("EPISODES", "Non-Admin Cannot Add Episode Platform -> 403 Forbidden", "POST", f"/api/catalog/episodes/{episode_id}/platforms", 403, token=GUEST_TOKEN, body={
                     "platformId": ep_plat_id,
+                    "countryCode": "TR",
                     "webUrl": "https://netflix.com/watch/80045435"
                 })
 
                 # Remove Platform from Episode (Admin - 204)
-                test_case("EPISODES", "Remove Platform from Episode (204 NoContent)", "DELETE", f"/api/catalog/episodes/{episode_id}/platforms/{ep_plat_id}", 204, token=ADMIN_TOKEN)
+                test_case("EPISODES", "Remove Platform from Episode (204 NoContent)", "DELETE", f"/api/catalog/episodes/{episode_id}/platforms/{ep_plat_id}?country=TR", 204, token=ADMIN_TOKEN)
 
             # Add or Update Translation to Episode (Admin - 204)
             test_case("EPISODES", "Add or Update Episode Translation (204 NoContent)", "POST", f"/api/catalog/episodes/{episode_id}/translations", 204, token=ADMIN_TOKEN, body={
@@ -590,7 +608,7 @@ def run_all_tests():
             test_case("EPISODES", "Remove Episode Translation (204 NoContent)", "DELETE", f"/api/catalog/episodes/{episode_id}/translations/en", 204, token=ADMIN_TOKEN)
 
             test_case("EPISODES", "Delete Episode (204 NoContent)", "DELETE", f"/api/catalog/episodes/{episode_id}", 204, token=ADMIN_TOKEN)
-            test_case("EPISODES", "Get Deleted Episode -> 404 NotFound", "GET", f"/api/catalog/episodes/{episode_id}", 404, token=GUEST_TOKEN)
+            test_case("EPISODES", "Get Deleted Episode -> 404 NotFound", "GET", f"/api/catalog/episodes/{episode_id}?country=TR", 404, token=GUEST_TOKEN)
 
     # -------------------------------------------------------------
     # 9. Media Associations & Multi-Language Translations
@@ -611,7 +629,7 @@ def run_all_tests():
     assoc_media_id = m_resp if isinstance(m_resp, str) else None
 
     # Fetch seeded taxonomy
-    seeded_platforms, _ = test_case("ASSOCIATIONS", "Fetch Seeded Platforms", "GET", "/api/catalog/platforms", 200, token=GUEST_TOKEN)
+    seeded_platforms, _ = test_case("ASSOCIATIONS", "Fetch Seeded Platforms", "GET", "/api/catalog/platforms?country=TR", 200, token=GUEST_TOKEN)
     seeded_moods, _ = test_case("ASSOCIATIONS", "Fetch Seeded Moods", "GET", "/api/catalog/moods", 200, token=GUEST_TOKEN)
     seeded_genres, _ = test_case("ASSOCIATIONS", "Fetch Seeded Genres", "GET", "/api/catalog/genres", 200, token=GUEST_TOKEN)
 
@@ -622,10 +640,25 @@ def run_all_tests():
     if assoc_media_id and target_plat_id:
         test_case("ASSOCIATIONS", "Add Platform to Media (204 NoContent)", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 204, token=ADMIN_TOKEN, body={
             "platformId": target_plat_id,
+            "countryCode": "TR",
             "webUrl": "https://netflix.com/watch",
             "appSchemeUrl": "nflx://"
         })
-        test_case("ASSOCIATIONS", "Remove Platform from Media (204 NoContent)", "DELETE", f"/api/catalog/media/{assoc_media_id}/platforms/{target_plat_id}", 204, token=ADMIN_TOKEN)
+        test_case("ASSOCIATIONS", "Same Platform in Another Country (204 NoContent)", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 204, token=ADMIN_TOKEN, body={
+            "platformId": target_plat_id,
+            "countryCode": "US",
+            "webUrl": "https://netflix.com/us/watch"
+        })
+        test_case("ASSOCIATIONS", "Country the Platform Does Not Serve -> 422", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 422, token=ADMIN_TOKEN, body={
+            "platformId": target_plat_id,
+            "countryCode": "UK",
+            "webUrl": "https://netflix.com/uk/watch"
+        }, validate_fn=lambda body, _: (body["code"] == "PLATFORM_NOT_IN_COUNTRY", str(body)))
+        for country, web_url in (("TR", "https://netflix.com/watch"), ("US", "https://netflix.com/us/watch")):
+            test_case("ASSOCIATIONS", f"Movie Detail Shows Only Links of {country} (200 OK)", "GET", f"/api/catalog/movies/{assoc_media_id}?country={country}", 200, token=GUEST_TOKEN,
+                      validate_fn=lambda body, _, url=web_url: ([p["webUrl"] for p in body["platforms"]] == [url], str(body["platforms"])))
+        test_case("ASSOCIATIONS", "Movie Detail Without Country -> 400 Bad Request", "GET", f"/api/catalog/movies/{assoc_media_id}", 400, token=GUEST_TOKEN)
+        test_case("ASSOCIATIONS", "Remove Platform from Media (204 NoContent)", "DELETE", f"/api/catalog/media/{assoc_media_id}/platforms/{target_plat_id}?country=TR", 204, token=ADMIN_TOKEN)
 
     if assoc_media_id and target_mood_id:
         test_case("ASSOCIATIONS", "Add Mood to Media (204 NoContent)", "POST", f"/api/catalog/media/{assoc_media_id}/moods", 204, token=ADMIN_TOKEN, body={
@@ -638,7 +671,7 @@ def run_all_tests():
         })
 
         # Verify mood and genre translations are loaded in movie detail (BUG-V2-07)
-        test_case("ASSOCIATIONS", "Verify Localized Genre Name in Detail (200 OK - BUG-V2-07)", "GET", f"/api/catalog/movies/{assoc_media_id}?lang=tr", 200, token=GUEST_TOKEN,
+        test_case("ASSOCIATIONS", "Verify Localized Genre Name in Detail (200 OK - BUG-V2-07)", "GET", f"/api/catalog/movies/{assoc_media_id}?lang=tr&country=TR", 200, token=GUEST_TOKEN,
                   validate_fn=lambda r, h: (
                       bool(r.get("genres") and len(r["genres"]) > 0 and r["genres"][0].get("name")),
                       "Localized genre name is missing from movie detail"
@@ -657,7 +690,7 @@ def run_all_tests():
             "overview": "When a sadistic serial killer begins murdering key political figures in Gotham, Batman is forced to investigate.",
             "tagline": "Unmask the truth."
         })
-        test_case("ASSOCIATIONS", "Get Movie with English Translation (200 OK)", "GET", f"/api/catalog/movies/{assoc_media_id}?lang=en", 200, token=GUEST_TOKEN)
+        test_case("ASSOCIATIONS", "Get Movie with English Translation (200 OK)", "GET", f"/api/catalog/movies/{assoc_media_id}?lang=en&country=TR", 200, token=GUEST_TOKEN)
         test_case("ASSOCIATIONS", "Remove English Translation (204 NoContent)", "DELETE", f"/api/catalog/media/{assoc_media_id}/translations/en", 204, token=ADMIN_TOKEN)
 
     # -------------------------------------------------------------
@@ -688,21 +721,25 @@ def run_all_tests():
     if assoc_media_id and target_plat_id:
         test_case("PENTEST-SSRF", "Stored XSS via javascript: URI scheme -> 400 Bad Request", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 400, token=ADMIN_TOKEN, body={
             "platformId": target_plat_id,
+            "countryCode": "TR",
             "webUrl": "javascript:alert(document.cookie)",
             "appSchemeUrl": "nflx://"
         })
         test_case("PENTEST-SSRF", "Data URI Injection Payload -> 400 Bad Request", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 400, token=ADMIN_TOKEN, body={
             "platformId": target_plat_id,
+            "countryCode": "TR",
             "webUrl": "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
             "appSchemeUrl": "nflx://"
         })
         test_case("PENTEST-SSRF", "Local File Disclosure file:///etc/passwd -> 400 Bad Request", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 400, token=ADMIN_TOKEN, body={
             "platformId": target_plat_id,
+            "countryCode": "TR",
             "webUrl": "file:///etc/passwd",
             "appSchemeUrl": "nflx://"
         })
         test_case("PENTEST-SSRF", "Dangerous Protocol Handler in appSchemeUrl -> 400 Bad Request", "POST", f"/api/catalog/media/{assoc_media_id}/platforms", 400, token=ADMIN_TOKEN, body={
             "platformId": target_plat_id,
+            "countryCode": "TR",
             "webUrl": "https://netflix.com/watch",
             "appSchemeUrl": "javascript:alert(1)"
         })
@@ -736,19 +773,22 @@ def run_all_tests():
     all_zero_uuid = "00000000-0000-0000-0000-000000000000"
     all_f_uuid = "ffffffff-ffff-ffff-ffff-ffffffffffff"
 
-    test_case("PENTEST-IDOR", "All-Zero UUID Query -> 404 NotFound", "GET", f"/api/catalog/episodes/{all_zero_uuid}", 404, token=GUEST_TOKEN)
+    test_case("PENTEST-IDOR", "All-Zero UUID Query -> 404 NotFound", "GET", f"/api/catalog/episodes/{all_zero_uuid}?country=TR", 404, token=GUEST_TOKEN)
     test_case("PENTEST-IDOR", "All-Zero UUID Association -> 400 Bad Request (Validation Boundary)", "POST", f"/api/catalog/episodes/{all_zero_uuid}/platforms", 400, token=ADMIN_TOKEN, body={
         "platformId": target_plat_id if target_plat_id else str(uuid.uuid4()),
+        "countryCode": "TR",
         "webUrl": "https://netflix.com/watch/zero"
     })
-    test_case("PENTEST-IDOR", "All-F UUID Query -> 404 NotFound", "GET", f"/api/catalog/episodes/{all_f_uuid}", 404, token=GUEST_TOKEN)
+    test_case("PENTEST-IDOR", "All-F UUID Query -> 404 NotFound", "GET", f"/api/catalog/episodes/{all_f_uuid}?country=TR", 404, token=GUEST_TOKEN)
     test_case("PENTEST-IDOR", "Non-Existent Episode Platform Assoc -> 404 NotFound (Domain Boundary)", "POST", f"/api/catalog/episodes/{all_f_uuid}/platforms", 404, token=ADMIN_TOKEN, body={
         "platformId": target_plat_id if target_plat_id else str(uuid.uuid4()),
+        "countryCode": "TR",
         "webUrl": "https://netflix.com/watch/ghost"
     })
     test_case("PENTEST-IDOR", "Non-Existent Episode Translation Removal -> 404 NotFound", "DELETE", f"/api/catalog/episodes/{all_f_uuid}/translations/tr", 404, token=ADMIN_TOKEN)
     test_case("PENTEST-IDOR", "Guest Role Unauthorized Platform Modification -> 403 Forbidden", "POST", f"/api/catalog/episodes/{all_f_uuid}/platforms", 403, token=GUEST_TOKEN, body={
         "platformId": target_plat_id if target_plat_id else str(uuid.uuid4()),
+        "countryCode": "TR",
         "webUrl": "https://netflix.com/watch/ghost"
     })
 
@@ -768,7 +808,8 @@ def run_all_tests():
         "name": "Exploit Platform",
         "slug": "a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-a-b-!",
         "logoUrl": "https://example.com/logo.svg",
-        "baseWebUrl": "https://example.com"
+        "baseWebUrl": "https://example.com",
+        "countryCodes": ["TR"], "brandColorHex": "#112233",
     })
 
     # 11.5 HTTP Parameter Pollution & Content-Type Abuse

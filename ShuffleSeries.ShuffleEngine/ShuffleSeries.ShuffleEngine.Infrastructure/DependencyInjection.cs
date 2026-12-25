@@ -54,6 +54,8 @@ public static class DependencyInjection
         services.AddGrpcClient<CatalogGrpc.CatalogGrpcClient>(options =>
             {
                 options.Address = new Uri(catalogGrpcAddress);
+                // A page of 100 titles grows with the countries: 3.2 MB at 30, and the default limit is 4 MB
+                options.ChannelOptionsActions.Add(channel => channel.MaxReceiveMessageSize = 16 * 1024 * 1024);
             })
             .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
             {

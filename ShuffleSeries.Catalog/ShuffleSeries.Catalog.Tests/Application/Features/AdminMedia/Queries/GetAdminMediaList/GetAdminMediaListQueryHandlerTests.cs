@@ -93,11 +93,11 @@ public class GetAdminMediaListQueryHandlerTests
         var movie = Movie.Create(550, "tt0137523", 2023, 120, "https://example.com/poster.jpg");
         movie.AddOrUpdateTranslation("tr", "Fight Club", "An insomniac office worker.");
 
-        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://off.png", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://off.png", "https://netflix.com", ["TR"]);
         var mood = Mood.Create("kafa-dagitmalik", "#FF5733", displayOrder: 1);
         var genre = Genre.Create("action", displayOrder: 1);
 
-        movie.AddPlatform(platform.Id, "https://netflix.com/watch/550");
+        movie.AddPlatform(platform.Id, "TR", "https://netflix.com/watch/550");
         movie.AddMood(mood.Id);
         movie.AddGenre(genre.Id);
 

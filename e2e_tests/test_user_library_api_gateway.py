@@ -72,8 +72,8 @@ def check(name: str, method: str, path: str, expected: int, token: str = None, b
     return content
 
 
-def page(token: str, path: str = WATCHLIST, language: str = "tr") -> dict:
-    status, content = request("GET", path, token, language=language)
+def page(token: str, path: str = WATCHLIST, language: str = "tr", country: str = "TR") -> dict:
+    status, content = request("GET", f"{path}{'&' if '?' in path else '?'}country={country}", token, language=language)
     if status != 200:
         raise SystemExit(f"GET {path} returned {status}: {content}")
     return content
@@ -105,7 +105,7 @@ def media_body(title: str, offset: int, mood_id: str, platform_id: str) -> dict:
     return {
         "tmdbId": tmdb_id, "imdbId": f"tt{tmdb_id:07d}", "releaseYear": 2024, "languageCode": "en", "title": title, "overview": "E2E",
         "posterUrl": "https://image.tmdb.org/t/p/original/e2e.jpg", "backdropUrl": "https://image.tmdb.org/t/p/original/e2e-bg.jpg",
-        "moodIds": [mood_id], "platformIds": [platform_id], "genreIds": [],
+        "moodIds": [mood_id], "platforms": [{"platformId": platform_id, "countryCode": "TR"}], "genreIds": [],
     }
 
 
@@ -136,7 +136,7 @@ def run() -> int:
     guest, user = guest_session["accessToken"], session["accessToken"]
 
     _, moods = request("GET", "/api/catalog/moods", ADMIN_TOKEN)
-    _, platforms = request("GET", "/api/catalog/platforms", ADMIN_TOKEN)
+    _, platforms = request("GET", "/api/catalog/platforms?country=TR", ADMIN_TOKEN)
     mood_id, platform_id = moods[0]["id"], platforms[0]["id"]
     movie = create("movies", {**media_body("Library Movie", 0, mood_id, platform_id), "runtimeMinutes": 98})
     series = create("series", {**media_body("Library Series", 1, mood_id, platform_id), "seriesType": 1})
@@ -170,6 +170,8 @@ def run_library(user, guest, movie, series, episode, ordinary, mood_id, platform
         row["kind"], row["title"], row["resolvedLanguage"], row["runtimeMinutes"], row["moodId"], row["moodIds"],
         [p["platformId"] for p in row["platforms"]], row["backdropUrl"] is not None, row["episode"],
     ) == (1, "Library Movie", "en", 98, mood_id, [mood_id], [platform_id], True, None), row["title"])
+    abroad = page(user, country="US")["items"][2]
+    record("Abroad the movie stays listed without links", (abroad["mediaId"], abroad["platforms"]) == (movie, []))
     episode_info = full["items"][0]["episode"]
     record("Episode row names its series", (episode_info["seriesId"], episode_info["seriesTitle"]) == (series, "Library Series"))
     for kind, expected in (("movies", movie), ("series", series), ("episodes", episode)):
@@ -199,8 +201,9 @@ def run_library(user, guest, movie, series, episode, ordinary, mood_id, platform
     check("Ordinary episode", "POST", WATCHLIST, 404, user, {"mediaId": ordinary}, code="LIBRARY_MEDIA_NOT_FOUND")
     check("Empty identifier", "POST", WATCHLIST, 400, user, {"mediaId": str(uuid.UUID(int=0))}, code="VALIDATION_ERROR")
     check("Broken identifier", "POST", WATCHED, 400, user, {"mediaId": "abc"})
-    check("Unknown type", "GET", f"{WATCHLIST}?type=books", 400, user)
-    check("Type out of range", "GET", f"{WATCHED}?type=7", 400, user, code="VALIDATION_ERROR")
+    check("Unknown type", "GET", f"{WATCHLIST}?type=books&country=TR", 400, user)
+    check("Type out of range", "GET", f"{WATCHED}?type=7&country=TR", 400, user, code="VALIDATION_ERROR")
+    check("List without a country", "GET", WATCHLIST, 400, user, code="VALIDATION_ERROR")
     check("Delete with a broken identifier", "DELETE", f"{WATCHLIST}/abc", 404, user)
 
 

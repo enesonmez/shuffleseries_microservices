@@ -185,30 +185,31 @@ def run_card_tests():
 
     # Boundaries that need no data
     for path in ("movies", "series", "episodes/roulette", "vip-weekend", f"series/{unknown}/episodes", f"similar/{unknown}"):
-        test_case("CARDS-SECURITY", f"No Token on {path.split('/')[0]} -> 401", "GET", f"{cards}/{path}", 401)
-    test_case("CARDS-SECURITY", "Token without shuffle:basic -> 403", "GET", f"{cards}/movies", 403, token=NO_SHUFFLE_TOKEN)
-    test_case("CARDS-SECURITY", "Standard User on VIP Weekend -> 403", "GET", f"{cards}/vip-weekend", 403, token=STANDARD_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
-    test_case("CARDS-SECURITY", "Guest User with minRating -> 403", "GET", f"{cards}/movies?minRating=8", 403, token=GUEST_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
+        test_case("CARDS-SECURITY", f"No Token on {path.split('/')[0]} -> 401", "GET", f"{cards}/{path}?country=TR", 401)
+    test_case("CARDS-SECURITY", "Token without shuffle:basic -> 403", "GET", f"{cards}/movies?country=TR", 403, token=NO_SHUFFLE_TOKEN)
+    test_case("CARDS-SECURITY", "Standard User on VIP Weekend -> 403", "GET", f"{cards}/vip-weekend?country=TR", 403, token=STANDARD_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
+    test_case("CARDS-SECURITY", "Guest User with minRating -> 403", "GET", f"{cards}/movies?minRating=8&country=TR", 403, token=GUEST_TOKEN, validate_fn=has_code("PREMIUM_REQUIRED"))
     for query in ("count=0", "count=6", "platformIds=abc", "year=1700", "&".join(f"excludeIds={uuid.uuid4()}" for _ in range(21))):
-        test_case("CARDS-VALIDATION", f"movies?{query[:24]} -> 400", "GET", f"{cards}/movies?{query}", 400, token=STANDARD_TOKEN)
-    test_case("CARDS-VALIDATION", "Unknown Title on Similar -> 404", "GET", f"{cards}/similar/{unknown}", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
-    test_case("CARDS-VALIDATION", "Unknown Series -> 404", "GET", f"{cards}/series/{unknown}/episodes", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
+        test_case("CARDS-VALIDATION", f"movies?{query[:24]} -> 400", "GET", f"{cards}/movies?{query}&country=TR", 400, token=STANDARD_TOKEN)
+    test_case("CARDS-VALIDATION", "Missing Country -> 400", "GET", "/api/shuffle/movies", 400, token=STANDARD_TOKEN)
+    test_case("CARDS-VALIDATION", "Unknown Title on Similar -> 404", "GET", f"{cards}/similar/{unknown}?country=TR", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
+    test_case("CARDS-VALIDATION", "Unknown Series -> 404", "GET", f"{cards}/series/{unknown}/episodes?country=TR", 404, token=STANDARD_TOKEN, validate_fn=has_code("SHUFFLE_ITEM_NOT_FOUND"))
 
     # Seeded catalog: Black Mirror and its standalone episodes
     roulette, headers = test_case(
-        "CARDS", "Guest Spins the Episode Roulette (200 OK)", "GET", f"{cards}/episodes/roulette?lang=en", 200, token=GUEST_TOKEN,
+        "CARDS", "Guest Spins the Episode Roulette (200 OK)", "GET", f"{cards}/episodes/roulette?lang=en&country=TR", 200, token=GUEST_TOKEN,
         validate_fn=lambda b, h: (len(b["cards"]) == 1 and b["cards"][0]["episode"] is not None and h.get("Cache-Control") == "no-store", b["cards"][0]["title"]))
     if isinstance(roulette, dict) and roulette.get("cards"):
         series_id = roulette["cards"][0]["episode"]["seriesId"]
         test_case(
-            "CARDS", "Shuffle Only This Series (200 OK)", "GET", f"{cards}/series/{series_id}/episodes?count=3", 200, token=STANDARD_TOKEN,
+            "CARDS", "Shuffle Only This Series (200 OK)", "GET", f"{cards}/series/{series_id}/episodes?count=3&country=TR", 200, token=STANDARD_TOKEN,
             validate_fn=lambda b, _: (len({c["id"] for c in b["cards"]}) == 3 and all(c["episode"]["seriesId"] == series_id for c in b["cards"]), "3 distinct episodes"))
-    test_case("CARDS", "Series Discovery (200 OK)", "GET", f"{cards}/series", 200, token=STANDARD_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 1, ""))
-    test_case("CARDS", "Premium User on VIP Weekend (200 OK)", "GET", f"{cards}/vip-weekend?count=2", 200, token=PREMIUM_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 2, ""))
+    test_case("CARDS", "Series Discovery (200 OK)", "GET", f"{cards}/series?country=TR", 200, token=STANDARD_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 1, ""))
+    test_case("CARDS", "Premium User on VIP Weekend (200 OK)", "GET", f"{cards}/vip-weekend?count=2&country=TR", 200, token=PREMIUM_TOKEN, validate_fn=lambda b, _: (len(b["cards"]) == 2, ""))
 
     # Own movies, isolated from the rest of the catalog by a release year nothing else uses
     _, moods, _ = request("GET", "/api/catalog/moods", token=TAXONOMY_TOKEN)
-    _, platforms, _ = request("GET", "/api/catalog/platforms", token=TAXONOMY_TOKEN)
+    _, platforms, _ = request("GET", "/api/catalog/platforms?country=TR", token=TAXONOMY_TOKEN)
     _, pool, _ = request("GET", "/api/shuffle/admin/pool-status", token=ADMIN_TOKEN)
     mood, (netflix, prime) = moods[0]["id"], [p["id"] for p in platforms[:2]]
     year = 1931
@@ -220,7 +221,7 @@ def run_card_tests():
                 "tmdbId": seed + i, "imdbId": f"tt{seed + i:07d}", "releaseYear": year, "runtimeMinutes": 100,
                 "posterUrl": "https://image.tmdb.org/t/p/original/e2e.jpg", "languageCode": "en", "title": f"Cards E2E {seed + i}",
                 "overview": "Recommendation engine verification movie.", "director": "E2E", "imdbRating": rating, "imdbVotes": votes,
-                "platformIds": [platform], "moodIds": [mood], "genreIds": []})
+                "platforms": [{"platformId": platform, "countryCode": "TR"}], "moodIds": [mood], "genreIds": []})
             if isinstance(body, str):
                 created.append(body)
 
@@ -229,7 +230,7 @@ def run_card_tests():
         request("POST", "/api/shuffle/admin/warm-cache", token=ADMIN_TOKEN, body={"forceRebuild": True, "triggerReason": "E2E cards"})
 
         first, second, gem = created
-        movies = f"{cards}/movies?year={year}"
+        movies = f"{cards}/movies?year={year}&country=TR"
         test_case("CARDS", "Prefetch of 5 Deals Each Match Once", "GET", f"{movies}&count=5", 200, token=STANDARD_TOKEN, validate_fn=deals(created))
         test_case("CARDS", "Healthy Redis Deals Personal Cards, Not the Fallback", "GET", movies, 200, token=STANDARD_TOKEN, validate_fn=lambda b, _: (b["isFallback"] is False, ""))
         test_case("CARDS", "First Card of a New User Is a Proven Title", "GET", movies, 200, token=GUEST_TOKEN,
@@ -239,19 +240,21 @@ def run_card_tests():
         test_case("CARDS", "Premium minRating Filter", "GET", f"{movies}&count=5&minRating=8", 200, token=PREMIUM_TOKEN, validate_fn=deals([first, second]))
         test_case("CARDS", "Empty Pool Suggests Other Platforms", "GET", f"{movies}&moodId={mood}&platformIds={prime}&excludeIds={gem}", 200, token=STANDARD_TOKEN,
                   validate_fn=lambda b, _: (b["cards"] == [] and b["exhausted"]["otherPlatformsCardCount"] == 2, str(b["exhausted"])))
-        test_case("CARDS", "Similar Titles Exclude the Title Itself", "GET", f"{cards}/similar/{first}?count=5", 200, token=STANDARD_TOKEN,
+        test_case("CARDS", "Titles of Another Country Are Never Dealt", "GET", f"{cards}/movies?year={year}&count=5&country=US", 200, token=STANDARD_TOKEN,
+                  validate_fn=lambda b, _: (b["cards"] == [] and b["exhausted"]["otherPlatformsCardCount"] == 0, str(b["exhausted"])))
+        test_case("CARDS", "Similar Titles Exclude the Title Itself", "GET", f"{cards}/similar/{first}?count=5&country=TR", 200, token=STANDARD_TOKEN,
                   validate_fn=lambda b, _: (len(b["cards"]) >= 2 and first not in [c["id"] for c in b["cards"]], f"{len(b['cards'])} card(s)"))
     finally:
         for movie_id in created:
             test_case("CARDS", "Delete Movie (204 NoContent)", "DELETE", f"/api/catalog/movies/{movie_id}", 204, token=ADMIN_TOKEN)
 
     record_result("CARDS", "Deleted Movies Left the Pool", wait_for_movie_count(pool["moviesCount"]))
-    test_case("CARDS", "Deleted Movies Are Never Dealt", "GET", f"{cards}/movies?year={year}&count=5", 200, token=STANDARD_TOKEN, validate_fn=deals([]))
+    test_case("CARDS", "Deleted Movies Are Never Dealt", "GET", f"{cards}/movies?year={year}&count=5&country=TR", 200, token=STANDARD_TOKEN, validate_fn=deals([]))
 
     # Global limiter: 100 requests per second and user
     burst_token = create_jwt({"role": ["Standard"], "permission": ["shuffle:basic"]})
     with ThreadPoolExecutor(max_workers=50) as executor:
-        statuses = list(executor.map(lambda _: request("GET", f"{cards}/movies", token=burst_token)[0], range(400)))
+        statuses = list(executor.map(lambda _: request("GET", f"{cards}/movies?country=TR", token=burst_token)[0], range(400)))
     record_result("CARDS-RATELIMIT", "Burst of 400 Draws Hits the Per-User Limit (429)", set(statuses) == {200, 429}, f"{statuses.count(200)} x 200, {statuses.count(429)} x 429")
 
 
@@ -385,7 +388,7 @@ def run_all_tests() -> int:
             "director": "Denis Villeneuve",
             "imdbRating": 8.5,
             "imdbVotes": 550000,
-            "platformIds": [],
+            "platforms": [],
             "moodIds": [],
             "genreIds": [],
         }

@@ -36,9 +36,11 @@ public sealed class CreatePlatformCommandHandler
             request.LogoUrl,
             request.InactiveLogoUrl,
             request.BaseWebUrl,
+            request.CountryCodes,
             request.BaseAppSchemeUrl,
             request.DisplayOrder,
-            request.IsActive);
+            request.IsActive,
+            request.BrandColorHex);
 
         _platformRepository.Add(platform);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

@@ -62,7 +62,7 @@ Accept: application/json
 ###############################################################################
 
 ### 🟢 3.1 Catalog Platformlar Listesi Proxy
-GET {{Gateway_HostAddress}}/api/catalog/platforms
+GET {{Gateway_HostAddress}}/api/catalog/platforms?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
@@ -136,37 +136,37 @@ Accept: application/json
 
 ### 🔴 6.1 Token Olmadan VIP Rotaya Erişim -> 401 Unauthorized (AUTH_UNAUTHORIZED)
 # Beklenen: 401 Unauthorized -> code: "AUTH_UNAUTHORIZED" (Downstream'e iletilmeden Gateway sınırında engellenir)
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Accept: application/json
 
 ### 🔴 6.2 Geçersiz / Bozuk Token ile VIP Rotaya Erişim -> 401 Unauthorized
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer not_a_valid_jwt_token_string
 Accept: application/json
 
 ### 🔴 6.3 Süresi Dolmuş (Expired) Token ile VIP Rotaya Erişim -> 401 Unauthorized
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer {{ExpiredToken}}
 Accept: application/json
 
 ### 🔴 6.4 İmzası Değiştirilmiş (Tampered) Token ile VIP Rotaya Erişim -> 401 Unauthorized
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer {{TamperedToken}}
 Accept: application/json
 
 ### 🔴 6.5 Standard Rolü ile VIP Rotaya Erişim -> 403 Forbidden (PREMIUM_REQUIRED)
 # Beklenen: 403 Forbidden -> code: "PREMIUM_REQUIRED" (ShuffleEngine denetler)
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer {{StandardToken}}
 Accept: application/json
 
 ### 🔴 6.6 Guest Rolü ile VIP Rotaya Erişim -> 403 Forbidden (PREMIUM_REQUIRED)
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer {{GuestToken}}
 Accept: application/json
 
 ### 🟢 6.7 Premium Rolü ile VIP Rotaya Erişim -> 200 OK
-GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend
+GET {{Gateway_HostAddress}}/api/shuffle/vip-weekend?country=TR
 Authorization: Bearer {{PremiumToken}}
 Accept: application/json
 

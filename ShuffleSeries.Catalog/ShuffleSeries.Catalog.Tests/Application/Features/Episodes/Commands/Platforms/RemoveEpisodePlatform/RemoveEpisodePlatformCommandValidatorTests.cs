@@ -8,7 +8,7 @@ public class RemoveEpisodePlatformCommandValidatorTests
     public void Validate_WhenInvalid_ShouldHaveValidationErrors()
     {
         var validator = new RemoveEpisodePlatformCommandValidator();
-        var invalidCommand = new RemoveEpisodePlatformCommand(Guid.Empty, Guid.Empty);
+        var invalidCommand = new RemoveEpisodePlatformCommand(Guid.Empty, Guid.Empty, "TR");
 
         var result = validator.Validate(invalidCommand);
 
@@ -21,7 +21,7 @@ public class RemoveEpisodePlatformCommandValidatorTests
     public void Validate_WhenValid_ShouldPassValidation()
     {
         var validator = new RemoveEpisodePlatformCommandValidator();
-        var validCommand = new RemoveEpisodePlatformCommand(Guid.NewGuid(), Guid.NewGuid());
+        var validCommand = new RemoveEpisodePlatformCommand(Guid.NewGuid(), Guid.NewGuid(), "TR");
 
         var result = validator.Validate(validCommand);
 

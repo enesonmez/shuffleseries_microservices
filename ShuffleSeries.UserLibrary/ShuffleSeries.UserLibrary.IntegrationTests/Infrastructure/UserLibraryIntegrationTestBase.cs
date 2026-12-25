@@ -52,8 +52,9 @@ public abstract class UserLibraryIntegrationTestBase : IAsyncLifetime
         response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 
-    protected static async Task<LibraryPageResponse> GetAsync(HttpClient client, string pathAndQuery) =>
-        (await client.GetFromJsonAsync<LibraryPageResponse>($"/api/library/{pathAndQuery}"))!;
+    protected static async Task<LibraryPageResponse> GetAsync(HttpClient client, string pathAndQuery, string country = "TR") =>
+        (await client.GetFromJsonAsync<LibraryPageResponse>(
+            $"/api/library/{pathAndQuery}{(pathAndQuery.Contains('?') ? '&' : '?')}country={country}"))!;
 
     protected static async Task<Guid[]> GetIdsAsync(HttpClient client, string pathAndQuery) =>
         [.. (await GetAsync(client, pathAndQuery)).Items.Select(i => i.MediaId)];

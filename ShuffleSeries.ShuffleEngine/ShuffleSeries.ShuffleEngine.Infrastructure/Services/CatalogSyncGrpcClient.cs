@@ -1,6 +1,7 @@
 using Grpc.Core;
 using Microsoft.Extensions.Logging;
 using ShuffleSeries.Shared.Core.Application.Requests;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Application.Common.Models;
 using ShuffleSeries.ShuffleEngine.Domain.Enums;
@@ -248,7 +249,6 @@ internal sealed class CatalogSyncGrpcClient(
             TotalSeasons: model.HasTotalSeasons ? model.TotalSeasons : null,
             BaseQualityScore: baseScore,
             IsSafetyNetEligible: isSafetyNet,
-            PlatformIds: ParseGuidList(model.PlatformIds),
             MoodIds: ParseGuidList(model.MoodIds),
             GenreIds: ParseGuidList(model.GenreIds),
             PlatformLinks: MapPlatformLinks(model.PlatformLinks),
@@ -300,7 +300,6 @@ internal sealed class CatalogSyncGrpcClient(
             ReleaseYear: model.ReleaseYear,
             BaseQualityScore: baseScore,
             IsSafetyNetEligible: isSafetyNet,
-            PlatformIds: ParseGuidList(model.PlatformIds),
             MoodIds: ParseGuidList(model.MoodIds),
             GenreIds: ParseGuidList(model.GenreIds),
             PlatformLinks: MapPlatformLinks(model.PlatformLinks),
@@ -340,7 +339,8 @@ internal sealed class CatalogSyncGrpcClient(
                 link.PlatformSlug,
                 link.LogoUrl,
                 link.WebUrl,
-                link.HasAppSchemeUrl ? link.AppSchemeUrl : null));
+                link.HasAppSchemeUrl ? link.AppSchemeUrl : null,
+                CountryCode.Normalize(link.CountryCode))); // an older Catalog sends none: fail instead of filling the pool with unwatchable titles
         }
 
         return list;

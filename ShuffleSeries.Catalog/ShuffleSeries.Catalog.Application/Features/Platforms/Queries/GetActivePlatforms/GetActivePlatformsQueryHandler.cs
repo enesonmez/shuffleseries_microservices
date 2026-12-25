@@ -1,7 +1,8 @@
-using ShuffleSeries.Catalog.Application.Common.Constants;
 using ShuffleSeries.Catalog.Application.Common.Interfaces;
+using ShuffleSeries.Catalog.Application.Common.Services;
 using ShuffleSeries.Catalog.Application.Features.Platforms.Responses;
 using ShuffleSeries.Catalog.Domain.Repositories;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Application.Features.Platforms.Queries.GetActivePlatforms;
 
@@ -20,27 +21,9 @@ public sealed class GetActivePlatformsQueryHandler
 
     public async Task<IReadOnlyList<PlatformResponse>> Handle(GetActivePlatformsQuery request, CancellationToken cancellationToken)
     {
-        return await _cacheService.GetOrCreateAsync(
-            CatalogCacheKeys.Platforms,
-            async () =>
-            {
-                var platforms = await _platformRepository.GetActivePlatformsAsync(cancellationToken);
+        var country = CountryCode.Normalize(request.Country);
+        var platforms = await ActivePlatformReader.GetAsync(_platformRepository, _cacheService, cancellationToken);
 
-                return platforms
-                    .OrderBy(p => p.DisplayOrder)
-                    .Select(p => new PlatformResponse(
-                        p.Id,
-                        p.Name,
-                        p.Slug,
-                        p.LogoUrl,
-                        p.InactiveLogoUrl,
-                        p.BaseWebUrl,
-                        p.BaseAppSchemeUrl,
-                        p.DisplayOrder,
-                        p.IsActive))
-                    .ToList();
-            },
-            CatalogCacheKeys.DefaultMetadataExpiration,
-            cancellationToken);
+        return platforms.Where(p => p.CountryCodes.Contains(country)).ToList();
     }
 }

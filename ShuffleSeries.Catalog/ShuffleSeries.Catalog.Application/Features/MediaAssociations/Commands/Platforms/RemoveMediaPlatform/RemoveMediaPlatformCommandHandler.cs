@@ -22,7 +22,7 @@ public sealed class RemoveMediaPlatformCommandHandler
         var media = await _mediaRepository.GetByIdWithPlatformsAsync(request.MediaId, cancellationToken)
             ?? throw new MediaNotFoundException(request.MediaId);
 
-        media.RemovePlatform(request.PlatformId);
+        media.RemovePlatform(request.PlatformId, request.CountryCode);
 
         _mediaRepository.Update(media);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

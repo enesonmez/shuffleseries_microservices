@@ -52,10 +52,10 @@ public class ShuffleEventSyncAndInboxIntegrationTests(ShuffleEngineApiFactory fa
             null,
             BaseQualityScoreCalculator.CalculateMediaScore(7.1, 2_500_000, 2010, 2026),
             IsSafetyNetEligible: false,
-            [FakeCatalogSyncGrpcClient.SeedPlatformNetflixId], // Removed SeedPlatformPrimeId
             [FakeCatalogSyncGrpcClient.SeedMoodMindBendingId],
             [FakeCatalogSyncGrpcClient.SeedGenreSciFiId],
-            [],
+            // Prime Video and the US are gone
+            [new ShufflePlatformDeepLink(FakeCatalogSyncGrpcClient.SeedPlatformNetflixId, "Netflix", "netflix", "https://img/n.svg", "https://netflix.com/title/1", null, "TR")],
             new Dictionary<string, ShuffleLocalizedText> { ["en"] = new("Inception Edited", "Updated") });
 
         // First insert original Inception (with Prime Video & Safety Net = true)
@@ -79,7 +79,7 @@ public class ShuffleEventSyncAndInboxIntegrationTests(ShuffleEngineApiFactory fa
         // The candidate must lose Prime Video and its Safety Net membership together.
         (await poolStore.GetCandidatesAsync(ShuffleMediaKind.Movie))
             .Single(c => c.Id == FakeCatalogSyncGrpcClient.SeedMovieInceptionId)
-            .PlatformIds.Should().Equal(FakeCatalogSyncGrpcClient.SeedPlatformNetflixId);
+            .Availability.Should().Equal(new ShuffleAvailability("TR", FakeCatalogSyncGrpcClient.SeedPlatformNetflixId));
         (await db.SortedSetScoreAsync(safetyMoviesKey, FakeCatalogSyncGrpcClient.SeedMovieInceptionId.ToString())).Should().BeNull();
 
         // 3. MediaDeletedEvent on Series MUST cascade-remove child standalone episodes (Zero Ghost Active Episodes!)

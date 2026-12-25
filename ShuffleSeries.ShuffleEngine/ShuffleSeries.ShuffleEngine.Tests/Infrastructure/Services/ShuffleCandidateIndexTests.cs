@@ -92,6 +92,18 @@ public class ShuffleCandidateIndexTests
     }
 
     [Fact]
+    public async Task GetShowcase_ShouldKeepTitlesOfASmallCountry_ThatNeverReachTheTopHundred()
+    {
+        var big = Enumerable.Range(0, 150).Select(_ => TestCandidates.Create(baseScore: 9)).ToArray();
+        var small = TestCandidates.Create(baseScore: 1, country: "DE");
+        GivenPool([.. big, small]);
+
+        await _index.GetAsync(ShuffleMediaKind.Movie);
+
+        _index.GetShowcase(ShuffleMediaKind.Movie).Featured.Should().HaveCount(101).And.Contain(small);
+    }
+
+    [Fact]
     public async Task GetShowcase_ShouldSurviveInvalidationExpiryAndFailedReloads()
     {
         GivenPool(TestCandidates.Create());

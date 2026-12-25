@@ -4,4 +4,5 @@ public sealed record UpdateMoodRequest(
     string Code,
     string AmbientColorHex,
     string? IconUrl = null,
-    int DisplayOrder = 0);
+    int DisplayOrder = 0,
+    string? ImageUrl = null);

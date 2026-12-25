@@ -18,7 +18,6 @@ public sealed record ShuffleMediaItemResponse(
     string? Director,
     SeriesType? SeriesType,
     int? TotalSeasons,
-    IReadOnlyList<Guid> PlatformIds,
     IReadOnlyList<Guid> MoodIds,
     IReadOnlyList<Guid> GenreIds,
     IReadOnlyList<ShufflePlatformLinkDto> PlatformLinks,
@@ -39,12 +38,8 @@ public sealed record ShuffleMediaItemResponse(
                 mp.Platform!.Slug,
                 mp.Platform!.LogoUrl,
                 mp.WebUrl,
-                mp.AppSchemeUrl))
-            .ToList();
-
-        var platformIds = media.MediaPlatforms
-            .Select(mp => mp.PlatformId)
-            .Distinct()
+                mp.AppSchemeUrl,
+                mp.CountryCode))
             .ToList();
 
         var moodIds = media.MediaMoods
@@ -77,7 +72,6 @@ public sealed record ShuffleMediaItemResponse(
             movie?.Director,
             series?.SeriesType,
             series?.TotalSeasons,
-            platformIds,
             moodIds,
             genreIds,
             platformLinks,

@@ -8,6 +8,7 @@ public sealed record CachedMoodItem(
     string Code,
     string AmbientColorHex,
     string? IconUrl,
+    string? ImageUrl,
     int DisplayOrder,
     bool IsActive,
     IReadOnlyList<CachedMoodTranslationItem> Translations);

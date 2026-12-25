@@ -21,7 +21,7 @@ public class GetMovieByIdQueryHandlerTests
     [Fact]
     public async Task Handle_Should_ThrowNotFoundException_When_MovieDoesNotExist()
     {
-        var query = new GetMovieByIdQuery(Guid.NewGuid());
+        var query = new GetMovieByIdQuery(Guid.NewGuid(), "TR");
 
         _movieRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Movie?)null);
@@ -45,7 +45,7 @@ public class GetMovieByIdQueryHandlerTests
             imdbVotes: 700000);
         movie.AddOrUpdateTranslation("tr", "Oppenheimer", "Atom bombasının babası", "Dünyayı sonsuza dek değiştirdi");
 
-        var query = new GetMovieByIdQuery(movie.Id);
+        var query = new GetMovieByIdQuery(movie.Id, "TR");
 
         _movieRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(movie);

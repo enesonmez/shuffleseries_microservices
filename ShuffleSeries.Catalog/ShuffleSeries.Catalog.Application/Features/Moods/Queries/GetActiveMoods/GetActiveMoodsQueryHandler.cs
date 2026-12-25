@@ -39,6 +39,7 @@ public sealed class GetActiveMoodsQueryHandler
                         m.Code,
                         m.AmbientColorHex,
                         m.IconUrl,
+                        m.ImageUrl,
                         m.DisplayOrder,
                         m.IsActive,
                         m.Translations
@@ -62,6 +63,7 @@ public sealed class GetActiveMoodsQueryHandler
                     m.Code,
                     m.AmbientColorHex,
                     m.IconUrl,
+                    m.ImageUrl,
                     m.DisplayOrder,
                     m.IsActive,
                     localized?.Name ?? m.Code,

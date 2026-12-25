@@ -132,6 +132,22 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Dağıtık veri tutarlılığı için Transactional Outbox Pattern uygulanması.
   * Çok dilli `MediaCreated/Updated/DeletedEvent`, `EpisodeCreated/Updated/DeletedEvent` ve `CatalogTaxonomyChangedEvent` mesajlarının RabbitMQ'ya asenkron fırlatılması (Search ve Shuffle servisleri beslemesi).
   * Çoklu pod dağıtımlarında yarış durumlarını ve mükerrer mesaj iletimini önleyen `OutboxBatchProcessor` (PostgreSQL `FOR UPDATE SKIP LOCKED`), zehirli mesaj koruması (`MaxRetries = 3`) ve 7 günlük retention purge entegrasyonu.
+* [x] Task 3.5: Ülke Desteği
+  * Platformların ve içerik bağlantılarının ülkeye göre tutulması; ilk ülkeler TR, US, GB ve DE. Yeni ülke eklemek veri işidir.
+  * `country` (ISO 3166-1) parametresinin platform, detay, kart ve Listem okumalarında zorunlu olması.
+  * GET /api/catalog/countries: En az bir aktif platformu olan ülkeler.
+* [x] Task 3.5.1: Ruh Hali Görseli ve Platform Rengi
+  * Ruh hali yanıtında `imageUrl`, platform yanıtında `brandColorHex`; ikisi de boş olabilir.
+  * Görsellerin Catalog tarafından `/assets/moods/` altında, token istemeden sunulması.
+* [ ] Task 3.6: Kaynaktan Bağımsız Puan Alanı
+  * `ImdbRating` ve `ImdbVotes` alanlarının `Rating` ve `VoteCount` olması. IMDb verisinin ticari kullanımı lisans ister.
+* [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)
+  * Hizmet verilen ülkelerdeki popüler film ve dizilerin günlük aktarımı; yalnızca değişen alanların yazılması, en geç 6 ayda bir yenileme.
+  * Bir yapımın bütün ülke bağlantılarının tek kayıtta yazılması; bağlantı başına ayrı istek yüz binlerce olay üretir.
+  * Her ülkenin eksik platformlarının eklenmesi, ruh hallerinin tür ve anahtar kelime kurallarıyla atanması, rulet eşiklerinin TMDB oy sayılarına göre ayarlanması.
+  * Referans verisinin (ruh hali, tür, platform) Development dışında da eklenmesi.
+* [ ] Task 3.8: Antoloji Bölümlerinin Aktarımı
+  * Bölüm Ruleti için seçilmiş antoloji dizilerinin bölümleri.
 
 # Milestone 4: Shuffle Engine Service (The Core Engine)
 Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaştırma odaklı geliştirilmesi.
@@ -143,7 +159,7 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * Yeni ve misafir kullanıcılar için IMDb > 7.5 "Güvenli Başyapıtlar Havuzu" (Safety Net Pool) önbelleği.
   * Redis'in boş olması (Cold Start) durumunda, Shuffle Engine'in gRPC üzerinden Catalog servisine bağlanarak başlangıç verisini (Bulk) çekmesi ve Redis'i doldurması (Cache Warming).
 * [x] Task 4.2a: Öneri Motoru ve Kart Endpoint'leri
-  * Kart almak ücretsizdir ve hiçbir şey yazmaz. Ortak parametreler: `count` (1-5, prefetch için), `platformIds`, `excludeIds` (istemcinin elindeki kartlar).
+  * Kart almak ücretsizdir ve hiçbir şey yazmaz. Ortak parametreler: `count` (1-5, prefetch için), `country` (zorunlu), `platformIds`, `excludeIds` (istemcinin elindeki kartlar).
   * GET /api/shuffle/movies?moodId={moodId}&year={year}&minRating={minRating}: Film Gecesi modu için rulet.
   * GET /api/shuffle/series?moodId={moodId}&minRating={minRating}: Dizi Keşfet modu için rulet.
   * GET /api/shuffle/episodes/roulette?moodId={moodId}&minRating={minRating}: Bölüm Ruleti modu (IsStandalone bölümler). 20-45 dakika tercih edilir, sert filtre değildir; çok bölümlü dizi çarkı ele geçirmez.
@@ -166,6 +182,11 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
 * [ ] Task 4.3: Yük Testi ve Ölçüme Dayalı Performans İyileştirmesi
   * Kart endpoint'lerinin yük altında gecikme (p95/p99), bellek tahsisi ve Redis çağrı sayısı ölçümü; Span<T>, Memory<T> ve ArrayPool<T> yalnızca ölçümün gösterdiği darboğazlarda kullanılır.
+  * Çok ülkeye açılmadan önce (yaklaşık 20.000 yapım ve 30 ülke; 2.000 yapım ve 4 ülkede sorun ölçülmedi):
+    * Aday dizininin yükleme anında ülkeye göre gruplanması. Bir çekim 20.000 yapımda 4 ülkede 1,5 ms, 30 ülkede 6-13 ms sürüyor.
+    * Redis'te bağlantıların ülke başına ayrı alanda tutulması ve `maxmemory` değerinin artırılması. Bağlantılar 30 ülkede 360-900 MB tutar, sınır 256 MB.
+    * Dakikalık dizin yüklemesinin parçalara bölünmesi ve havuz değişmediyse atlanması.
+    * Detay sorgularının bağlantıları veritabanında ülkeye göre süzmesi.
   * Softmax sıcaklığı, %75/%25 payı ve 50.000 oy eşiğinin gerçek katalogla yeniden ayarlanması.
   * Not: Kilitli önbellek ısıtma Task 4.1'de, aday başına bellek tahsis etmeyen seçim Task 4.2a'da tamamlandı.
 * [x] Task 4.4: Polly ile Fallback (Circuit Breaker)

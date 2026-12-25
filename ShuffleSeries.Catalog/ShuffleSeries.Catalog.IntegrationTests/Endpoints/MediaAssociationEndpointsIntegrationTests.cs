@@ -42,7 +42,7 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
             platformId = (await context.Platforms.FirstAsync(p => p.Slug == "netflix")).Id;
         });
 
-        var addRequest = new AddMediaPlatformRequest(platformId, "https://netflix.com/watch/123", "netflix://watch/123");
+        var addRequest = new AddMediaPlatformRequest(platformId, "TR", "https://netflix.com/watch/123", "netflix://watch/123");
 
         // Act 1: Add platform
         var addResponse = await Client.PostAsJsonAsync($"api/catalog/media/{movieId}/platforms", addRequest);
@@ -57,7 +57,7 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
         });
 
         // Act 2: Remove platform
-        var removeResponse = await Client.DeleteAsync($"api/catalog/media/{movieId}/platforms/{platformId}");
+        var removeResponse = await Client.DeleteAsync($"api/catalog/media/{movieId}/platforms/{platformId}?country=TR");
         removeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert DB
@@ -173,5 +173,22 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
             var tr = await context.MediaTranslations.FirstOrDefaultAsync(x => x.MediaId == movieId && x.LanguageCode == "en");
             tr.Should().BeNull();
         });
+    }
+
+    [Fact]
+    public async Task AddPlatform_InACountryItDoesNotServe_ShouldReturn422()
+    {
+        var (movieId, platformId) = (Guid.Empty, Guid.Empty);
+        await ExecuteDbContextAsync(async context =>
+        {
+            movieId = (await context.Movies.FirstAsync()).Id;
+            platformId = (await context.Platforms.FirstAsync(p => p.Slug == "netflix")).Id;
+        });
+
+        var response = await Client.PostAsJsonAsync(
+            $"api/catalog/media/{movieId}/platforms", new AddMediaPlatformRequest(platformId, "UK", "https://netflix.com/uk"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.UnprocessableEntity);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("PLATFORM_NOT_IN_COUNTRY");
     }
 }

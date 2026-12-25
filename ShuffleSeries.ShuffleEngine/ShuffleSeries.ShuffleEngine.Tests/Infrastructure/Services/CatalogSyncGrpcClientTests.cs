@@ -47,7 +47,7 @@ public class CatalogSyncGrpcClientTests
             RuntimeMinutes = 148,
             Director = "Christopher Nolan"
         };
-        grpcModel.PlatformIds.Add(platformId.ToString());
+        grpcModel.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = platformId.ToString(), CountryCode = "US", WebUrl = "https://web" });
         grpcModel.MoodIds.Add(moodId.ToString());
         grpcModel.GenreIds.Add(genreId.ToString());
         grpcModel.Translations["en"] = new LocalizedMediaPayload { Title = "Inception", Overview = "Dream heist" };
@@ -70,8 +70,23 @@ public class CatalogSyncGrpcClientTests
         snapshot.Kind.Should().Be(ShuffleMediaKind.Movie);
         snapshot.IsSafetyNetEligible.Should().BeTrue();
         snapshot.BaseQualityScore.Should().BeGreaterThan(7.0);
-        snapshot.PlatformIds.Should().ContainSingle().Which.Should().Be(platformId);
+        var link = snapshot.PlatformLinks.Should().ContainSingle().Subject;
+        (link.PlatformId, link.CountryCode).Should().Be((platformId, "US"));
         snapshot.Translations["en"].Title.Should().Be("Inception");
+    }
+
+    [Fact]
+    public async Task GetMediaByIdAsync_FromACatalogThatSendsNoCountries_ShouldFailInsteadOfHidingTheTitle()
+    {
+        var model = new MediaGrpcModel { Id = Guid.NewGuid().ToString(), MediaType = 1, ReleaseYear = 2020 };
+        model.PlatformLinks.Add(new PlatformDeepLinkGrpcModel { PlatformId = Guid.NewGuid().ToString(), WebUrl = "https://web" });
+        var grpcMock = new Mock<CatalogGrpc.CatalogGrpcClient>();
+        grpcMock
+            .Setup(c => c.GetMediaByIdAsync(It.IsAny<GetMediaByIdRequest>(), null, null, It.IsAny<CancellationToken>()))
+            .Returns(CreateAsyncUnaryCall(model));
+        var client = new CatalogSyncGrpcClient(grpcMock.Object, TimeProvider.System, NullLogger<CatalogSyncGrpcClient>.Instance);
+
+        await client.Invoking(c => c.GetMediaByIdAsync(Guid.NewGuid())).Should().ThrowAsync<ArgumentException>();
     }
 
     [Fact]

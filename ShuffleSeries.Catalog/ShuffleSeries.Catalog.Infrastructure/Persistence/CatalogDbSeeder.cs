@@ -39,8 +39,8 @@ public static class CatalogDbSeeder
                 ("Heartwarming", "Warm romance, friendship, family, and feel-good uplifting stories.", "Romance, Family, Feel-Good")),
 
             ("beyin-yakanlar", "#8B5CF6", "brain", 3,
-                ("Beyin Yakanlar", "Karmaşık kurgulu, zaman yolculuğu veya mind-fuck yapımlar.", "Gizem, Bilimkurgu, Mind-Fuck"),
-                ("Mind-Bending", "Intricate plots, time travel, and mind-twisting twists.", "Mystery, Sci-Fi, Mind-Fuck")),
+                ("Beyin Yakanlar", "Karmaşık kurgulu, zaman yolculuklu ve ters köşe yapan yapımlar.", "Gizem, Bilimkurgu, Ters Köşe"),
+                ("Mind-Bending", "Intricate plots, time travel, and mind-twisting twists.", "Mystery, Sci-Fi, Plot Twist")),
 
             ("zeka-oyunlari", "#0D9488", "search", 4,
                 ("Zeka Oyunları", "Katil kim bulmacaları, dedektiflik, organize suç ve akıl almaz soygunlar.", "Suç, Gizem, Dedektiflik"),
@@ -72,7 +72,7 @@ public static class CatalogDbSeeder
             if (existingCodes.Contains(m.Code))
                 continue;
 
-            var mood = Mood.Create(m.Code, m.Color, m.Icon, m.Order);
+            var mood = Mood.Create(m.Code, m.Color, m.Icon, m.Order, imageUrl: $"/assets/moods/{m.Code}-v1.webp");
             mood.AddOrUpdateTranslation(LanguageCode.Turkish, m.Item5.TrName, m.Item5.TrDesc, m.Item5.TrTags);
             mood.AddOrUpdateTranslation(LanguageCode.English, m.Item6.EnName, m.Item6.EnDesc, m.Item6.EnTags);
             mood.ClearDomainEvents();
@@ -81,6 +81,9 @@ public static class CatalogDbSeeder
         }
     }
 
+    // Launch countries. Serving another one is a data change: add it to the platforms and to the links of their titles.
+    private static readonly string[] _launchCountries = ["TR", "US", "GB", "DE"];
+
     private static async Task SeedPlatformsAsync(CatalogDbContext context, CancellationToken cancellationToken)
     {
         var existingSlugs = await context.Platforms
@@ -88,32 +91,33 @@ public static class CatalogDbSeeder
             .Select(p => p.Slug)
             .ToListAsync(cancellationToken);
 
-        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string Scheme, int Order)>
+        var platformsToSeed = new List<(string Name, string Slug, string Logo, string InactiveLogo, string Web, string? Scheme, int Order, string Color)>
         {
             ("Netflix", "netflix",
                 "https://assets.shuffleseries.com/platforms/netflix.svg",
                 "https://assets.shuffleseries.com/platforms/netflix-inactive.svg",
-                "https://www.netflix.com", "netflix://", 1),
+                "https://www.netflix.com", "netflix://", 1, "#E50914"),
 
             ("Prime Video", "prime-video",
                 "https://assets.shuffleseries.com/platforms/prime-video.svg",
                 "https://assets.shuffleseries.com/platforms/prime-video-inactive.svg",
-                "https://www.primevideo.com", "primevideo://", 2),
+                "https://www.primevideo.com", "primevideo://", 2, "#0779FF"),
 
             ("Disney+", "disney-plus",
                 "https://assets.shuffleseries.com/platforms/disney-plus.svg",
                 "https://assets.shuffleseries.com/platforms/disney-plus-inactive.svg",
-                "https://www.disneyplus.com", "disneyplus://", 3),
+                "https://www.disneyplus.com", "disneyplus://", 3, "#316777"),
 
             ("Apple TV+", "apple-tv",
                 "https://assets.shuffleseries.com/platforms/apple-tv.svg",
                 "https://assets.shuffleseries.com/platforms/apple-tv-inactive.svg",
-                "https://tv.apple.com", "videos://", 4),
+                "https://tv.apple.com", "videos://", 4, "#000000"),
 
-            ("BluTV", "blutv",
-                "https://assets.shuffleseries.com/platforms/blutv.svg",
-                "https://assets.shuffleseries.com/platforms/blutv-inactive.svg",
-                "https://www.blutv.com", "blutv://", 5)
+            // No official source documents an app scheme for HBO Max; its https links open the app.
+            ("HBO Max", "hbo-max",
+                "https://assets.shuffleseries.com/platforms/hbo-max.svg",
+                "https://assets.shuffleseries.com/platforms/hbo-max-inactive.svg",
+                "https://www.hbomax.com", null, 5, "#000000")
         };
 
         foreach (var p in platformsToSeed)
@@ -122,7 +126,7 @@ public static class CatalogDbSeeder
                 continue;
 
             var platform = Platform.Create(
-                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, p.Scheme, p.Order);
+                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, _launchCountries, p.Scheme, p.Order, brandColorHex: p.Color);
             platform.ClearDomainEvents();
 
             context.Platforms.Add(platform);
@@ -217,10 +221,10 @@ public static class CatalogDbSeeder
             "Your mind is the scene of the crime.");
 
         if (netflix is not null)
-            inception.AddPlatform(netflix.Id, "https://www.netflix.com/title/70131314", "netflix://title/70131314");
+            inception.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/title/70131314", "netflix://title/70131314");
 
         if (prime is not null)
-            inception.AddPlatform(prime.Id, "https://www.primevideo.com/detail/0S8G59B1V1", "primevideo://detail/0S8G59B1V1");
+            inception.AddPlatform(prime.Id, "TR", "https://www.primevideo.com/detail/0S8G59B1V1", "primevideo://detail/0S8G59B1V1");
 
         if (mindBending is not null)
             inception.AddMood(mindBending.Id);
@@ -255,7 +259,12 @@ public static class CatalogDbSeeder
             "The future is bright, but the mirror is dark.");
 
         if (netflix is not null)
-            blackMirror.AddPlatform(netflix.Id, "https://www.netflix.com/title/70264888", "netflix://title/70264888");
+        {
+            foreach (var country in _launchCountries)
+            {
+                blackMirror.AddPlatform(netflix.Id, country, "https://www.netflix.com/title/70264888", "netflix://title/70264888");
+            }
+        }
 
         if (mindBending is not null)
             blackMirror.AddMood(mindBending.Id);
@@ -271,25 +280,25 @@ public static class CatalogDbSeeder
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/bm1h9T4gZ8bK6v8f9s3T5r8g1A.jpg");
         s1e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Milli Marş (The National Anthem)", "Başbakan Michael Callow, Kraliyet Ailesi'nin çok sevilen bir üyesi kaçırıldığında şok edici bir ikilemle karşı karşıya kalır.");
         s1e1.AddOrUpdateTranslation(LanguageCode.English, "The National Anthem", "Prime Minister Michael Callow faces a shocking dilemma when Princess Susannah is kidnapped.");
-        if (netflix is not null) s1e1.AddPlatform(netflix.Id, "https://www.netflix.com/watch/70264888", "netflix://watch/70264888");
+        if (netflix is not null) s1e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264888", "netflix://watch/70264888");
 
         var s1e2 = blackMirror.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 62, imdbRating: 8.0,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/15millionmerits.jpg");
         s1e2.AddOrUpdateTranslation(LanguageCode.Turkish, "15 Milyon Değer (15 Million Merits)", "Günlük hayatın egzersiz bisikletlerinde puan kazanmaktan ibaret olduğu bir dünyada iki genç özgürlük arar.");
         s1e2.AddOrUpdateTranslation(LanguageCode.English, "15 Million Merits", "In a world where daily life consists of riding exercise bikes for credits, two youths seek freedom.");
-        if (netflix is not null) s1e2.AddPlatform(netflix.Id, "https://www.netflix.com/watch/70264889", "netflix://watch/70264889");
+        if (netflix is not null) s1e2.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264889", "netflix://watch/70264889");
 
         var s3e1 = blackMirror.AddEpisode(3, 1, isStandalone: true, runtimeMinutes: 63, imdbRating: 8.3,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/nosedive.jpg");
         s3e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Düşüş (Nosedive)", "İnsanların sosyal puanlarına göre sınıflandırıldığı bir toplumda, genç bir kadın statüsünü artırmak için her şeyi riske atar.");
         s3e1.AddOrUpdateTranslation(LanguageCode.English, "Nosedive", "A woman desperate to boost her socioeconomic standing goes to extremes at a friend's wedding.");
-        if (netflix is not null) s3e1.AddPlatform(netflix.Id, "https://www.netflix.com/watch/80104625", "netflix://watch/80104625");
+        if (netflix is not null) s3e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/80104625", "netflix://watch/80104625");
 
         var s3e4 = blackMirror.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/sanjunipero.jpg");
         s3e4.AddOrUpdateTranslation(LanguageCode.Turkish, "San Junipero", "1987 yılında bir sahil kasabasında utangaç bir kadınla dışadönük bir parti kızı arasında beklenmedik bir aşk doğar.");
         s3e4.AddOrUpdateTranslation(LanguageCode.English, "San Junipero", "In a seaside town in 1987, a shy young woman and an outgoing girl strike up an unexpected bond.");
-        if (netflix is not null) s3e4.AddPlatform(netflix.Id, "https://www.netflix.com/watch/80104628", "netflix://watch/80104628");
+        if (netflix is not null) s3e4.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/80104628", "netflix://watch/80104628");
 
         blackMirror.ClearDomainEvents();
         context.Series.Add(blackMirror);

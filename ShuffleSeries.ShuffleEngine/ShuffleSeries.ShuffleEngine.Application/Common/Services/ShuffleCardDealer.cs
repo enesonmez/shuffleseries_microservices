@@ -47,7 +47,7 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
         var featured = deal with { Candidates = [.. showcases.SelectMany(s => s.Featured)] };
         var cards = Draw(featured, deal.Filter, UserFeatureVector.Empty(deal.UserId, DateTime.MinValue))
             .Take(deal.Count)
-            .Select(c => ToCard(c.Id, showcases, deal.Language))
+            .Select(c => ToCard(c.Id, showcases, deal))
             .ToList();
 
         return new ShuffleCardsResponse(
@@ -56,12 +56,12 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
             IsFallback: true);
     }
 
-    private static ShuffleCardResponse ToCard(Guid id, IReadOnlyList<ShuffleShowcase> showcases, string language)
+    private static ShuffleCardResponse ToCard(Guid id, IReadOnlyList<ShuffleShowcase> showcases, ShuffleDeal deal)
     {
         var showcase = showcases.First(s => s.Media.ContainsKey(id) || s.Episodes.ContainsKey(id));
         return showcase.Media.TryGetValue(id, out var media)
-            ? media.ToCard(language)
-            : showcase.Episodes[id].ToCard(language);
+            ? media.ToCard(deal.Language, deal.Filter.CountryCode)
+            : showcase.Episodes[id].ToCard(deal.Language, deal.Filter.CountryCode);
     }
 
     private static List<ShuffleCandidate> Draw(ShuffleDeal deal, ShuffleFilter filter, UserFeatureVector tastes) =>
@@ -86,8 +86,8 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
 
         var ids = drawn.ConvertAll(c => c.Id);
         var cards = drawn[0].Kind == ShuffleMediaKind.StandaloneEpisode
-            ? (await poolStore.GetEpisodesByIdsAsync(ids, cancellationToken)).Select(e => e.ToCard(deal.Language))
-            : (await poolStore.GetMediaByIdsAsync(ids, cancellationToken)).Select(m => m.ToCard(deal.Language));
+            ? (await poolStore.GetEpisodesByIdsAsync(ids, cancellationToken)).Select(e => e.ToCard(deal.Language, deal.Filter.CountryCode))
+            : (await poolStore.GetMediaByIdsAsync(ids, cancellationToken)).Select(m => m.ToCard(deal.Language, deal.Filter.CountryCode));
 
         return [.. cards.Take(deal.Count)];
     }

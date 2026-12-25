@@ -38,7 +38,8 @@ public sealed class UpdateMoodCommandHandler
             normalizedCode,
             request.AmbientColorHex,
             request.IconUrl,
-            request.DisplayOrder);
+            request.DisplayOrder,
+            request.ImageUrl);
 
         _moodRepository.Update(mood);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

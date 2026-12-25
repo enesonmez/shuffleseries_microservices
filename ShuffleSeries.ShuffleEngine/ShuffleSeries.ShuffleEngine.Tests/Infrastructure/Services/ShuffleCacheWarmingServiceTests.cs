@@ -55,12 +55,11 @@ public class ShuffleCacheWarmingServiceTests
 
         var movie = new ShuffleMediaSnapshot(
             Guid.NewGuid(), ShuffleMediaKind.Movie, 27205, "tt1375666", 8.8, 2_500_000, 2010,
-            "https://img/inc.jpg", null, 148, "Christopher Nolan", null, null, 8.9, IsSafetyNetEligible: true,
-            [], [], [], [], new Dictionary<string, ShuffleLocalizedText>());
+            "https://img/inc.jpg", null, 148, "Christopher Nolan", null, null, 8.9, IsSafetyNetEligible: true, [], [], [], new Dictionary<string, ShuffleLocalizedText>());
 
         var episode = new ShuffleEpisodeSnapshot(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 3, 4, 61, 8.6, null, "https://img/bm.jpg", 2016,
-            8.4, IsSafetyNetEligible: true, [], [], [], [],
+            8.4, IsSafetyNetEligible: true, [], [], [],
             new Dictionary<string, ShuffleLocalizedText>(),
             new Dictionary<string, ShuffleLocalizedText>());
 

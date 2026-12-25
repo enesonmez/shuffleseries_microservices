@@ -29,12 +29,12 @@ Content-Type: application/json
 }
 
 ### 6. Watchlist, newest first (200 OK; itemsNeededForShuffle is 0 when "Shuffle from my list" can start)
-GET {{gateway}}/api/library/watchlist
+GET {{gateway}}/api/library/watchlist?country=TR
 Authorization: Bearer {{userToken}}
 Accept-Language: tr
 
 ### 7. Only movies, second page (200 OK). type: all, movies, series, episodes
-GET {{gateway}}/api/library/watchlist?type=movies&page=2&pageSize=20
+GET {{gateway}}/api/library/watchlist?type=movies&page=2&pageSize=20&country=TR
 Authorization: Bearer {{userToken}}
 
 ### 8. Move to watched, or save as watched directly (204 No Content)
@@ -47,7 +47,7 @@ Content-Type: application/json
 }
 
 ### 9. Watched titles (200 OK)
-GET {{gateway}}/api/library/watched
+GET {{gateway}}/api/library/watched?country=TR
 Authorization: Bearer {{userToken}}
 
 ### 10. Remove from the watchlist (204 No Content; does nothing while the title is in the watched list)
@@ -59,11 +59,11 @@ DELETE {{gateway}}/api/library/watched/{{movieId}}
 Authorization: Bearer {{userToken}}
 
 ### 12. A guest has a library too, and never sees another user's (200 OK)
-GET {{gateway}}/api/library/watchlist
+GET {{gateway}}/api/library/watchlist?country=TR
 Authorization: Bearer {{guestToken}}
 
 ### 13. No token (401 AUTH_UNAUTHORIZED). There is no 403: every signed-in user manages their own library
-GET {{gateway}}/api/library/watchlist
+GET {{gateway}}/api/library/watchlist?country=TR
 
 ### 14. Empty identifier (400 VALIDATION_ERROR)
 POST {{gateway}}/api/library/watchlist
@@ -75,7 +75,7 @@ Content-Type: application/json
 }
 
 ### 15. Unknown type (400 Bad Request)
-GET {{gateway}}/api/library/watchlist?type=books
+GET {{gateway}}/api/library/watchlist?type=books&country=TR
 Authorization: Bearer {{userToken}}
 
 ### 16. Unknown title or an episode that is not standalone (404 LIBRARY_MEDIA_NOT_FOUND)
@@ -95,3 +95,7 @@ Content-Type: application/json
 {
   "mediaId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"
 }
+
+### Missing country -> 400 VALIDATION_ERROR
+GET {{gateway}}/api/library/watchlist
+Authorization: Bearer {{userToken}}

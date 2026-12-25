@@ -9,4 +9,5 @@ public sealed record CreateMoodRequest(
     string? VibeTags = null,
     string? IconUrl = null,
     int DisplayOrder = 0,
-    bool IsActive = true);
+    bool IsActive = true,
+    string? ImageUrl = null);

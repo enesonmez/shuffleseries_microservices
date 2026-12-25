@@ -38,7 +38,7 @@ public static class MovieEndpoints
                     request.Director,
                     request.ImdbRating,
                     request.ImdbVotes,
-                    request.PlatformIds,
+                    request.Platforms,
                     request.MoodIds,
                     request.GenreIds);
 
@@ -47,6 +47,7 @@ public static class MovieEndpoints
             })
             .RequireAuthorization(SystemPolicies.CanCreateCatalogMovies)
             .WithName("CreateMovie")
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .WithSummary("Yeni bir film oluşturur")
             .WithDescription("Kataloga yeni bir film ekler. Başlık ve IMDb tekilliğini doğrular.")
             .Produces<Guid>(StatusCodes.Status201Created)
@@ -57,19 +58,21 @@ public static class MovieEndpoints
         // 2. GET: Get movie by ID endpoint (with Content Negotiation & Permission)
         group.MapGet("/{id:guid}", async (
                 Guid id,
+                string? country,
                 IMessageBus bus,
                 ILanguageContext languageContext,
                 CancellationToken cancellationToken) =>
             {
-                var query = new GetMovieByIdQuery(id, languageContext.CurrentLanguage);
+                var query = new GetMovieByIdQuery(id, country ?? string.Empty, languageContext.CurrentLanguage);
                 var response = await bus.InvokeAsync<MovieDetailResponse>(query, cancellationToken);
                 return Results.Ok(response);
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogMovies)
             .WithName("GetMovieById")
             .WithSummary("ID'ye göre film detayını getirir")
-            .WithDescription("Film zengin detaylarını (çeviri, platform, mood ve türler) döner. ?lang= ve Accept-Language destekler.")
+            .WithDescription("Film zengin detaylarını (çeviri, platform, mood ve türler) döner. Platformlar ?country= ülkesine göre süzülür (zorunlu). ?lang= ve Accept-Language destekler.")
             .Produces<MovieDetailResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesSecurityAndErrorProblems();
 

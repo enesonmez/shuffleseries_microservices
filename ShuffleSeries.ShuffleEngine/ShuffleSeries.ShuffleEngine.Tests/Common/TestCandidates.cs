@@ -6,7 +6,7 @@ namespace ShuffleSeries.ShuffleEngine.Tests.Common;
 
 internal static class TestCandidates
 {
-    public static readonly ShuffleFilter AnyTitle = new([], new HashSet<Guid>());
+    public static readonly ShuffleFilter AnyTitle = new("TR", [], new HashSet<Guid>());
 
     public static readonly UserFeatureVector NoTastes = UserFeatureVector.Empty(Guid.NewGuid(), DateTime.UtcNow);
 
@@ -18,6 +18,7 @@ internal static class TestCandidates
         int? runtimeMinutes = 120,
         string? directorKey = null,
         Guid[]? platformIds = null,
+        string country = "TR",
         Guid[]? moodIds = null,
         Guid[]? genreIds = null,
         Guid? seriesId = null,
@@ -32,7 +33,7 @@ internal static class TestCandidates
             year,
             runtimeMinutes,
             directorKey,
-            platformIds ?? [],
+            [.. (platformIds ?? [Guid.NewGuid()]).Select(id => new ShuffleAvailability(country, id))],
             moodIds ?? [],
             genreIds ?? [],
             seriesId,

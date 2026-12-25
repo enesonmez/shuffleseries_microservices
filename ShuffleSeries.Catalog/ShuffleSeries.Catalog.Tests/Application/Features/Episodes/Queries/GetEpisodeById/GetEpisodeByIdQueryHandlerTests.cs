@@ -21,7 +21,7 @@ public class GetEpisodeByIdQueryHandlerTests
     [Fact]
     public async Task Handle_Should_ThrowNotFoundException_When_EpisodeDoesNotExist()
     {
-        var query = new GetEpisodeByIdQuery(Guid.NewGuid());
+        var query = new GetEpisodeByIdQuery(Guid.NewGuid(), "TR");
 
         _episodeRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Episode?)null);
@@ -37,7 +37,7 @@ public class GetEpisodeByIdQueryHandlerTests
         var episode = new Episode(Guid.NewGuid(), 1, isStandalone: true, runtimeMinutes: 45, imdbRating: 9.5);
         episode.AddOrUpdateTranslation("tr", "Göz Kırpma", "Gözünü kırparsan ölürsün");
 
-        var query = new GetEpisodeByIdQuery(episode.Id);
+        var query = new GetEpisodeByIdQuery(episode.Id, "TR");
 
         _episodeRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(episode);

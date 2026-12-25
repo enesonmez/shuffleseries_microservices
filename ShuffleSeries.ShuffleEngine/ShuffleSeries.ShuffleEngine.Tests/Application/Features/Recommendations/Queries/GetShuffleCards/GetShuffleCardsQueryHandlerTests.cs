@@ -156,7 +156,7 @@ public class GetShuffleCardsQueryHandlerTests
         _index.Setup(x => x.GetShowcase(kind)).Returns(TestSnapshots.Showcase(titles));
 
     private static GetShuffleCardsQuery Query(ShuffleMode mode) =>
-        new(mode, Guid.NewGuid(), HasPremiumClaim: false, "en", Count: 5, [], []);
+        new(mode, Guid.NewGuid(), HasPremiumClaim: false, "en", "TR", Count: 5, [], []);
 
     private void GivenPool(ShuffleMediaKind kind, params ShuffleCandidate[] candidates) =>
         _index.Setup(x => x.GetAsync(kind, It.IsAny<CancellationToken>())).ReturnsAsync(candidates);

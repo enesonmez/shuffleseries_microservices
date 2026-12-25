@@ -21,6 +21,7 @@ public class CreatePlatformCommandValidatorTests
             logoUrl ?? "https://example.com/logo.png",
             inactiveLogoUrl ?? "https://example.com/inactive.png",
             baseWebUrl ?? "https://netflix.com",
+            ["TR"],
             baseAppSchemeUrl ?? "netflix://",
             0,
             true);
