@@ -36,7 +36,7 @@ public class GetPlatformByIdQueryHandlerTests
     public async Task Handle_Should_ReturnPlatformResponse_When_PlatformExists()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "https://logo.png", "https://inactive.png", "https://netflix.com", ["TR"]);
         var query = new GetPlatformByIdQuery(platform.Id);
 
         _platformRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))

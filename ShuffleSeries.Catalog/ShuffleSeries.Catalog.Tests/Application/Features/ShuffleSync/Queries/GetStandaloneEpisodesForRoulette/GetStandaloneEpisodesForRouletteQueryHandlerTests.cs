@@ -1,5 +1,7 @@
 using Moq;
 using ShuffleSeries.Catalog.Application.Features.ShuffleSync.Queries.GetStandaloneEpisodesForRoulette;
+using ShuffleSeries.Catalog.Application.Features.ShuffleSync.Responses;
+using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Application.Requests;
@@ -24,17 +26,17 @@ public class GetStandaloneEpisodesForRouletteQueryHandlerTests
         series.AddOrUpdateTranslation("tr", "Black Mirror", "Antoloji dizisi");
         series.AddOrUpdateTranslation("en", "Black Mirror", "Anthology series");
 
-        var seriesPlatformId = Guid.NewGuid();
+        var netflix = Platform.Create("Netflix", "netflix", "https://logo.png", "https://off.png", "https://netflix.com", ["TR", "US"]);
         var moodId = Guid.NewGuid();
         var genreId = Guid.NewGuid();
-        series.AddPlatform(seriesPlatformId, "https://netflix.com/title/70264888", "netflix://title/70264888");
+        SetPlatform(series.AddPlatform(netflix.Id, "TR", "https://netflix.com/title/70264888", "netflix://title/70264888"), netflix);
+        SetPlatform(series.AddPlatform(netflix.Id, "US", "https://netflix.com/us/title/70264888"), netflix);
         series.AddMood(moodId);
         series.AddGenre(genreId);
 
         var episodeWithOwnPlatform = series.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6, thumbnailUrl: "https://example.com/s3e4.jpg");
         episodeWithOwnPlatform.AddOrUpdateTranslation("tr", "San Junipero", "1987 sahil kasabası");
-        var epPlatformId = Guid.NewGuid();
-        episodeWithOwnPlatform.AddPlatform(epPlatformId, "https://netflix.com/watch/80104628", "netflix://watch/80104628");
+        SetPlatform(episodeWithOwnPlatform.AddPlatform(netflix.Id, "TR", "https://netflix.com/watch/80104628", "netflix://watch/80104628"), netflix);
 
         var episodeWithoutOwnPlatform = series.AddEpisode(1, 1, isStandalone: true, runtimeMinutes: 44, imdbRating: 7.7);
         episodeWithoutOwnPlatform.AddOrUpdateTranslation("en", "The National Anthem", "Prime minister dilemma");
@@ -68,12 +70,13 @@ public class GetStandaloneEpisodesForRouletteQueryHandlerTests
         first.ReleaseYear.Should().Be(2011);
         first.MoodIds.Should().ContainSingle().Which.Should().Be(moodId);
         first.GenreIds.Should().ContainSingle().Which.Should().Be(genreId);
-        first.PlatformIds.Should().ContainSingle().Which.Should().Be(epPlatformId);
+        Links(first).Should().Equal([("TR", "https://netflix.com/watch/80104628"), ("US", "https://netflix.com/us/title/70264888")],
+            "the episode has its own link only in Türkiye");
         first.Translations["tr"].Title.Should().Be("San Junipero");
         first.SeriesTranslations.Should().ContainKeys("tr", "en");
 
         var second = result.Items.ElementAt(1);
-        second.PlatformIds.Should().ContainSingle().Which.Should().Be(seriesPlatformId);
+        Links(second).Should().Equal(("TR", "https://netflix.com/title/70264888"), ("US", "https://netflix.com/us/title/70264888"));
         second.Translations["en"].Title.Should().Be("The National Anthem");
     }
 
@@ -102,4 +105,11 @@ public class GetStandaloneEpisodesForRouletteQueryHandlerTests
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }
+
+    private static IEnumerable<(string, string)> Links(ShuffleStandaloneEpisodeResponse episode) =>
+        episode.PlatformLinks.Select(l => (l.CountryCode, l.WebUrl));
+
+    // EF Core fills this navigation when it loads the row
+    private static void SetPlatform(object link, Platform platform) =>
+        link.GetType().GetProperty("Platform")!.SetValue(link, platform);
 }

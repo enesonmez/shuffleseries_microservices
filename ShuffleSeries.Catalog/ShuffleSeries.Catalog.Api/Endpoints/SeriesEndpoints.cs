@@ -38,7 +38,7 @@ public static class SeriesEndpoints
                     request.ImdbRating,
                     request.ImdbVotes,
                     request.TotalSeasons,
-                    request.PlatformIds,
+                    request.Platforms,
                     request.MoodIds,
                     request.GenreIds);
 
@@ -57,19 +57,21 @@ public static class SeriesEndpoints
         // 2. GET: Get series by ID endpoint (Query)
         group.MapGet("/{id:guid}", async (
                 Guid id,
+                string? country,
                 IMessageBus bus,
                 ILanguageContext languageContext,
                 CancellationToken cancellationToken) =>
             {
-                var query = new GetSeriesByIdQuery(id, languageContext.CurrentLanguage);
+                var query = new GetSeriesByIdQuery(id, country ?? string.Empty, languageContext.CurrentLanguage);
                 var response = await bus.InvokeAsync<SeriesDetailResponse>(query, cancellationToken);
                 return Results.Ok(response);
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogSeries)
             .WithName("GetSeriesById")
             .WithSummary("ID'ye göre dizi detayını getirir")
-            .WithDescription("Belirtilen benzersiz kimliğe (GUID) sahip dizinin detay bilgilerini sorgular. Soft-delete edilmiş kayıtlar filtrelenir.")
+            .WithDescription("Belirtilen benzersiz kimliğe (GUID) sahip dizinin detay bilgilerini sorgular. Platformlar ?country= ülkesine göre süzülür (zorunlu). Soft-delete edilmiş kayıtlar filtrelenir.")
             .Produces<SeriesDetailResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesSecurityAndErrorProblems();
 

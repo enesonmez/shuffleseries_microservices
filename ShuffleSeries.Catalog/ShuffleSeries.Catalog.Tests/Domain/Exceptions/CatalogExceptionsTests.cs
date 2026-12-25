@@ -57,7 +57,7 @@ public class CatalogExceptionsTests
     [Fact]
     public void DuplicateMediaPlatformException_ShouldHaveCorrectErrorCode()
     {
-        var ex = new DuplicateMediaPlatformException(Guid.NewGuid(), Guid.NewGuid());
+        var ex = new DuplicateMediaPlatformException(Guid.NewGuid(), Guid.NewGuid(), "TR");
 
         ex.Should().BeAssignableTo<ConflictException>();
         ex.Code.Should().Be("DUPLICATE_MEDIA_PLATFORM");
@@ -66,7 +66,7 @@ public class CatalogExceptionsTests
     [Fact]
     public void DuplicateEpisodePlatformException_ShouldHaveCorrectErrorCode()
     {
-        var ex = new DuplicateEpisodePlatformException(Guid.NewGuid(), Guid.NewGuid());
+        var ex = new DuplicateEpisodePlatformException(Guid.NewGuid(), Guid.NewGuid(), "TR");
 
         ex.Should().BeAssignableTo<ConflictException>();
         ex.Code.Should().Be("DUPLICATE_EPISODE_PLATFORM");

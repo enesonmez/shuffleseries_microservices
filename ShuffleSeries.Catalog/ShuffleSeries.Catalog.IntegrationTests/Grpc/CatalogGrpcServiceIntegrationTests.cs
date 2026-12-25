@@ -45,10 +45,9 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
         inception.TmdbId.Should().Be(27205);
         inception.RuntimeMinutes.Should().Be(148);
         inception.Director.Should().Be("Christopher Nolan");
-        inception.PlatformIds.Should().NotBeEmpty();
         inception.MoodIds.Should().NotBeEmpty();
         inception.GenreIds.Should().NotBeEmpty();
-        inception.PlatformLinks.Should().Contain(pl => pl.PlatformSlug == "netflix" && !string.IsNullOrWhiteSpace(pl.AppSchemeUrl));
+        inception.PlatformLinks.Should().Contain(pl => pl.PlatformSlug == "netflix" && !string.IsNullOrWhiteSpace(pl.AppSchemeUrl) && pl.CountryCode == "TR");
         inception.Translations.Should().ContainKeys("tr", "en");
         inception.Translations["tr"].Title.Should().Be("Başlangıç");
         inception.Translations["en"].Title.Should().Be("Inception");
@@ -206,7 +205,7 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
 
             var ep = blackMirror.AddEpisode(4, 2, isStandalone: true, runtimeMinutes: 52, imdbRating: 7.4);
             ep.AddOrUpdateTranslation("en", "Arkangel", "Parental control implant");
-            ep.AddPlatform(prime.Id, "https://www.primevideo.com/detail/arkangel");
+            ep.AddPlatform(prime.Id, "TR", "https://www.primevideo.com/detail/arkangel");
             ep.ClearDomainEvents();
             blackMirror.ClearDomainEvents();
             await db.SaveChangesAsync();
@@ -228,7 +227,7 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
 
         var arkangel = response.Items.SingleOrDefault(e => e.EpisodeId == createdEpisodeId.ToString());
         arkangel.Should().NotBeNull();
-        arkangel!.PlatformIds.Should().NotContain(deletedPlatformId.ToString());
+        arkangel!.PlatformLinks.Should().NotContain(pl => pl.PlatformId == deletedPlatformId.ToString());
         arkangel.PlatformLinks.Should().NotContain(pl => pl.PlatformSlug == "prime-video");
         arkangel.PlatformLinks.Should().Contain(pl => pl.PlatformSlug == "netflix");
     }
@@ -287,7 +286,7 @@ public class CatalogGrpcServiceIntegrationTests : CatalogIntegrationTestBase
             MediaId = inceptionId.ToString()
         });
 
-        result.PlatformIds.Should().NotContain(primeId.ToString());
+        result.PlatformLinks.Should().NotContain(pl => pl.PlatformId == primeId.ToString());
         result.PlatformLinks.Should().NotContain(pl => pl.PlatformSlug == "prime-video");
         result.PlatformLinks.Should().Contain(pl => pl.PlatformSlug == "netflix");
     }

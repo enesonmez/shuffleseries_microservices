@@ -24,7 +24,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
     public async Task GetActivePlatforms_ShouldReturnSeededPlatforms_AndServeFromCache()
     {
         // Act 1: Initial call (populates cache)
-        var response1 = await Client.GetAsync("api/catalog/platforms");
+        var response1 = await Client.GetAsync("api/catalog/platforms?country=TR");
         response1.StatusCode.Should().Be(HttpStatusCode.OK);
         var platforms1 = await response1.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         platforms1.Should().NotBeNull();
@@ -34,11 +34,34 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         platforms1.Should().NotContain(p => p.Slug == "blutv");
 
         // Act 2: Second call (served from memory cache)
-        var response2 = await Client.GetAsync("api/catalog/platforms");
+        var response2 = await Client.GetAsync("api/catalog/platforms?country=TR");
         response2.StatusCode.Should().Be(HttpStatusCode.OK);
         var platforms2 = await response2.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         platforms2!.Count.Should().Be(platforms1.Count);
     }
+
+    [Fact]
+    public async Task Platforms_ShouldDependOnTheCountry_AndDefineTheCountryList()
+    {
+        (await Client.GetFromJsonAsync<string[]>("api/catalog/countries")).Should().Equal("DE", "GB", "TR", "US");
+        var hulu = new CreatePlatformRequest("Hulu", "hulu", "https://img/h.svg", "https://img/hi.svg", "https://www.hulu.com", ["us", "JP"]);
+        (await Client.PostAsJsonAsync("api/catalog/platforms", hulu)).StatusCode.Should().Be(HttpStatusCode.Created);
+
+        (await SlugsAsync("US")).Should().Contain(["hulu", "netflix"]);
+        (await SlugsAsync("tr")).Should().Contain("netflix").And.NotContain("hulu");
+        (await SlugsAsync("FR")).Should().BeEmpty();
+        (await Client.GetFromJsonAsync<string[]>("api/catalog/countries")).Should().Contain("JP");
+
+        async Task<IEnumerable<string>> SlugsAsync(string country) =>
+            (await Client.GetFromJsonAsync<PlatformResponse[]>($"api/catalog/platforms?country={country}"))!.Select(p => p.Slug);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("?country=")]
+    [InlineData("?country=TUR")]
+    public async Task GetActivePlatforms_WithoutAValidCountry_ShouldReturn400(string query) =>
+        (await Client.GetAsync("api/catalog/platforms" + query)).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
     [Fact]
     public async Task CreatePlatform_ShouldPersist_AndInvalidateCache()
@@ -50,6 +73,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
             LogoUrl: "https://example.com/appletv.svg",
             InactiveLogoUrl: "https://example.com/appletv-dark.svg",
             BaseWebUrl: "https://tv.apple.com",
+            CountryCodes: ["TR"],
             DisplayOrder: 10,
             IsActive: true);
 
@@ -60,7 +84,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         platformId.Should().NotBeEmpty();
 
         // Assert - Subsequent GET retrieves newly created platform (cache was evicted)
-        var getResponse = await Client.GetAsync("api/catalog/platforms");
+        var getResponse = await Client.GetAsync("api/catalog/platforms?country=TR");
         var platforms = await getResponse.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         platforms.Should().Contain(p => p.Slug == "apple-tv-plus" && p.Name == "Apple TV+");
     }
@@ -75,6 +99,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
             LogoUrl: "https://example.com/mubi.svg",
             InactiveLogoUrl: "https://example.com/mubi-dark.svg",
             BaseWebUrl: "https://mubi.com",
+            CountryCodes: ["TR"],
             DisplayOrder: 20,
             IsActive: true);
 
@@ -89,6 +114,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
             LogoUrl: "https://example.com/mubi-v2.svg",
             InactiveLogoUrl: "https://example.com/mubi-dark-v2.svg",
             BaseWebUrl: "https://mubi.com/global",
+            CountryCodes: ["TR"],
             BaseAppSchemeUrl: "mubi://",
             DisplayOrder: 25);
 
@@ -96,7 +122,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         putResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert - Verify updated values in GET
-        var getResponse = await Client.GetAsync("api/catalog/platforms");
+        var getResponse = await Client.GetAsync("api/catalog/platforms?country=TR");
         var platforms = await getResponse.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         var updated = platforms!.FirstOrDefault(p => p.Id == platformId);
         updated.Should().NotBeNull();
@@ -111,18 +137,18 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
     public async Task UpdatePlatform_WhenSlugConflict_ShouldReturn409()
     {
         // Arrange - Create first platform
-        var p1 = new CreatePlatformRequest("Conflict Test 1", "conflict-slug-1", "https://example.com/1.svg", "https://example.com/1-d.svg", "https://example.com/1");
+        var p1 = new CreatePlatformRequest("Conflict Test 1", "conflict-slug-1", "https://example.com/1.svg", "https://example.com/1-d.svg", "https://example.com/1", ["TR"]);
         var postRes1 = await Client.PostAsJsonAsync("api/catalog/platforms", p1);
         postRes1.StatusCode.Should().Be(HttpStatusCode.Created);
 
         // Create second platform
-        var p2 = new CreatePlatformRequest("Conflict Test 2", "conflict-slug-2", "https://example.com/2.svg", "https://example.com/2-d.svg", "https://example.com/2");
+        var p2 = new CreatePlatformRequest("Conflict Test 2", "conflict-slug-2", "https://example.com/2.svg", "https://example.com/2-d.svg", "https://example.com/2", ["TR"]);
         var postRes2 = await Client.PostAsJsonAsync("api/catalog/platforms", p2);
         postRes2.StatusCode.Should().Be(HttpStatusCode.Created);
         var p2Id = await postRes2.Content.ReadFromJsonAsync<Guid>();
 
         // Act - Try updating p2 to use p1's slug
-        var updateRequest = new UpdatePlatformRequest("Conflict Test 2", "conflict-slug-1", "https://example.com/2.svg", "https://example.com/2-d.svg", "https://example.com/2");
+        var updateRequest = new UpdatePlatformRequest("Conflict Test 2", "conflict-slug-1", "https://example.com/2.svg", "https://example.com/2-d.svg", "https://example.com/2", ["TR"]);
         var putResponse = await Client.PutAsJsonAsync($"api/catalog/platforms/{p2Id}", updateRequest);
 
         // Assert
@@ -138,7 +164,8 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
             Slug: "blutv-temp",
             LogoUrl: "https://example.com/blu.svg",
             InactiveLogoUrl: "https://example.com/blu-dark.svg",
-            BaseWebUrl: "https://blutv.com");
+            BaseWebUrl: "https://blutv.com",
+            CountryCodes: ["TR"]);
 
         var postResponse = await Client.PostAsJsonAsync("api/catalog/platforms", createRequest);
         postResponse.StatusCode.Should().Be(HttpStatusCode.Created);
@@ -149,7 +176,7 @@ public class PlatformMoodGenreEndpointsIntegrationTests : CatalogIntegrationTest
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert 1 - Subsequent GET does not contain deleted platform
-        var getResponse = await Client.GetAsync("api/catalog/platforms");
+        var getResponse = await Client.GetAsync("api/catalog/platforms?country=TR");
         var platforms = await getResponse.Content.ReadFromJsonAsync<IReadOnlyList<PlatformResponse>>();
         platforms.Should().NotContain(p => p.Id == platformId);
 

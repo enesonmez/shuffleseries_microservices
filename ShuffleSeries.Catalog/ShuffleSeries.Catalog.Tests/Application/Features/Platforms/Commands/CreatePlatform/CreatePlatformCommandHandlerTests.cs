@@ -37,6 +37,7 @@ public class CreatePlatformCommandHandlerTests
             "https://example.com/logo.svg",
             "https://example.com/dark.svg",
             "https://hbomax.com",
+            ["TR"],
             null,
             5,
             true);
@@ -63,7 +64,8 @@ public class CreatePlatformCommandHandlerTests
             "netflix",
             "https://example.com/logo.svg",
             "https://example.com/dark.svg",
-            "https://netflix.com");
+            "https://netflix.com",
+            ["TR"]);
 
         _platformRepositoryMock.Setup(x => x.ExistsBySlugAsync(command.Slug, It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);

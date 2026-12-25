@@ -24,7 +24,7 @@ public class GetSeriesByIdQueryHandlerTests
     public async Task Handle_Should_ThrowSeriesNotFoundException_When_SeriesDoesNotExist()
     {
         // Arrange
-        var query = new GetSeriesByIdQuery(Guid.NewGuid());
+        var query = new GetSeriesByIdQuery(Guid.NewGuid(), "TR");
 
         _seriesRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync((ShuffleSeries.Catalog.Domain.Entities.Series?)null);
@@ -50,7 +50,7 @@ public class GetSeriesByIdQueryHandlerTests
 
         series.AddOrUpdateTranslation("tr", "Test Dizi", "Test Açıklama", "Harika");
 
-        var query = new GetSeriesByIdQuery(series.Id);
+        var query = new GetSeriesByIdQuery(series.Id, "TR");
 
         _seriesRepositoryMock.Setup(x => x.GetByIdForDetailAsync(query.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(series);

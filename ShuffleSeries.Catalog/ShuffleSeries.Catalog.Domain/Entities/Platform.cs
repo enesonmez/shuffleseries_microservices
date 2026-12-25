@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using ShuffleSeries.Catalog.Domain.Events;
 using ShuffleSeries.Shared.Core.Domain.Primitives;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Domain.Entities;
 
@@ -12,6 +13,10 @@ public class Platform : AggregateRoot
     public string InactiveLogoUrl { get; private set; } = string.Empty;
     public string BaseWebUrl { get; private set; } = string.Empty;
     public string? BaseAppSchemeUrl { get; private set; }
+
+    /// <summary>Countries where the platform can be subscribed to. The platform itself is one global brand.</summary>
+    public IReadOnlyList<string> CountryCodes { get; private set; } = [];
+
     public bool IsActive { get; private set; } = true;
     public int DisplayOrder { get; private set; }
 
@@ -25,6 +30,7 @@ public class Platform : AggregateRoot
         string logoUrl,
         string inactiveLogoUrl,
         string baseWebUrl,
+        IReadOnlyList<string> countryCodes,
         string? baseAppSchemeUrl,
         int displayOrder,
         bool isActive) : base(id)
@@ -34,6 +40,7 @@ public class Platform : AggregateRoot
         LogoUrl = logoUrl.Trim();
         InactiveLogoUrl = inactiveLogoUrl.Trim();
         BaseWebUrl = baseWebUrl.Trim();
+        CountryCodes = countryCodes;
         BaseAppSchemeUrl = string.IsNullOrWhiteSpace(baseAppSchemeUrl) ? null : baseAppSchemeUrl.Trim();
         DisplayOrder = displayOrder;
         IsActive = isActive;
@@ -46,6 +53,7 @@ public class Platform : AggregateRoot
         string logoUrl,
         string inactiveLogoUrl,
         string baseWebUrl,
+        IEnumerable<string> countryCodes,
         string? baseAppSchemeUrl = null,
         int displayOrder = 0,
         bool isActive = true)
@@ -72,6 +80,7 @@ public class Platform : AggregateRoot
             logoUrl,
             inactiveLogoUrl,
             baseWebUrl,
+            NormalizeCountries(countryCodes),
             baseAppSchemeUrl,
             displayOrder,
             isActive);
@@ -87,6 +96,7 @@ public class Platform : AggregateRoot
         string logoUrl,
         string inactiveLogoUrl,
         string baseWebUrl,
+        IEnumerable<string> countryCodes,
         string? baseAppSchemeUrl = null,
         int displayOrder = 0)
     {
@@ -110,6 +120,7 @@ public class Platform : AggregateRoot
         LogoUrl = logoUrl.Trim();
         InactiveLogoUrl = inactiveLogoUrl.Trim();
         BaseWebUrl = baseWebUrl.Trim();
+        CountryCodes = NormalizeCountries(countryCodes);
         BaseAppSchemeUrl = string.IsNullOrWhiteSpace(baseAppSchemeUrl) ? null : baseAppSchemeUrl.Trim();
         DisplayOrder = displayOrder;
 
@@ -120,6 +131,16 @@ public class Platform : AggregateRoot
     {
         SoftDelete(deletedBy);
         RaiseDomainEvent(new PlatformDeletedDomainEvent(Id));
+    }
+
+    private static List<string> NormalizeCountries(IEnumerable<string> countryCodes)
+    {
+        ArgumentNullException.ThrowIfNull(countryCodes);
+
+        var normalized = countryCodes.Select(CountryCode.Normalize).Distinct().Order(StringComparer.Ordinal).ToList();
+        return normalized.Count > 0
+            ? normalized
+            : throw new ArgumentException("A platform needs at least one country.", nameof(countryCodes));
     }
 
     private void RaiseUpdatedEvent()

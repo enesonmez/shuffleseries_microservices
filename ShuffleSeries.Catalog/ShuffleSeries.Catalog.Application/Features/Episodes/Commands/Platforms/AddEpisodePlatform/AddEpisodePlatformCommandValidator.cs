@@ -13,6 +13,9 @@ public sealed class AddEpisodePlatformCommandValidator : AbstractValidator<AddEp
         RuleFor(x => x.PlatformId)
             .NotEmpty().WithMessage("PlatformId cannot be empty.");
 
+        RuleFor(x => x.CountryCode)
+            .MustBeCountryCode();
+
         RuleFor(x => x.WebUrl)
             .NotEmpty().WithMessage("WebUrl is required.")
             .MaximumLength(1000).WithMessage("WebUrl cannot exceed 1000 characters.")

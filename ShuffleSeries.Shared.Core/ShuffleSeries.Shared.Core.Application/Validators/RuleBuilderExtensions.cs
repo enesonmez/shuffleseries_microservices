@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.RegularExpressions;
 using FluentValidation;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Shared.Core.Application.Validators;
 
@@ -65,6 +66,17 @@ public static partial class RuleBuilderExtensions
         return ruleBuilder
             .Must(id => string.IsNullOrWhiteSpace(id) || ImdbIdRegex().IsMatch(id))
             .WithMessage("'{PropertyName}' must follow the standard IMDb ID format (e.g. 'tt0111161').");
+    }
+
+    /// <summary>
+    /// Requires a two-letter ISO 3166-1 country code (e.g. 'TR'). A missing value fails too: guessing a country would
+    /// show titles the user cannot watch.
+    /// </summary>
+    public static IRuleBuilderOptions<T, string?> MustBeCountryCode<T>(this IRuleBuilder<T, string?> ruleBuilder)
+    {
+        return ruleBuilder
+            .Must(CountryCode.IsValid)
+            .WithMessage("'{PropertyName}' must be a two-letter ISO 3166-1 country code (e.g. 'TR').");
     }
 
     public static bool IsValidHttpUrl(string? url)

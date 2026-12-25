@@ -3,5 +3,6 @@ namespace ShuffleSeries.Catalog.Application.Features.MediaAssociations.Commands.
 public sealed record AddMediaPlatformCommand(
     Guid MediaId,
     Guid PlatformId,
+    string CountryCode,
     string WebUrl,
     string? AppSchemeUrl = null);

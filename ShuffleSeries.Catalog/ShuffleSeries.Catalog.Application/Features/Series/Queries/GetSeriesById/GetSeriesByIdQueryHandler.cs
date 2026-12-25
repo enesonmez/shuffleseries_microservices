@@ -2,6 +2,7 @@ using ShuffleSeries.Catalog.Application.Common.Extensions;
 using ShuffleSeries.Catalog.Application.Features.Series.Responses;
 using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Repositories;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Application.Features.Series.Queries.GetSeriesById;
 
@@ -23,6 +24,7 @@ public sealed class GetSeriesByIdQueryHandler
         var series = await _seriesRepository.GetByIdForDetailAsync(request.Id, cancellationToken)
             ?? throw new SeriesNotFoundException(request.Id);
 
+        var country = CountryCode.Normalize(request.Country);
         var targetLanguage = request.Language ?? _languageContext.CurrentLanguage;
         var localized = series.GetLocalizedTranslation(targetLanguage);
 
@@ -65,7 +67,7 @@ public sealed class GetSeriesByIdQueryHandler
             .ToList();
 
         var platforms = series.MediaPlatforms
-            .Where(mp => mp.Platform != null)
+            .Where(mp => mp.CountryCode == country && mp.Platform != null)
             .Select(mp => new SeriesPlatformDto(
                 mp.PlatformId,
                 mp.Platform!.Name,

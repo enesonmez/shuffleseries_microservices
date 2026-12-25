@@ -13,6 +13,9 @@ public sealed class AddMediaPlatformCommandValidator : AbstractValidator<AddMedi
         RuleFor(x => x.PlatformId)
             .NotEmpty().WithMessage("Platform ID is required.");
 
+        RuleFor(x => x.CountryCode)
+            .MustBeCountryCode();
+
         RuleFor(x => x.WebUrl)
             .NotEmpty().WithMessage("Web URL is required.")
             .MaximumLength(500).WithMessage("Web URL cannot exceed 500 characters.")

@@ -145,7 +145,7 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
         var seriesId = await createResponse.Content.ReadFromJsonAsync<Guid>();
 
         // Act
-        var getResponse = await Client.GetAsync($"api/catalog/series/{seriesId}");
+        var getResponse = await Client.GetAsync($"api/catalog/series/{seriesId}?country=TR");
 
         // Assert
         getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -161,7 +161,7 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
     public async Task GetSeriesById_WhenNotExists_ShouldReturn404NotFound()
     {
         // Act
-        var response = await Client.GetAsync($"api/catalog/series/{Guid.NewGuid()}");
+        var response = await Client.GetAsync($"api/catalog/series/{Guid.NewGuid()}?country=TR");
 
         // Assert
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -190,7 +190,7 @@ public class SeriesEndpointsIntegrationTests : CatalogIntegrationTestBase
         deleteResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert 1: Normal API üzerinden sorgulanamamalı (Global Query Filter)
-        var getResponse = await Client.GetAsync($"api/catalog/series/{seriesId}");
+        var getResponse = await Client.GetAsync($"api/catalog/series/{seriesId}?country=TR");
         getResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
 
         // Assert 2: Veritabanında fiziksel olarak silinmemiş, IsDeleted=true ve DeletedAtUtc dolu olmalı

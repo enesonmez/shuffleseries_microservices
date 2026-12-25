@@ -81,6 +81,9 @@ public static class CatalogDbSeeder
         }
     }
 
+    // Launch countries. Serving another one is a data change: add it to the platforms and to the links of their titles.
+    private static readonly string[] _launchCountries = ["TR", "US", "GB", "DE"];
+
     private static async Task SeedPlatformsAsync(CatalogDbContext context, CancellationToken cancellationToken)
     {
         var existingSlugs = await context.Platforms
@@ -123,7 +126,7 @@ public static class CatalogDbSeeder
                 continue;
 
             var platform = Platform.Create(
-                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, p.Scheme, p.Order);
+                p.Name, p.Slug, p.Logo, p.InactiveLogo, p.Web, _launchCountries, p.Scheme, p.Order);
             platform.ClearDomainEvents();
 
             context.Platforms.Add(platform);
@@ -218,10 +221,10 @@ public static class CatalogDbSeeder
             "Your mind is the scene of the crime.");
 
         if (netflix is not null)
-            inception.AddPlatform(netflix.Id, "https://www.netflix.com/title/70131314", "netflix://title/70131314");
+            inception.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/title/70131314", "netflix://title/70131314");
 
         if (prime is not null)
-            inception.AddPlatform(prime.Id, "https://www.primevideo.com/detail/0S8G59B1V1", "primevideo://detail/0S8G59B1V1");
+            inception.AddPlatform(prime.Id, "TR", "https://www.primevideo.com/detail/0S8G59B1V1", "primevideo://detail/0S8G59B1V1");
 
         if (mindBending is not null)
             inception.AddMood(mindBending.Id);
@@ -256,7 +259,12 @@ public static class CatalogDbSeeder
             "The future is bright, but the mirror is dark.");
 
         if (netflix is not null)
-            blackMirror.AddPlatform(netflix.Id, "https://www.netflix.com/title/70264888", "netflix://title/70264888");
+        {
+            foreach (var country in _launchCountries)
+            {
+                blackMirror.AddPlatform(netflix.Id, country, "https://www.netflix.com/title/70264888", "netflix://title/70264888");
+            }
+        }
 
         if (mindBending is not null)
             blackMirror.AddMood(mindBending.Id);
@@ -272,25 +280,25 @@ public static class CatalogDbSeeder
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/bm1h9T4gZ8bK6v8f9s3T5r8g1A.jpg");
         s1e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Milli Marş (The National Anthem)", "Başbakan Michael Callow, Kraliyet Ailesi'nin çok sevilen bir üyesi kaçırıldığında şok edici bir ikilemle karşı karşıya kalır.");
         s1e1.AddOrUpdateTranslation(LanguageCode.English, "The National Anthem", "Prime Minister Michael Callow faces a shocking dilemma when Princess Susannah is kidnapped.");
-        if (netflix is not null) s1e1.AddPlatform(netflix.Id, "https://www.netflix.com/watch/70264888", "netflix://watch/70264888");
+        if (netflix is not null) s1e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264888", "netflix://watch/70264888");
 
         var s1e2 = blackMirror.AddEpisode(1, 2, isStandalone: true, runtimeMinutes: 62, imdbRating: 8.0,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/15millionmerits.jpg");
         s1e2.AddOrUpdateTranslation(LanguageCode.Turkish, "15 Milyon Değer (15 Million Merits)", "Günlük hayatın egzersiz bisikletlerinde puan kazanmaktan ibaret olduğu bir dünyada iki genç özgürlük arar.");
         s1e2.AddOrUpdateTranslation(LanguageCode.English, "15 Million Merits", "In a world where daily life consists of riding exercise bikes for credits, two youths seek freedom.");
-        if (netflix is not null) s1e2.AddPlatform(netflix.Id, "https://www.netflix.com/watch/70264889", "netflix://watch/70264889");
+        if (netflix is not null) s1e2.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/70264889", "netflix://watch/70264889");
 
         var s3e1 = blackMirror.AddEpisode(3, 1, isStandalone: true, runtimeMinutes: 63, imdbRating: 8.3,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/nosedive.jpg");
         s3e1.AddOrUpdateTranslation(LanguageCode.Turkish, "Düşüş (Nosedive)", "İnsanların sosyal puanlarına göre sınıflandırıldığı bir toplumda, genç bir kadın statüsünü artırmak için her şeyi riske atar.");
         s3e1.AddOrUpdateTranslation(LanguageCode.English, "Nosedive", "A woman desperate to boost her socioeconomic standing goes to extremes at a friend's wedding.");
-        if (netflix is not null) s3e1.AddPlatform(netflix.Id, "https://www.netflix.com/watch/80104625", "netflix://watch/80104625");
+        if (netflix is not null) s3e1.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/80104625", "netflix://watch/80104625");
 
         var s3e4 = blackMirror.AddEpisode(3, 4, isStandalone: true, runtimeMinutes: 61, imdbRating: 8.6,
             thumbnailUrl: "https://image.tmdb.org/t/p/w500/sanjunipero.jpg");
         s3e4.AddOrUpdateTranslation(LanguageCode.Turkish, "San Junipero", "1987 yılında bir sahil kasabasında utangaç bir kadınla dışadönük bir parti kızı arasında beklenmedik bir aşk doğar.");
         s3e4.AddOrUpdateTranslation(LanguageCode.English, "San Junipero", "In a seaside town in 1987, a shy young woman and an outgoing girl strike up an unexpected bond.");
-        if (netflix is not null) s3e4.AddPlatform(netflix.Id, "https://www.netflix.com/watch/80104628", "netflix://watch/80104628");
+        if (netflix is not null) s3e4.AddPlatform(netflix.Id, "TR", "https://www.netflix.com/watch/80104628", "netflix://watch/80104628");
 
         blackMirror.ClearDomainEvents();
         context.Series.Add(blackMirror);

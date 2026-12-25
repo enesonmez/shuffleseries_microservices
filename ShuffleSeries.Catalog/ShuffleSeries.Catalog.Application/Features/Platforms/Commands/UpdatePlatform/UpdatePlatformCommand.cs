@@ -7,5 +7,6 @@ public sealed record UpdatePlatformCommand(
     string LogoUrl,
     string InactiveLogoUrl,
     string BaseWebUrl,
+    IReadOnlyList<string> CountryCodes,
     string? BaseAppSchemeUrl = null,
     int DisplayOrder = 0);

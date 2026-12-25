@@ -56,19 +56,21 @@ public static class EpisodeEndpoints
         // 2. GET: Get episode by ID (with Content Negotiation & Permission)
         group.MapGet("/{id:guid}", async (
                 Guid id,
+                string? country,
                 IMessageBus bus,
                 ILanguageContext languageContext,
                 CancellationToken cancellationToken) =>
             {
-                var query = new GetEpisodeByIdQuery(id, languageContext.CurrentLanguage);
+                var query = new GetEpisodeByIdQuery(id, country ?? string.Empty, languageContext.CurrentLanguage);
                 var response = await bus.InvokeAsync<EpisodeDetailResponse>(query, cancellationToken);
                 return Results.Ok(response);
             })
             .RequireAuthorization(SystemPolicies.CanReadCatalogEpisodes)
             .WithName("GetEpisodeById")
             .WithSummary("ID'ye göre bölüm detayını getirir")
-            .WithDescription("Bölüm zengin detaylarını ve çevirisini döner. ?lang= ve Accept-Language destekler.")
+            .WithDescription("Bölüm zengin detaylarını ve çevirisini döner. Platformlar ?country= ülkesine göre süzülür (zorunlu). ?lang= ve Accept-Language destekler.")
             .Produces<EpisodeDetailResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesSecurityAndErrorProblems();
 
@@ -125,7 +127,7 @@ public static class EpisodeEndpoints
                 IMessageBus bus,
                 CancellationToken cancellationToken) =>
             {
-                var command = new AddEpisodePlatformCommand(id, request.PlatformId, request.WebUrl, request.AppSchemeUrl);
+                var command = new AddEpisodePlatformCommand(id, request.PlatformId, request.CountryCode, request.WebUrl, request.AppSchemeUrl);
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();
             })
@@ -143,15 +145,17 @@ public static class EpisodeEndpoints
         group.MapDelete("/{id:guid}/platforms/{platformId:guid}", async (
                 Guid id,
                 Guid platformId,
+                string? country,
                 IMessageBus bus,
                 CancellationToken cancellationToken) =>
             {
-                var command = new RemoveEpisodePlatformCommand(id, platformId);
+                var command = new RemoveEpisodePlatformCommand(id, platformId, country ?? string.Empty);
                 await bus.InvokeAsync(command, cancellationToken);
                 return Results.NoContent();
             })
             .RequireAuthorization(SystemPolicies.CanManageCatalogAssociations)
             .WithName("RemoveEpisodePlatform")
+            .ProducesValidationProblem()
             .WithSummary("Bölümden yayın platformu bağını kaldırır")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status404NotFound)

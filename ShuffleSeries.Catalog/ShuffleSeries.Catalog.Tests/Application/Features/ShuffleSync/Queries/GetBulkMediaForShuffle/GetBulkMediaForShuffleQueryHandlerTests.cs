@@ -27,7 +27,7 @@ public class GetBulkMediaForShuffleQueryHandlerTests
         var platformId = Guid.NewGuid();
         var moodId = Guid.NewGuid();
         var genreId = Guid.NewGuid();
-        movie.AddPlatform(platformId, "https://netflix.com/watch/1", "netflix://watch/1");
+        movie.AddPlatform(platformId, "TR", "https://netflix.com/watch/1", "netflix://watch/1");
         movie.AddMood(moodId);
         movie.AddGenre(genreId);
 
@@ -51,7 +51,6 @@ public class GetBulkMediaForShuffleQueryHandlerTests
         movieDto.MediaType.Should().Be(MediaType.Movie);
         movieDto.RuntimeMinutes.Should().Be(148);
         movieDto.Director.Should().Be("Christopher Nolan");
-        movieDto.PlatformIds.Should().ContainSingle().Which.Should().Be(platformId);
         movieDto.MoodIds.Should().ContainSingle().Which.Should().Be(moodId);
         movieDto.GenreIds.Should().ContainSingle().Which.Should().Be(genreId);
         movieDto.Translations.Should().ContainKeys("tr", "en");

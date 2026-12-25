@@ -95,6 +95,11 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -133,7 +138,7 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PlatformId");
 
-                    b.HasIndex("EpisodeId", "PlatformId")
+                    b.HasIndex("EpisodeId", "PlatformId", "CountryCode")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
 
@@ -485,6 +490,11 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("CountryCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -523,7 +533,7 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PlatformId");
 
-                    b.HasIndex("MediaId", "PlatformId")
+                    b.HasIndex("MediaId", "PlatformId", "CountryCode")
                         .IsUnique()
                         .HasFilter("\"IsDeleted\" = false");
 
@@ -729,6 +739,10 @@ namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.PrimitiveCollection<string[]>("CountryCodes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");

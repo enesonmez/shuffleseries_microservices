@@ -58,12 +58,13 @@ public sealed class CreateSeriesCommandValidator : AbstractValidator<CreateSerie
             .GreaterThanOrEqualTo(0).When(x => x.ImdbVotes.HasValue)
             .WithMessage("IMDb oy sayısı 0 veya daha büyük olmalıdır.");
 
-        RuleFor(x => x.PlatformIds)
-            .Must(ids => ids == null || ids.Count <= 50)
+        RuleFor(x => x.Platforms)
+            .Must(platforms => platforms == null || platforms.Count <= 50)
             .WithMessage("Bir diziye en fazla 50 platform atanabilir.");
 
-        RuleForEach(x => x.PlatformIds)
-            .NotEmpty().WithMessage("Platform ID boş olamaz.");
+        RuleForEach(x => x.Platforms)
+            .Must(p => p is not null && p.PlatformId != Guid.Empty && CountryCode.IsValid(p.CountryCode))
+            .WithMessage("Her platform için platform ID ve iki harfli ülke kodu (örn. 'TR') gereklidir.");
 
         RuleFor(x => x.MoodIds)
             .Must(ids => ids == null || ids.Count <= 50)

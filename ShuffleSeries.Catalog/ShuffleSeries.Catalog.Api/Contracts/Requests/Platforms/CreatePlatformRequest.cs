@@ -6,6 +6,7 @@ public sealed record CreatePlatformRequest(
     string LogoUrl,
     string InactiveLogoUrl,
     string BaseWebUrl,
+    IReadOnlyList<string> CountryCodes,
     string? BaseAppSchemeUrl = null,
     int DisplayOrder = 0,
     bool IsActive = true);

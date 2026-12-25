@@ -56,12 +56,13 @@ public sealed class CreateMovieCommandValidator : AbstractValidator<CreateMovieC
             .GreaterThanOrEqualTo(0).When(x => x.ImdbVotes.HasValue)
             .WithMessage("IMDb votes cannot be negative.");
 
-        RuleFor(x => x.PlatformIds)
-            .Must(ids => ids == null || ids.Count <= 50)
-            .WithMessage("Platform IDs cannot exceed 50 items.");
+        RuleFor(x => x.Platforms)
+            .Must(platforms => platforms == null || platforms.Count <= 50)
+            .WithMessage("Platforms cannot exceed 50 items.");
 
-        RuleForEach(x => x.PlatformIds)
-            .NotEmpty().WithMessage("Platform ID cannot be empty.");
+        RuleForEach(x => x.Platforms)
+            .Must(p => p is not null && p.PlatformId != Guid.Empty && CountryCode.IsValid(p.CountryCode))
+            .WithMessage("Each platform needs a platform ID and a two-letter country code (e.g. 'TR').");
 
         RuleFor(x => x.MoodIds)
             .Must(ids => ids == null || ids.Count <= 50)

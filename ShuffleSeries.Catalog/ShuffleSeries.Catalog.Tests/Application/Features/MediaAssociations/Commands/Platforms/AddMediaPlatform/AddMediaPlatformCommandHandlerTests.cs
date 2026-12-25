@@ -18,7 +18,7 @@ public class AddMediaPlatformCommandHandlerTests
     {
         var handler = new AddMediaPlatformCommandHandler(_mediaRepositoryMock.Object, _platformRepositoryMock.Object, _unitOfWorkMock.Object);
         var movie = Movie.Create(550, "tt0137523", 2020, 100, "https://example.com/p.jpg");
-        var command = new AddMediaPlatformCommand(movie.Id, Guid.NewGuid(), "https://netflix.com/title/123", null);
+        var command = new AddMediaPlatformCommand(movie.Id, Guid.NewGuid(), "TR", "https://netflix.com/title/123", null);
 
         _mediaRepositoryMock.Setup(x => x.GetByIdWithPlatformsAsync(command.MediaId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(movie);

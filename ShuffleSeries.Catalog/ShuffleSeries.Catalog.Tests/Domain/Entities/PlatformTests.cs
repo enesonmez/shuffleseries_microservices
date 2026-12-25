@@ -15,6 +15,7 @@ public class PlatformTests
             logoUrl: "https://example.com/netflix.svg",
             inactiveLogoUrl: "https://example.com/netflix-inactive.svg",
             baseWebUrl: "https://netflix.com",
+            ["TR"],
             baseAppSchemeUrl: "netflix://",
             displayOrder: 1);
 
@@ -37,11 +38,11 @@ public class PlatformTests
     public void Update_Should_UpdateDetailsAndRaiseEvent()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", "netflix://", 1);
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"], "netflix://", 1);
         platform.ClearDomainEvents();
 
         // Act
-        platform.Update("Netflix Premium", "netflix-prem", "logo2", "inact2", "https://netflix.com/tr", "nflx://", 2);
+        platform.Update("Netflix Premium", "netflix-prem", "logo2", "inact2", "https://netflix.com/tr", ["TR"], "nflx://", 2);
 
         // Assert
         platform.Name.Should().Be("Netflix Premium");
@@ -59,7 +60,7 @@ public class PlatformTests
     public void Delete_Should_SoftDeleteAndRaisePlatformDeletedDomainEvent()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", "netflix://", 1);
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"], "netflix://", 1);
         platform.ClearDomainEvents();
 
         // Act
@@ -76,7 +77,7 @@ public class PlatformTests
     public void Delete_WithDeletedBy_ShouldSetDeletedByProperty()
     {
         // Arrange
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", "netflix://", 1);
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"], "netflix://", 1);
         platform.ClearDomainEvents();
 
         // Act
@@ -94,7 +95,21 @@ public class PlatformTests
     [InlineData("Name", "")]
     public void Create_ShouldThrowArgumentException_WhenRequiredFieldIsEmpty(string name, string slug)
     {
-        var action = () => Platform.Create(name, slug, "logo", "inact", "https://web.com", "scheme://", 1);
+        var action = () => Platform.Create(name, slug, "logo", "inact", "https://web.com", ["TR"], "scheme://", 1);
+        action.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
+    public void Create_ShouldStoreEachCountryOnceInUpperCase() =>
+        Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", ["us", "TR", "tr"])
+            .CountryCodes.Should().Equal("TR", "US");
+
+    [Theory]
+    [InlineData]
+    [InlineData("TUR")]
+    public void Create_ShouldThrow_WhenCountriesAreMissingOrInvalid(params string[] countries)
+    {
+        var action = () => Platform.Create("Netflix", "netflix", "logo", "inact", "https://netflix.com", countries);
         action.Should().Throw<ArgumentException>();
     }
 
@@ -111,8 +126,8 @@ public class PlatformTests
         string inact,
         string web)
     {
-        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", "netflix://", 1);
-        var action = () => platform.Update(name, slug, logo, inact, web);
+        var platform = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"], "netflix://", 1);
+        var action = () => platform.Update(name, slug, logo, inact, web, ["TR"]);
         action.Should().Throw<ArgumentException>();
     }
 }

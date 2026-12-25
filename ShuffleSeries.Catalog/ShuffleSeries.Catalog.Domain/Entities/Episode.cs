@@ -151,26 +151,27 @@ public class Episode : BaseEntity, IHaveDomainEvents
             RemoveTranslation(parsed);
     }
 
-    public EpisodePlatform AddPlatform(Guid platformId, string webUrl, string? appSchemeUrl = null)
+    public EpisodePlatform AddPlatform(Guid platformId, string countryCode, string webUrl, string? appSchemeUrl = null)
     {
-        if (_episodePlatforms.Any(p => p.PlatformId == platformId))
-            throw new DuplicateEpisodePlatformException(Id, platformId);
+        var episodePlatform = new EpisodePlatform(Id, platformId, countryCode, webUrl, appSchemeUrl);
+        if (_episodePlatforms.Any(p => p.PlatformId == platformId && p.CountryCode == episodePlatform.CountryCode))
+            throw new DuplicateEpisodePlatformException(Id, platformId, episodePlatform.CountryCode);
 
-        var episodePlatform = new EpisodePlatform(Id, platformId, webUrl, appSchemeUrl);
         _episodePlatforms.Add(episodePlatform);
         RaiseUpdatedEvent();
 
         return episodePlatform;
     }
 
-    public void RemovePlatform(Guid platformId)
+    public void RemovePlatform(Guid platformId, string countryCode)
     {
-        foreach (var item in _episodePlatforms.Where(p => p.PlatformId == platformId))
+        var country = CountryCode.Normalize(countryCode);
+        foreach (var item in _episodePlatforms.Where(p => p.PlatformId == platformId && p.CountryCode == country))
         {
             item.HardDelete();
         }
 
-        var removed = _episodePlatforms.RemoveAll(p => p.PlatformId == platformId);
+        var removed = _episodePlatforms.RemoveAll(p => p.PlatformId == platformId && p.CountryCode == country);
         if (removed > 0)
         {
             RaiseUpdatedEvent();

@@ -34,6 +34,12 @@ public sealed class UpdatePlatformCommandValidator : AbstractValidator<UpdatePla
             .MaximumLength(500).WithMessage("Base web URL cannot exceed 500 characters.")
             .MustBeHttpUrl();
 
+        RuleFor(x => x.CountryCodes)
+            .NotEmpty().WithMessage("At least one country code is required.");
+
+        RuleForEach(x => x.CountryCodes)
+            .MustBeCountryCode();
+
         RuleFor(x => x.BaseAppSchemeUrl)
             .MaximumLength(200).WithMessage("Base app scheme URL cannot exceed 200 characters.")
             .MustBeCustomAppScheme();

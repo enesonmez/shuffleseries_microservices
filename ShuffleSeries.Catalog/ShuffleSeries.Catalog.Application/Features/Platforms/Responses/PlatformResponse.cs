@@ -9,4 +9,5 @@ public sealed record PlatformResponse(
     string BaseWebUrl,
     string? BaseAppSchemeUrl,
     int DisplayOrder,
-    bool IsActive);
+    bool IsActive,
+    IReadOnlyList<string> CountryCodes);

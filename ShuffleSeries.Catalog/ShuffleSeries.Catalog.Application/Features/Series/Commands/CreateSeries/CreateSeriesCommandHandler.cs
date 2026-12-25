@@ -55,7 +55,7 @@ public sealed class CreateSeriesCommandHandler
 
         await MediaTaxonomyApplier.ApplyAsync(
             series,
-            new MediaTaxonomySelection(request.PlatformIds, request.MoodIds, request.GenreIds),
+            new MediaTaxonomySelection(request.Platforms, request.MoodIds, request.GenreIds),
             _platformRepository,
             _moodRepository,
             _genreRepository,

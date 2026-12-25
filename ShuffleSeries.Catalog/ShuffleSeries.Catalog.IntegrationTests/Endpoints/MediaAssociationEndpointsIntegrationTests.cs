@@ -42,7 +42,7 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
             platformId = (await context.Platforms.FirstAsync(p => p.Slug == "netflix")).Id;
         });
 
-        var addRequest = new AddMediaPlatformRequest(platformId, "https://netflix.com/watch/123", "netflix://watch/123");
+        var addRequest = new AddMediaPlatformRequest(platformId, "TR", "https://netflix.com/watch/123", "netflix://watch/123");
 
         // Act 1: Add platform
         var addResponse = await Client.PostAsJsonAsync($"api/catalog/media/{movieId}/platforms", addRequest);
@@ -57,7 +57,7 @@ public class MediaAssociationEndpointsIntegrationTests : CatalogIntegrationTestB
         });
 
         // Act 2: Remove platform
-        var removeResponse = await Client.DeleteAsync($"api/catalog/media/{movieId}/platforms/{platformId}");
+        var removeResponse = await Client.DeleteAsync($"api/catalog/media/{movieId}/platforms/{platformId}?country=TR");
         removeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
 
         // Assert DB

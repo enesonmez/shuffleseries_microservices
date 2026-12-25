@@ -36,6 +36,7 @@ public sealed class CreatePlatformCommandHandler
             request.LogoUrl,
             request.InactiveLogoUrl,
             request.BaseWebUrl,
+            request.CountryCodes,
             request.BaseAppSchemeUrl,
             request.DisplayOrder,
             request.IsActive);

@@ -40,6 +40,7 @@ public sealed class UpdatePlatformCommandHandler
             request.LogoUrl,
             request.InactiveLogoUrl,
             request.BaseWebUrl,
+            request.CountryCodes,
             request.BaseAppSchemeUrl,
             request.DisplayOrder);
 

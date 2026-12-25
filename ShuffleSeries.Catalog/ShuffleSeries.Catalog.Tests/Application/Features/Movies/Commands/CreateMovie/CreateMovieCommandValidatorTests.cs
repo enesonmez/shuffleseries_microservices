@@ -214,7 +214,7 @@ public class CreateMovieCommandValidatorTests
     }
 
     [Fact]
-    public void Should_HaveError_When_PlatformIds_ContainsEmptyGuid()
+    public void Should_HaveError_When_Platforms_ContainsEmptyGuid()
     {
         var command = new CreateMovieCommand(
             550,
@@ -226,9 +226,9 @@ public class CreateMovieCommandValidatorTests
             "tr",
             "Valid Title",
             "Overview",
-            PlatformIds: [Guid.Empty]);
+            Platforms: [new(Guid.Empty, "TR")]);
 
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor("PlatformIds[0]");
+        result.ShouldHaveValidationErrorFor("Platforms[0]");
     }
 }

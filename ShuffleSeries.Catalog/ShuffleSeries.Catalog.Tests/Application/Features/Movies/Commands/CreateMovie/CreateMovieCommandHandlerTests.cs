@@ -135,7 +135,7 @@ public class CreateMovieCommandHandlerTests
             "tr",
             "Oppenheimer",
             "Atom bombasının babası.",
-            PlatformIds: [missingPlatformId]);
+            Platforms: [new(missingPlatformId, "TR")]);
 
         _movieRepositoryMock.Setup(x => x.ExistsByTmdbIdAsync(command.TmdbId, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(false);

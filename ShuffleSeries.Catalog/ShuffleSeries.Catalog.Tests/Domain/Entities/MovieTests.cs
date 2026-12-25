@@ -1,3 +1,4 @@
+using ShuffleSeries.Catalog.Domain.Exceptions;
 using ShuffleSeries.Catalog.Domain.Entities;
 using ShuffleSeries.Catalog.Domain.Enums;
 using ShuffleSeries.Catalog.Domain.Events;
@@ -149,7 +150,7 @@ public class MovieTests
     {
         var movie = Movie.Create(27205, "tt1375666", 2010, 148, "https://example.com/poster.jpg");
         movie.AddOrUpdateTranslation("tr", "Inception", "Overview");
-        movie.AddPlatform(Guid.NewGuid(), "https://netflix.com/watch/1");
+        movie.AddPlatform(Guid.NewGuid(), "TR", "https://netflix.com/watch/1");
         movie.AddMood(Guid.NewGuid());
         movie.AddGenre(Guid.NewGuid());
         movie.ClearDomainEvents();
@@ -161,5 +162,19 @@ public class MovieTests
         movie.MediaMoods.Should().AllSatisfy(m => m.IsDeleted.Should().BeTrue());
         movie.MediaGenres.Should().AllSatisfy(g => g.IsDeleted.Should().BeTrue());
         movie.GetDomainEvents().Should().ContainSingle(e => e is MediaDeletedDomainEvent);
+    }
+
+    [Fact]
+    public void Platform_ShouldBeLinkedOncePerCountry_AndRemovedFromOneCountryOnly()
+    {
+        var title = Movie.Create(1, "tt0000001", 2020, 120, "https://img/p.jpg");
+        var netflix = Guid.NewGuid();
+        title.AddPlatform(netflix, "TR", "https://netflix.com/1");
+        title.AddPlatform(netflix, "us", "https://netflix.com/us/1");
+
+        title.Invoking(t => t.AddPlatform(netflix, "US", "https://netflix.com/us/2")).Should().Throw<DuplicateMediaPlatformException>();
+
+        title.RemovePlatform(netflix, "TR");
+        title.MediaPlatforms.Should().ContainSingle().Which.CountryCode.Should().Be("US");
     }
 }

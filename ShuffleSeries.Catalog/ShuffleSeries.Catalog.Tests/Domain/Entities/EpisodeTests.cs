@@ -61,18 +61,18 @@ public class EpisodeTests
         var platformId = Guid.NewGuid();
 
         // Act 1: Add
-        var epPlatform = episode.AddPlatform(platformId, "https://netflix.com/watch/123", "netflix://watch/123");
+        var epPlatform = episode.AddPlatform(platformId, "TR", "https://netflix.com/watch/123", "netflix://watch/123");
 
         // Assert 1
         epPlatform.PlatformId.Should().Be(platformId);
         episode.EpisodePlatforms.Should().Contain(epPlatform);
 
         // Act 2: Add same platform should throw DuplicateEpisodePlatformException
-        var action = () => episode.AddPlatform(platformId, "https://netflix.com/watch/456", "netflix://watch/456");
+        var action = () => episode.AddPlatform(platformId, "TR", "https://netflix.com/watch/456", "netflix://watch/456");
 
         // Assert 2
         action.Should().Throw<DuplicateEpisodePlatformException>()
-            .WithMessage($"Episode '{episode.Id}' is already associated with platform '{platformId}'.");
+            .WithMessage($"Episode '{episode.Id}' is already associated with platform '{platformId}' in 'TR'.");
         episode.EpisodePlatforms.Should().HaveCount(1);
     }
 
@@ -99,11 +99,11 @@ public class EpisodeTests
         var episode = series.AddEpisode(1, 1);
         var translation = episode.AddOrUpdateTranslation("en", "Title", "Overview");
         var platformId = Guid.NewGuid();
-        var epPlatform = episode.AddPlatform(platformId, "https://netflix.com/watch/1");
+        var epPlatform = episode.AddPlatform(platformId, "TR", "https://netflix.com/watch/1");
 
         // Act
         episode.RemoveTranslation("en");
-        episode.RemovePlatform(platformId);
+        episode.RemovePlatform(platformId, "TR");
 
         // Assert
         translation.IsHardDeleteRequested.Should().BeTrue();
@@ -202,13 +202,13 @@ public class EpisodeTests
             .Which.Should().BeEquivalentTo(new EpisodeUpdatedDomainEvent(episode.Id, 2, true, 55, 8.5));
 
         // 2. Deduplication check: Subsequent mutations in same scope should not duplicate EpisodeUpdatedDomainEvent
-        episode.AddPlatform(platformId, "https://netflix.com/watch/1");
+        episode.AddPlatform(platformId, "TR", "https://netflix.com/watch/1");
         episode.AddOrUpdateTranslation("en", "White Christmas", "Special episode");
         episode.GetDomainEvents().Should().ContainSingle(e => e is EpisodeUpdatedDomainEvent);
         episode.ClearDomainEvents();
 
         // 3. RemovePlatform -> EpisodeUpdatedDomainEvent
-        episode.RemovePlatform(platformId);
+        episode.RemovePlatform(platformId, "TR");
         episode.GetDomainEvents().Should().ContainSingle(e => e is EpisodeUpdatedDomainEvent);
         episode.ClearDomainEvents();
 
@@ -253,5 +253,19 @@ public class EpisodeTests
 
         action.Should().Throw<ArgumentOutOfRangeException>()
             .WithMessage("*IMDb rating must be between 0.0 and 10.0.*");
+    }
+
+    [Fact]
+    public void Platform_ShouldBeLinkedOncePerCountry_AndRemovedFromOneCountryOnly()
+    {
+        var title = Series.Create(1, "tt0000001", 2020, SeriesType.EpisodicAnthology, "https://img/p.jpg").AddEpisode(1, 1);
+        var netflix = Guid.NewGuid();
+        title.AddPlatform(netflix, "TR", "https://netflix.com/1");
+        title.AddPlatform(netflix, "us", "https://netflix.com/us/1");
+
+        title.Invoking(t => t.AddPlatform(netflix, "US", "https://netflix.com/us/2")).Should().Throw<DuplicateEpisodePlatformException>();
+
+        title.RemovePlatform(netflix, "TR");
+        title.EpisodePlatforms.Should().ContainSingle().Which.CountryCode.Should().Be("US");
     }
 }

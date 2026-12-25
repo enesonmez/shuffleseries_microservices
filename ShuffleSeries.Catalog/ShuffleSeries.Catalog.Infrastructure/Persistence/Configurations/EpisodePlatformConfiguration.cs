@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using ShuffleSeries.Catalog.Domain.Entities;
+using ShuffleSeries.Shared.Core.Domain.ValueObjects;
 
 namespace ShuffleSeries.Catalog.Infrastructure.Persistence.Configurations;
 
@@ -12,6 +13,10 @@ internal sealed class EpisodePlatformConfiguration : IEntityTypeConfiguration<Ep
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.CountryCode)
+            .IsRequired()
+            .HasMaxLength(CountryCode.Length);
+
         builder.Property(x => x.WebUrl)
             .IsRequired()
             .HasMaxLength(1000);
@@ -19,7 +24,7 @@ internal sealed class EpisodePlatformConfiguration : IEntityTypeConfiguration<Ep
         builder.Property(x => x.AppSchemeUrl)
             .HasMaxLength(500);
 
-        builder.HasIndex(x => new { x.EpisodeId, x.PlatformId })
+        builder.HasIndex(x => new { x.EpisodeId, x.PlatformId, x.CountryCode })
             .IsUnique()
             .HasFilter("\"IsDeleted\" = false");
 

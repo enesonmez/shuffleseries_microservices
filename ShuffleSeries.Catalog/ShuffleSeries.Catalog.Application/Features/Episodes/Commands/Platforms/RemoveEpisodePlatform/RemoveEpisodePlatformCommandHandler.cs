@@ -22,7 +22,7 @@ public sealed class RemoveEpisodePlatformCommandHandler
         var episode = await _episodeRepository.GetByIdWithDetailsAsync(request.EpisodeId, cancellationToken)
             ?? throw new EpisodeNotFoundException(request.EpisodeId);
 
-        episode.RemovePlatform(request.PlatformId);
+        episode.RemovePlatform(request.PlatformId, request.CountryCode);
 
         _episodeRepository.Update(episode);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

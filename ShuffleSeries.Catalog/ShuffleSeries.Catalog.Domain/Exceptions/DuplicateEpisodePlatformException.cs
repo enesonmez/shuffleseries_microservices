@@ -4,8 +4,8 @@ namespace ShuffleSeries.Catalog.Domain.Exceptions;
 
 public sealed class DuplicateEpisodePlatformException : ConflictException
 {
-    public DuplicateEpisodePlatformException(Guid episodeId, Guid platformId)
-        : base($"Episode '{episodeId}' is already associated with platform '{platformId}'.", "DUPLICATE_EPISODE_PLATFORM")
+    public DuplicateEpisodePlatformException(Guid episodeId, Guid platformId, string countryCode)
+        : base($"Episode '{episodeId}' is already associated with platform '{platformId}' in '{countryCode}'.", "DUPLICATE_EPISODE_PLATFORM")
     {
     }
 }

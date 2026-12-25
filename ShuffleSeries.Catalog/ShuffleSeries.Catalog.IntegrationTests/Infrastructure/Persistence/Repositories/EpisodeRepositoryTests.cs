@@ -17,7 +17,7 @@ public class EpisodeRepositoryTests(CatalogApiFactory factory) : CatalogIntegrat
     {
         await using var context = CreateContext();
 
-        var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com");
+        var platform = Platform.Create("Netflix", "netflix", "https://example.com/n.svg", "https://example.com/ni.svg", "https://netflix.com", ["TR"]);
         var mood = Mood.Create("beyin-yakanlar", "#8B5CF6", "brain", 1);
         var genre = Genre.Create("science-fiction", 1);
         context.Platforms.Add(platform);
@@ -26,7 +26,7 @@ public class EpisodeRepositoryTests(CatalogApiFactory factory) : CatalogIntegrat
 
         var activeSeries = Series.Create(42009, "tt2085059", 2011, SeriesType.EpisodicAnthology, "https://example.com/bm.jpg", imdbRating: 8.7);
         activeSeries.AddOrUpdateTranslation("en", "Black Mirror", "Anthology");
-        activeSeries.AddPlatform(platform.Id, "https://netflix.com/title/70264888");
+        activeSeries.AddPlatform(platform.Id, "TR", "https://netflix.com/title/70264888");
         activeSeries.AddMood(mood.Id);
         activeSeries.AddGenre(genre.Id);
 

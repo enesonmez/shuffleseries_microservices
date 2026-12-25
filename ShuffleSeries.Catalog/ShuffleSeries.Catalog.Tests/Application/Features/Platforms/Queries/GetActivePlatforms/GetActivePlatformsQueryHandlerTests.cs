@@ -27,9 +27,10 @@ public class GetActivePlatformsQueryHandlerTests
     public async Task Handle_Should_ReturnOrderedPlatformsFromCache()
     {
         // Arrange
-        var p1 = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", displayOrder: 2);
-        var p2 = Platform.Create("Amazon Prime", "prime", "logo2", "inact2", "https://prime.com", displayOrder: 1);
-        var platformsList = new List<Platform> { p1, p2 };
+        var p1 = Platform.Create("Netflix", "netflix", "logo1", "inact1", "https://netflix.com", ["TR"], displayOrder: 2);
+        var p2 = Platform.Create("Amazon Prime", "prime", "logo2", "inact2", "https://prime.com", ["TR"], displayOrder: 1);
+        var onlyAbroad = Platform.Create("Hulu", "hulu", "logo3", "inact3", "https://hulu.com", ["US"]);
+        var platformsList = new List<Platform> { p1, p2, onlyAbroad };
 
         _platformRepositoryMock.Setup(r => r.GetActivePlatformsAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(platformsList);
@@ -42,7 +43,7 @@ public class GetActivePlatformsQueryHandlerTests
             .Returns((string key, Func<Task<List<PlatformResponse>>> factory, TimeSpan? exp, CancellationToken ct) => factory());
 
         // Act
-        var result = await _handler.Handle(new GetActivePlatformsQuery(), CancellationToken.None);
+        var result = await _handler.Handle(new GetActivePlatformsQuery("tr"), CancellationToken.None);
 
         // Assert
         result.Should().NotBeNull();
