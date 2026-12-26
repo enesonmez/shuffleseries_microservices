@@ -69,7 +69,7 @@ Apple ve Google SSO (Tek Tıkla Giriş) butonları birincil, e-posta seçeneği 
 Misafir Modu Seçeneği: Ekranın alt kısmında belirgin bir "Misafir Olarak Devam Et" butonu yer alır. Kullanıcı bu seçeneğe tıkladığında kayıt olmadan doğrudan Ana Sayfa'ya aktarılır, hesabına 3 çark hakkı (3/3 ⚡ Ücretsiz Bilet) tanımlanır ve anonim oturumu Redis/DB'de 30 günlük kayan ömürle (30-day sliding TTL) güvenceye alınır.
 
 
-Kayıt olmayı tercih eden kullanıcılara ise 14 günlük sınırsız bilet hakkı (Balayı Dönemi) verilir; sonraki dönemlerde huni misali günlük bilet sayıları kademeli olarak düşer. Misafir kullanıcının daha sonra hesap oluşturması durumunda (merge) tüm geçmiş ve tercih verileri 30 gün içinde asıl hesaba aktarılır.
+Kayıt olmayı tercih eden kullanıcılara ise 14 günlük sınırsız bilet hakkı (Balayı Dönemi) verilir; e-postayla kaydolan, adresini 3 gün içinde doğrulamazsa doğrulayana kadar çeviremez; sonraki dönemlerde huni misali günlük bilet sayıları kademeli olarak düşer. Misafir kullanıcının daha sonra hesap oluşturması durumunda (merge) tüm geçmiş ve tercih verileri 30 gün içinde asıl hesaba aktarılır.
 
 
 Kanca (Hook) Tetikleyicisi: Misafir kullanıcı çıkan ilk içeriği sağa kaydırdığında (beğendiğinde) veya 3 biletlik deneme hakkı bittiğinde alt kısımdan "Premium Panel (Bottom Sheet)" açılarak kayıt olma ve avantajlardan yararlanma süreci tetiklenir.
@@ -179,7 +179,7 @@ Henüz izleme veya oylama geçmişi bulunmayan misafir veya yeni kayıtlı kulla
 - Shuffle Engine, RabbitMQ üzerinden bu event'leri dinleyerek kullanıcının Redis üzerindeki İlgi Vektörünü (Feature Vector) asenkron olarak günceller; böylece rulet motoru her kullanımda daha kişisel ve isabetli hale gelir.
 
 7. Premium Abonelik ve Kanca (Hook) Stratejileri
-Kıtlık Kancası: Bilet sıfırlandığında ruleti çevirme denemesinde alt panel açılır: "Kısa Bir Reklam İzle (+1 Bilet)" veya ana neon renkte "Premium'a Geç (Sınırsız & Reklamsız)".
+Kıtlık Kancası: Bilet sıfırlandığında ruleti çevirme denemesinde alt panel açılır: "Kısa Bir Reklam İzle (+1 Bilet)" veya ana neon renkte "Premium'a Geç (Sınırsız & Reklamsız)". Misafire reklam değil, hesap açma teklifi gösterilir. Reklamdan günde en fazla 10 bilet kazanılır.
 Sürtünme Kancası: Videolu reklam bitip içerik kartı düştüğünde ekranda beliren geçici (3 saniye) kapsül bildirim: "Reklamlar sinema keyfini bölmesin. Tek tıkla Premium'a geç."
 Ayrıcalık Kancası (Gating): "Listemden Shuffle Yap" FAB butonu kilitlidir (locked). Tıklandığında liste bulanıklaşır ve premium yönlendirmesi çıkar.
 Statü Kancası: Profil istatistiklerinde kilitli duran altın/bronz "Sınırsız Sinefil" rozetine tıklama eylemi.
@@ -190,7 +190,7 @@ Etkinlik Kancası (FOMO): Cuma akşamları gelen sürpriz bilet bildirimine tık
 Balayı Dönemi (İlk 14 Gün / 2 Hafta): Kayıt olan kullanıcıya ilk 14 gün boyunca bilet sayacı üst barda "Sınırsız" (♾️) gösterilir. Arka planda kullanıcının listesine en az 10 içerik eklemesi ve Listemden Shuffle yapması hedeflenir.
 Kademeli Daralma (Tatlı Sürtünme): 14 günlük balayı dönemi tamamlandığında üst bar bildirimi düşer: "Hoş geldin ayrıcalıklarının son günü. Günlük 15 ücretsiz biletin tanımlandı." Bilet azaldıkça sayaç ikonu nötrden sıcak (kehribar/turuncu) renge geçer.
 Ödül/Telafi Mekanizmaları:
-İzlediklerim sekmesinde 3 içerik puanlandığında veya anket doldurulduğunda "+3 Özel Bilet" hediye edilir.
+İzlediklerim sekmesinde 3 içerik puanlandığında veya anket doldurulduğunda "+3 Özel Bilet" hediye edilir. Oylamadan günde en fazla 9 bilet kazanılır; bir içerik bir kez sayılır. Balayında, Premium'da ve misafirken bu ödül verilmez.
 Uygulamaya 7 gün üst üste giriş yapanlara "Sadakat Bileti" verilir.
 
 9. Kısıtlamalar ve Taksonomi Mimarisi (Mood vs. Genre)
@@ -211,6 +211,10 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 | Kriter / Parametre | Değer / Kural | Açıklama |
 | :--- | :--- | :--- |
 | **Bilet Tüketim Kuralı** | 1 Bilet / Gösterilen Yeni Öneri | Çarka basıldığında ve pas geçilip yeni kart gösterildiğinde 1 bilet düşer; sağa kaydırıp listeye eklemek ve istemcinin kartları önceden çekmesi bedavadır (0 bilet). |
+| **Günlük Bilet** | 15 / Gün, Birikmez | UTC gece yarısı yenilenir, artanı ertesi güne kalmaz. Oylama ve reklamla kazanılan bilet kalır; önce günlük olan harcanır. |
+| **Misafir Bileti** | Toplam 3, Yenilenmez | Misafir başka yolla bilet kazanamaz; bitince hesap açma teklifi açılır. |
+| **Balayı Hakkı** | Kişi Başına Bir Kez | Adresini doğruladıktan sonra hesabını silip 12 ay içinde aynı e-postayla dönen kullanıcıya balayının kalanı verilmez, günlük bilet başlar. |
+| **E-posta Doğrulama** | İlk 3 Gün Serbest | Doğrulanmayan hesapta 3 gün sonra yalnızca çevirme durur, Listem ve arama çalışır. Doğrulayınca balayı 14 güne tamamlanır; geç doğrulayan gün kaybetmez. Apple ve Google hesapları doğrulanmış sayılır. |
 | **Misafir Oturumu (Guest TTL)** | 30 Gün (Sliding) | Cihazını değiştirmeyen veya silmeyen misafir kullanıcının tercihleri ve biletleri 30 gün boyunca korunur. |
 | **Pas Geçme Soğuma Süresi** | 24 Saat (1 Gün) | Sola kaydırılan içerik 24 saat boyunca aynı kullanıcıya tekrar önerilmez. |
 | **Listeye Eklenen İçerik** | Kalıcı Muafiyet | Sağa kaydırılan veya listeye eklenen yapımlar ana rulet havuzundan tamamen çıkarılır. |

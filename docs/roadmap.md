@@ -99,8 +99,14 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [x] Refactor: Misafir Temizliğinin Diğer Servislere Duyurulması
   * 60 gündür kullanılmayan misafirler silinirken her biri için aynı transaction'da outbox kaydı yazılması ve `UserAccountDeletedEvent` yayınlanması.
 * [ ] Task 2.9: E-posta Doğrulama ve Parola Sıfırlama (Yayından önce zorunlu)
-  * Bağımlılık: E-posta gönderimi bugün yok; Task 9.2'nin e-posta kısmı bu görevden önce veya bununla birlikte yapılır.
-  * Karar (26.12.2026): Doğrulama girişi engellemez. Hesap açılınca oturum ve 14 günlük balayı hemen başlar, kod sonradan gönderilir. Kötüye kullanım görülürse balayının devamı doğrulamaya bağlanabilir; şimdilik yapılmaz.
+  * Bağımlılık: E-posta gönderimi bugün yok; Task 9.2'nin e-posta kısmı bu görevden önce veya bununla birlikte yapılır. Balayı kuralı için Task 8.1.
+  * Karar (26.12.2026): Doğrulama girişi engellemez, ama balayının devamı ona bağlıdır.
+    * Hesap açılınca oturum ve balayı hemen başlar. Adres 3 gün içinde doğrulanırsa balayı 14 güne tamamlanır; doğrulanmazsa biletler donar.
+    * Donunca yalnızca çevirme durur ve doğrulama ekranına yönlendirilir. Listem, arama ve hesap ayarları çalışır, kazanılan biletler silinmez, Premium etkilenmez. Günlük 15 bilete düşürülmez; çoğu kişi farkı görmez ve doğrulamaz.
+    * Geç doğrulayan gün kaybetmez: kalan 11 gün doğrulama anından başlar.
+    * 3 günlük süre bilet kuralları tablosunda durur. E-posta servisi çalışmazsa süre uzatılır ve bu, bekleyen kullanıcılara da uygulanır; kısaltma yalnızca yeni kaydolana işler.
+    * Identity token'a doğrulanma bilgisini ekler, bilet servisi kuralı buna göre uygular. Doğrulama yanıtı yeni token döner, böylece hak hemen açılır.
+  * Doğrulanmamış adresin değiştirilebilmesi: yanlış yazılan adrese kod ulaşmaz, kullanıcı kilitli kalır. Değişiklik 3 günlük süreyi yeniden başlatmaz.
   * E-postayla kayıtta ve misafir dönüşümünde adrese 6 haneli kod gönderilmesi, kodun doğrulanması ve yeniden istenmesi. Apple/Google ile gelen adres zaten doğrulanmış sayılır.
   * Kullanıcı bilgisinde (`GET /api/auth/me`) adresin doğrulanıp doğrulanmadığının dönmesi.
   * Parola sıfırlama: aynı kod düzeniyle. Kodu giren kişi adresini de doğrulamış olur; parola değişince bütün oturumlar kapanır.
@@ -182,11 +188,12 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * Sıfır Sonuç Durumu: Aday kalmadığında boş liste ile birlikte, katalogda en çok birlikte geçen ruh hali ve diğer platformlardaki kart sayısı önerilir.
 * [ ] Task 4.2b: Swipe Arenası, Bilet Doğrulaması ve Listemden Shuffle (Bağımlılık: Task 7.1, 8.1; `my-list` için 7.2)
   * POST /api/shuffle/swipe-action (idempotency anahtarı ile): Swipe Arenası aksiyon yönetimi:
-    * Bilet, kart çekilirken değil gösterilirken düşer: çarka ilk basışta ve sola kaydırmada 1 bilet; pas geçilen içeriğin 24 saatlik Cooldown'a alınması (Bilet sıfırsa kıtlık kancası yanıtı).
+    * Bilet, kart çekilirken değil gösterilirken düşer: gösterilen her yeni kart 1 bilet. Önden çekilip hiç gösterilmeyen kart ve ardından yeni kart gelmeyen pas geçme ücretsizdir. Pas geçilen içerik 24 saatlik Cooldown'a alınır.
+    * Bilet, ticket servisine gRPC ile anında düşülür (Task 8.1). Mobil kartı bekletmeden gösterir, isteği arka planda gönderir; yanıt güncel bakiyeyi taşır, bakiye sıfırsa kıtlık kancası yanıtı döner.
     * Sağa kaydırmada (Listeme Ekle) bilet düşmemesi (0 bilet); içeriğin rulet havuzundan kalıcı çıkarılması ve platform derin bağlantılı ("Hemen İzle" Deep Link) yanıt dönülmesi.
     * Yanıtta tek bağlantı değil, içeriğin o ülkedeki bütün platformları döner; hangisinin açılacağını istemci seçer (PRD 10, Birden Fazla Platform).
-    * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketenler: Ticket Economy, History & Analytics).
-  * Kart gösterilmeden önce kullanıcının bilet bakiyesinin (veya Premium sınırsızlık durumunun) doğrulanması.
+    * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketen: History & Analytics; bilet bu olayla düşülmez).
+  * Bilet bakiyesinin (veya Premium sınırsızlık durumunun) harcama anında sunucuda doğrulanması. Mobil, kartı son bildiği bakiyeye göre gösterir.
   * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan kalıcı muafiyeti.
   * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
 * [ ] Task 4.3: Yük Testi ve Ölçüme Dayalı Performans İyileştirmesi
@@ -264,17 +271,19 @@ Kullanıcı tutundurma (retention), bilet ekonomisi (Boiling Frog), oyunlaştır
 * [ ] Task 8.1: Bilet Ekonomisi (Boiling Frog Stratejisi)
   * Karar (26.12.2026): Bilet kuralları (misafir hakkı, balayı süresi, günlük bilet, ödül miktarları) kodda değil, bilet servisinin kendi veritabanında tipli bir tabloda durur; ileride backoffice'ten yönetilir. Genel amaçlı bir "her şeyin ayarı" tablosu yapılmaz, güvenlik ayarları bu tabloya girmez.
     * Her değişiklik yeni satırdır: değerler, geçerlilik başlangıcı, değiştiren kişi. Eski satır silinmez; değerler kaydedilmeden doğrulanır.
-    * Verilen söz bozulmaz: balayının bitiş tarihi kayıt anında kullanıcıya yazılır, yeni kural yalnızca yeni kaydolana işler.
+    * Verilen söz bozulmaz: balayının bitiş tarihi balayı başlarken kullanıcıya yazılır, yeni kural yalnızca yeni kaydolana işler.
     * Geçerli kuralları dönen okuma ucu: mobil bu sayıları kendi içinde tutmaz.
-  * GET /api/tickets/balance: Bilet bakiyesi, sınırsızlık durumu (♾️), günlük kalan bilet ve UTC gece yarısı sıfırlanma sayacı.
-  * POST /api/tickets/claim-ad-reward: Ödüllü reklam izleme tamamlandığında bilet tanımlama (+1 Bilet Kıtlık Kancası).
-  * InBox Consumer'ları (Otomatik Bilet Düşümü ve Ödüllendirme):
-    * UserRegisteredEvent: Yeni kullanıcıya 14 günlük balayı sınırsız bilet hakkı tanımlanması.
-    * ShuffleSwipedEvent: Sola kaydırma (Pas) eyleminde bilet bakiyesinden 1 adet düşülmesi.
-    * MediaRatedEvent: Her 3 içerik puanlandığında kullanıcıya otomatik "+3 Bilet Ödülü" tanımlanması.
+  * Kararlar (26.12.2026):
+    * Harcama: gRPC ile "1 bilet harca" metodu. Bakiye kontrolü ve düşüm tek işlemdir; aynı idempotency anahtarı ikinci kez düşmez. "Bakiye yetersiz" yanıtı anahtarın kalıcı sonucu sayılmaz, aynı anahtar sonra yeniden denenebilir.
+    * Günlük yenileme: gece çalışan iş yoktur. Kota, kullanıcının o günkü (UTC) ilk isteğinde yenilenir; yenileme ve düşüm tek işlemdir. Balayının bitişi tarihten hesaplanır. Kural değişikliği o gün başlamış kotayı etkilemez.
+    * İki sayaç: günlük bilet ertesi güne kalmaz, kazanılan bilet kalır ve süresi dolmaz. Önce günlük olan harcanır.
+    * Oylama ödülü: her 3 oyda +3, günde en fazla 9 bilet. Bir içerik yalnızca bir kez sayılır. Balayında ve Premium'da ödül verilmez.
+    * Misafir: toplam 3 bilet, yenilenmez; oylama ve reklamla bilet kazanamaz.
+    * Kayıt ilk istekte token'daki `is_guest` bilgisine göre açılır: misafire 3 bilet, kayıtlıya balayı. Kayıt misafirken token kayıtlı diyorsa balayı o anda başlar. Kayıt olayı beklenmez, çünkü outbox 10 saniyede bir çalışır ve hesap açan kullanıcı bu sürede "0 bilet" görürdü.
+  * GET /api/tickets/balance: Toplam bilet, günlük ve kazanılan ayrı ayrı, sınırsızlık durumu (♾️), balayının bitişi ve sonraki yenilenme anı (UTC gece yarısı).
+  * InBox Consumer'ları:
+    * MediaRatedEvent: Oylama ödülünün yukarıdaki kurallarla tanımlanması.
     * UserAccountDeletedEvent: Kullanıcıya ait bilet verilerinin silinmesi.
-  * Outbox: Bilet tükendiğinde TicketBalanceExhaustedEvent fırlatılması (Kıtlık kancası tetikleyici).
-  * Arka Plan İşi (Worker): 14 günlük balayı dönemi takibi, sonrasında günlük 15 ücretsiz bilet tanımlama ve her gece yarısı kota yenilemesi.
 * [ ] Task 8.2: Oyunlaştırma (Gamification) - Seri (🔥), XP ve Rozetler
   * GET /api/gamification/me: Günlük Seri Durumu (🔥 Streak count), XP seviyesi ve ilerleme çubuğu, kazanılmış en yüksek ünvan (örn: "Antoloji Avcısı"), kazanılmış ve kilitli 3D rozet vitrini (örn: "Sınırsız Sinefil").
   * GET /api/gamification/badges: Tüm 3D rozetler kataloğu (Kazanılma koşulları, kilit durumu, rozet ikonları ve Instagram Story paylaşım metadataları).
@@ -296,6 +305,19 @@ Kullanıcı tutundurma (retention), bilet ekonomisi (Boiling Frog), oyunlaştır
   * Kullanıcı Premium Geçiş Modelleri:
     * 1. In-App Yükseltme: Mevcut Standart veya Guest kullanıcının mobil paywall üzerinden StoreKit 2 / Google Play ile abone olup makbuz doğrulaması sonucu asenkron rol yükseltmesi.
     * 2. Doğrudan Premium Hesap Açma: Web checkout veya promosyon kodu ile kayıt akışında ödeme onayı sonrası hesabın otomatik Premium statüsüne evrilmesi.
+* [ ] Task 8.4: Ödüllü Reklam Doğrulaması (Yayından önce zorunlu; Bağımlılık: Task 8.1, AdMob hesabı)
+  * Bilet, istemcinin beyanıyla değil AdMob'un imzalı sunucu bildirimiyle (SSV) tanımlanır (+1 bilet). `claim-ad-reward` ucu yapılmaz.
+  * İmza Google'ın açık anahtarıyla doğrulanır; anahtarlar en fazla 24 saat saklanır. Aynı `transaction_id` ikinci kez bilet vermez ([AdMob SSV](https://developers.google.com/admob/android/ssv)).
+  * Kişi başına günde en fazla 10 reklam bileti; sayı bilet kuralları tablosunda durur.
+  * Mobil, reklam bitince kartı beklemeden gösterir ve harcama isteğini bilet yazılana kadar aynı anahtarla yeniden dener.
+* [ ] Task 8.5: Balayının Tekrar Alınmasını Önleme (Yayından önce zorunlu; Bağımlılık: Task 2.9, 8.1)
+  * Sorun: Hesabını silip aynı adresle yeniden açan kişi her seferinde 14 günlük sınırsız bilet alır.
+  * Adres doğrulanınca (Apple/Google hesabında balayı başlarken) e-postanın anahtarlı özeti (HMAC-SHA256, anahtar Vault'ta) ayrı bir tabloya yazılır. Adresin `+etiket` kısmı özetten önce atılır. Tabloda yalnızca özet ve silinme tarihi durur; kullanıcı kimliği, açık e-posta veya kullanım verisi durmaz.
+  * Özet eşleşirse balayının kalanı verilmez, günlük bilet hakkı başlar. Mobil bunu açıkça söyler.
+  * Doğrulanmamış adres ne kontrol edilir ne saklanır: başkasının adresini yazan kişi onun hakkını yakamaz ve o adresin daha önce hesabı olup olmadığını öğrenemez.
+  * Kayıt, yazılmasından 12 ay sonra kendiliğinden silinir; hesap daha önce silinse de bu süre değişmez. Başka amaçla kullanılmaz, loglanmaz.
+  * KVKK/GDPR: Özet, anahtar bizde olduğu için hâlâ kişisel veridir. Dayanak kötüye kullanımı önlemedeki meşru menfaattir (GDPR 47. gerekçe); amaç, dayanak ve 12 aylık süre aydınlatma metninde ve hesap silme ekranında yazar. Kişinin itiraz etmesi hâlinde ne yapılacağı belirlenir. Denge testi yazılır, metin yayından önce hukukçuya onaylatılır.
+  * Sınır: Her seferinde yeni hesap açan kişi doğrulamasız 3 günü yeniden alır; başka bir gerçek adresle 14 günü de alır. Kötüye kullanım ölçülürse ikinci adım cihaz işaretidir: iOS DeviceCheck ve Android [device recall](https://developer.android.com/google/play/integrity/device-recall). İkincisi bugün beta, başvuru ve yayında kullanım eşiği istiyor; bu yüzden ilk sürüme giremez.
 
 # Milestone 9: History, Analytics & Notification Servisleri
 Kullanıcı telemetrisi ve mobil cihazlarla etkileşim/tutundurma bildirimleri.
