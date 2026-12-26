@@ -6,5 +6,6 @@ public sealed record CurrentUserResponse(
     bool IsGuest,
     string Status,
     IReadOnlyList<string> Roles,
-    IReadOnlyList<string> Permissions
+    IReadOnlyList<string> Permissions,
+    IReadOnlyList<string> SignInMethods
 );

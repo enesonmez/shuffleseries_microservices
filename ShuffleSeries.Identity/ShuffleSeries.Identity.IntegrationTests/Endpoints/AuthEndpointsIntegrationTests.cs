@@ -339,6 +339,24 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
         profile.Should().NotBeNull();
         profile!.Email.Should().Be("profileuser@shuffleseries.com");
         profile.Roles.Should().Contain("Standard");
+        profile.SignInMethods.Should().Equal("Password");
+    }
+
+    [Fact]
+    public async Task GetCurrentUser_ShouldNameTheLinkedProvider_AndNothingForAGuest()
+    {
+        // Arrange
+        var guest = await CreateGuestAsync();
+
+        // Act
+        var before = await GetProfileAsync(guest.AccessToken);
+        var converted = await ReadOkAsync<AuthResponse>(
+            await ConvertSocialAsync(guest.AccessToken, "google", "mock:google-sub-1:methods@gmail.com"));
+        var after = await GetProfileAsync(converted.AccessToken);
+
+        // Assert
+        before.SignInMethods.Should().BeEmpty();
+        after.SignInMethods.Should().Equal("Google");
     }
 
     [Fact]
@@ -768,6 +786,13 @@ public class AuthEndpointsIntegrationTests : IdentityIntegrationTestBase
     }
 
     // The gateway rejects revoked tokens; here the same check runs against the real Redis entry.
+    private async Task<CurrentUserResponse> GetProfileAsync(string accessToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "api/auth/me");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return await ReadOkAsync<CurrentUserResponse>(await Client.SendAsync(request));
+    }
+
     private Task<bool> IsRevokedAsync(string accessToken)
     {
         var jwt = new JwtSecurityTokenHandler().ReadJwtToken(accessToken);
