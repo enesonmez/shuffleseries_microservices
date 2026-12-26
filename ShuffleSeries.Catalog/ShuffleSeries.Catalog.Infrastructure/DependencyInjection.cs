@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
@@ -8,11 +7,9 @@ using ShuffleSeries.Catalog.Infrastructure.BackgroundJobs;
 using ShuffleSeries.Catalog.Infrastructure.Persistence;
 using ShuffleSeries.Catalog.Infrastructure.Persistence.Repositories;
 using ShuffleSeries.Catalog.Infrastructure.Services;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.HealthChecks;
@@ -27,18 +24,7 @@ public static class DependencyInjection
         // POSTGRESQL KONFİGÜRASYONU
         // ==========================================
         services.AddSharedInfrastructure();
-        services.AddDbContextPool<CatalogDbContext>((sp, options) =>
-        {
-            var auditableInterceptor = sp.GetRequiredService<AuditableEntityInterceptor>();
-            var softDeleteInterceptor = sp.GetRequiredService<SoftDeleteInterceptor>();
-            var outboxInterceptor = sp.GetRequiredService<InsertOutboxMessagesInterceptor>();
-
-            options.UseNpgsql(configuration.GetConnectionString("Database"))
-                .AddInterceptors(auditableInterceptor, softDeleteInterceptor, outboxInterceptor);
-        });
-
-        // PostgreSQL veritabanı hazır bulunuşluk sağlık kontrolü
-        services.AddSharedDatabaseHealthCheck<CatalogDbContext>();
+        services.AddSharedDbContext<CatalogDbContext>(configuration);
 
 
         // ==========================================
@@ -73,7 +59,6 @@ public static class DependencyInjection
             .AddWolverine(tags: ["messaging", "wolverine", "ready"]);
 
         // Interface - Somut Sınıf eşleşmeleri
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<CatalogDbContext>());
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IMovieRepository, MovieRepository>();
         services.AddScoped<ISeriesRepository, SeriesRepository>();

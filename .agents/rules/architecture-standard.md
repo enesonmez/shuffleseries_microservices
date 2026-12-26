@@ -43,7 +43,7 @@ ShuffleSeries.{ServiceName}/
   * `Features/{Feature}/Commands/{Operation}/` - `*Command.cs`, `*CommandHandler.cs`, `*CommandValidator.cs`.
   * `Features/{Feature}/Queries/{Operation}/` - `*Query.cs`, `*QueryHandler.cs`, `*QueryValidator.cs`.
   * `Features/{Feature}/Responses/` - Feature/endpoint response DTOs (`public sealed record`, 1-class-1-file).
-  * `DependencyInjection.cs` - Extension methods `AddApplication(this IServiceCollection services)` and `Add{ServiceName}ApplicationMessaging(this WolverineOptions opts)`.
+  * `DependencyInjection.cs` - Extension methods `AddApplication(this IServiceCollection services)` and `Add{ServiceName}ApplicationMessaging(this WolverineOptions opts)`, which only calls the shared `opts.UseSharedApplicationMessaging(assembly)`.
 * **Strict Rules:**
   * Zero dependencies on `Infrastructure` or `Api` (DIP).
   * Commands and Queries MUST be `public sealed record` and end with `Command` / `Query`.
@@ -61,7 +61,7 @@ ShuffleSeries.{ServiceName}/
   * `Persistence/{ServiceName}DbSeeder.cs` - `public static class` idempotent data seeder (`ClearDomainEvents()` on seeded entities).
   * `Services/` - External service implementations (pure BCL / `IHttpClientFactory`).
   * `Configuration/`, `Constants/`, `Protos/` - Optional: options classes, infrastructure constants (e.g. Redis key builders), consumed gRPC contracts.
-  * `DependencyInjection.cs` - Extension methods `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` and `Add{ServiceName}MessagingTransport(this WolverineOptions opts, IConfiguration configuration)`.
+  * `DependencyInjection.cs` - Extension methods `AddInfrastructure(this IServiceCollection services, IConfiguration configuration)` and `Add{ServiceName}MessagingTransport(this WolverineOptions opts, IConfiguration configuration)`. The DbContext is registered with the shared `services.AddSharedDbContext<{ServiceName}DbContext>(configuration)`.
 * **Strict Rules:**
   * Zero dependencies on `Api` AND zero dependencies on `Microsoft.AspNetCore.*` (pure class library without `<FrameworkReference Include="Microsoft.AspNetCore.App" />` or `Microsoft.EntityFrameworkCore.Design`).
   * Repository and `IEntityTypeConfiguration<T>` implementations MUST be `internal sealed`.
@@ -94,6 +94,7 @@ ShuffleSeries.{ServiceName}/
   * Test: `ShuffleSeries.Catalog.Tests/Application/Features/Movies/Commands/CreateMovie/CreateMovieCommandHandlerTests.cs`
 * Her serviste mutlaka `Application/DependencyInjectionTests.cs` ve `Infrastructure/DependencyInjectionTests.cs` bulunmalıdır.
 * `{ServiceName}.IntegrationTests` içerisindeki `*IntegrationTestBase` ve `*ApiFactory`, sahte/kısmi test seed kodu yazmak yerine doğrudan üretimdeki `{ServiceName}DbSeeder.SeedAsync(context)` metodunu çağırmalıdır.
+* Test token'ı, bekleme ve kuyruğa olay gönderme `ShuffleSeries.Shared.Core.Testing` projesinden gelir (`TestJwtGenerator`, `Eventually`, `DeliverAsync`); servis testlerine kopyalanmaz.
 
 ### 2.3. Scaffolding Motoru Kullanım Zorunluluğu
 * Yeni bir mikroservis oluşturulurken klasörler ve `.csproj` dosyaları asla elle açılmaz.

@@ -30,7 +30,7 @@ namespace Internal.Generated.WolverineHandlers
             * Dependency: Descriptor: ServiceType: ShuffleSeries.UserLibrary.Application.Common.Interfaces.ICatalogClient Lifetime: Scoped ImplementationType: ShuffleSeries.UserLibrary.Infrastructure.Services.CatalogClient
             * Concrete type ShuffleSeries.UserLibrary.Infrastructure.Services.CatalogClient is not public, so requires service location
             * 
-            * Dependency: Descriptor: ServiceType: ShuffleSeries.Shared.Core.Domain.Repositories.IUnitOfWork Lifetime: Scoped ImplementationFactory: ShuffleSeries.UserLibrary.Infrastructure.DependencyInjection+<>c.<AddInfrastructure>b__1_1
+            * Dependency: Descriptor: ServiceType: ShuffleSeries.Shared.Core.Domain.Repositories.IUnitOfWork Lifetime: Scoped ImplementationFactory: ShuffleSeries.Shared.Core.Infrastructure.DependencyInjection+<>c__1"1.<AddSharedDbContext>b__1_1
             * The service registration for ShuffleSeries.Shared.Core.Domain.Repositories.IUnitOfWork is an 'opaque' lambda factory with the Scoped lifetime and requires service location
             */
             var mediaSnapshotRefresher = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<ShuffleSeries.UserLibrary.Application.Common.Services.MediaSnapshotRefresher>(serviceScope.ServiceProvider);

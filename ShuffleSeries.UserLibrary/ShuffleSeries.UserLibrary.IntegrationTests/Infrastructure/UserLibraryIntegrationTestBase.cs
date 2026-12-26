@@ -1,11 +1,10 @@
-using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.Extensions.DependencyInjection;
+using ShuffleSeries.Shared.Core.Domain.Primitives;
 using ShuffleSeries.UserLibrary.Application.Features.Library.Responses;
 using ShuffleSeries.UserLibrary.Infrastructure.Persistence;
-using Wolverine;
 
 namespace ShuffleSeries.UserLibrary.IntegrationTests.Infrastructure;
 
@@ -36,7 +35,7 @@ public abstract class UserLibraryIntegrationTestBase : IAsyncLifetime
     {
         var client = Factory.CreateClient();
         client.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue("Bearer", TestJwtGenerator.GenerateToken(userId, role));
+            new AuthenticationHeaderValue("Bearer", TestJwtGenerator.GenerateToken(userId, role, permissions: []));
         return client;
     }
 
@@ -65,28 +64,6 @@ public abstract class UserLibraryIntegrationTestBase : IAsyncLifetime
         return await query(scope.ServiceProvider.GetRequiredService<UserLibraryDbContext>());
     }
 
-    /// <summary>Delivers the event the way other services do: through the RabbitMQ queue of this service.</summary>
-    protected async Task DeliverAsync<T>(T integrationEvent)
-    {
-        using var scope = Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IMessageBus>()
-            .EndpointFor(new Uri($"rabbitmq://queue/{UserLibrary.Infrastructure.DependencyInjection.InboundQueueName}"))
-            .SendAsync(integrationEvent);
-    }
-
-    protected static async Task WaitUntilAsync(Func<Task<bool>> condition, string because)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(30))
-        {
-            if (await condition())
-            {
-                return;
-            }
-
-            await Task.Delay(100);
-        }
-
-        Assert.Fail(because);
-    }
+    protected Task DeliverAsync<TEvent>(TEvent integrationEvent) where TEvent : IIntegrationEvent =>
+        Factory.Services.DeliverAsync(UserLibrary.Infrastructure.DependencyInjection.InboundQueueName, integrationEvent);
 }

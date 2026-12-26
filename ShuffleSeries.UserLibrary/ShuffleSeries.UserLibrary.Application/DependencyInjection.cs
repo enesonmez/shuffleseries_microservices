@@ -1,10 +1,8 @@
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using ShuffleSeries.Shared.Core.Application;
-using ShuffleSeries.Shared.Core.Application.Middlewares;
 using ShuffleSeries.UserLibrary.Application.Common.Services;
 using Wolverine;
-using Wolverine.FluentValidation;
 
 namespace ShuffleSeries.UserLibrary.Application;
 
@@ -21,12 +19,6 @@ public static class DependencyInjection
         return services;
     }
 
-    public static void AddUserLibraryApplicationMessaging(this WolverineOptions opts)
-    {
-        opts.UseFluentValidation();
-        opts.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly);
-        opts.RestoreV5Defaults();
-        opts.Policies.AddMiddleware(typeof(PerformanceMiddleware));
-        opts.Policies.AddMiddleware(typeof(LoggingMiddleware));
-    }
+    public static void AddUserLibraryApplicationMessaging(this WolverineOptions opts) =>
+        opts.UseSharedApplicationMessaging(typeof(DependencyInjection).Assembly);
 }

@@ -175,6 +175,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 │   ├── ShuffleSeries.Shared.Core.Application/     # Common DTOs (ApiResponse, PaginationRequest, PaginatedList)
 │   ├── ShuffleSeries.Shared.Core.Infrastructure/  # EF Core Interceptors (Outbox messaging, Soft Delete)
 │   ├── ShuffleSeries.Shared.Core.Web/             # RFC 9457 GlobalExceptionHandler, ProblemDetails, CORS, OpenAPI
+│   ├── ShuffleSeries.Shared.Core.Testing/         # Shared helpers for the integration tests of every service
 │   └── ShuffleSeries.Shared.Core.Tests/           # Unit test suite for shared core primitives
 ├── ShuffleSeries.Catalog/              # Catalog bounded context
 │   ├── ShuffleSeries.Catalog.Domain/              # Rich Domain entities, Aggregates, Domain Services

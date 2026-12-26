@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Quartz;
@@ -10,11 +11,9 @@ using ShuffleSeries.Identity.Infrastructure.Persistence;
 using ShuffleSeries.Identity.Infrastructure.Persistence.Repositories;
 using ShuffleSeries.Identity.Infrastructure.Services;
 using ShuffleSeries.Identity.Infrastructure.Services.Social;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.ErrorHandling;
@@ -35,18 +34,9 @@ public static class DependencyInjection
             .AddWolverine(tags: ["messaging", "wolverine", "ready"]);
         services.AddSharedTokenBlacklist();
 
-        services.AddDbContextPool<IdentityDbContext>((sp, options) =>
-        {
-            var auditableInterceptor = sp.GetRequiredService<AuditableEntityInterceptor>();
-            var softDeleteInterceptor = sp.GetRequiredService<SoftDeleteInterceptor>();
-            var outboxInterceptor = sp.GetRequiredService<InsertOutboxMessagesInterceptor>();
-
-            options.UseNpgsql(configuration.GetConnectionString("Database"))
-                .ConfigureWarnings(w => w.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning))
-                .AddInterceptors(auditableInterceptor, softDeleteInterceptor, outboxInterceptor);
-        });
-
-        services.AddSharedDatabaseHealthCheck<IdentityDbContext>();
+        services.AddSharedDbContext<IdentityDbContext>(
+            configuration,
+            options => options.ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning)));
 
 
         // Quartz Background Jobs
@@ -88,8 +78,7 @@ public static class DependencyInjection
             options.WaitForJobsToComplete = true;
         });
 
-        // Repositories & UnitOfWork
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<IdentityDbContext>());
+        // Repositories
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IRoleRepository, RoleRepository>();
         services.AddScoped<IPermissionRepository, PermissionRepository>();

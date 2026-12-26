@@ -67,22 +67,6 @@ public class RedisOutageIntegrationTests(ShuffleEngineApiFactory factory)
     private async Task<ShuffleCardsResponse> DrawAsync(string path) =>
         (await Client.GetFromJsonAsync<ShuffleCardsResponse>($"/api/shuffle/{InTurkey(path)}"))!;
 
-    private static async Task WaitUntilAsync(Func<Task<bool>> condition, string because)
-    {
-        var stopwatch = Stopwatch.StartNew();
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(30))
-        {
-            if (await condition())
-            {
-                return;
-            }
-
-            await Task.Delay(500);
-        }
-
-        Assert.Fail(because);
-    }
-
     private static string InTurkey(string path) =>
         path.Contains("country=") ? path : path + (path.Contains('?') ? '&' : '?') + "country=TR";
 }

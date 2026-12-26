@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Polly;
@@ -6,7 +5,6 @@ using Quartz;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
@@ -28,16 +26,7 @@ public static class DependencyInjection
     {
         services.AddSharedInfrastructure();
 
-        services.AddDbContextPool<ShuffleEngineDbContext>((sp, options) =>
-        {
-            options.UseNpgsql(configuration.GetConnectionString("Database"))
-                .AddInterceptors(
-                    sp.GetRequiredService<AuditableEntityInterceptor>(),
-                    sp.GetRequiredService<SoftDeleteInterceptor>(),
-                    sp.GetRequiredService<InsertOutboxMessagesInterceptor>());
-        });
-
-        services.AddSharedDatabaseHealthCheck<ShuffleEngineDbContext>();
+        services.AddSharedDbContext<ShuffleEngineDbContext>(configuration);
         services.AddSharedInbox<ShuffleEngineDbContext>();
 
         // Redis In-Memory Pool & User State Stores

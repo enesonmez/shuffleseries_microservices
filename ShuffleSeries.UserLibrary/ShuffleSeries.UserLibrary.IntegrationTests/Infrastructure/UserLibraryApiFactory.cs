@@ -18,11 +18,7 @@ public class UserLibraryApiFactory : WebApplicationFactory<Program>, IAsyncLifet
     // Program.cs reads these before the test configuration is applied
     static UserLibraryApiFactory()
     {
-        Environment.SetEnvironmentVariable("Jwt__Secret", TestJwtGenerator.TestSecret);
-        Environment.SetEnvironmentVariable("Jwt__Issuer", TestJwtGenerator.TestIssuer);
-        Environment.SetEnvironmentVariable("Jwt__Audience", TestJwtGenerator.TestAudience);
-        Environment.SetEnvironmentVariable("Vault__Enabled", "false");
-        Environment.SetEnvironmentVariable("Vault__Optional", "true");
+        TestJwtGenerator.ConfigureEnvironment();
     }
 
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
