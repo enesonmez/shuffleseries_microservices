@@ -77,6 +77,7 @@ public class ConvertGuestCommandHandlerTests
         // Assert
         var ex = await act.Should().ThrowAsync<EmailAlreadyInUseException>();
         ex.Which.Code.Should().Be("USER_ALREADY_EXISTS");
+        ex.Which.ToString().Should().NotContain(command.Email);
     }
 
     [Fact]

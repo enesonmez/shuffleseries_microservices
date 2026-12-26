@@ -8,11 +8,11 @@ public class IdentityDomainExceptionTests
     [Fact]
     public void EmailAlreadyInUseException_ShouldHaveCorrectDefaults()
     {
-        var ex = new EmailAlreadyInUseException("test@example.com");
+        var ex = new EmailAlreadyInUseException();
 
         ex.StatusCode.Should().Be(HttpStatusCode.Conflict);
         ex.Code.Should().Be("USER_ALREADY_EXISTS");
-        ex.Message.Should().Be("A user with email 'test@example.com' already exists.");
+        ex.Message.Should().Be("A user with this email already exists.");
     }
 
     [Fact]

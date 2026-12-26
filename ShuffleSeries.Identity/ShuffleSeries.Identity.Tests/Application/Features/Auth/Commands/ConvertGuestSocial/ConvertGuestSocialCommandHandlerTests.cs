@@ -106,7 +106,9 @@ public class ConvertGuestSocialCommandHandlerTests
 
         var act = () => _handler.Handle(Command, CancellationToken.None);
 
-        (await act.Should().ThrowAsync<EmailAlreadyInUseException>()).Which.Code.Should().Be("USER_ALREADY_EXISTS");
+        var ex = await act.Should().ThrowAsync<EmailAlreadyInUseException>();
+        ex.Which.Code.Should().Be("USER_ALREADY_EXISTS");
+        ex.Which.ToString().Should().NotContainEquivalentOf("owner@gmail.com");
         ThenGuestIsUntouched();
     }
 

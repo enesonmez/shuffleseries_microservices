@@ -31,7 +31,7 @@ public sealed class RegisterCommandHandler
         var email = request.Email.Trim().ToLowerInvariant();
         if (await _userRepository.ExistsByEmailAsync(email, cancellationToken))
         {
-            throw new EmailAlreadyInUseException(request.Email);
+            throw new EmailAlreadyInUseException();
         }
 
         var passwordHash = _passwordHasher.HashPassword(request.Password);
