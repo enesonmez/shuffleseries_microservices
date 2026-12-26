@@ -22,7 +22,8 @@ public class ShuffleEngineArchitectureTests : MicroserviceArchitectureTestBase
     [
         "ShuffleSeries.Catalog",
         "ShuffleSeries.Identity",
-        "ShuffleSeries.UserLibrary"
+        "ShuffleSeries.UserLibrary",
+        "ShuffleSeries.Economy"
     ];
 
     protected override IEnumerable<Type> AggregateRootTypes => [];

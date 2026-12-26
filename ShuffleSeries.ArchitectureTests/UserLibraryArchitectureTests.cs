@@ -22,7 +22,8 @@ public class UserLibraryArchitectureTests : MicroserviceArchitectureTestBase
     [
         "ShuffleSeries.Catalog",
         "ShuffleSeries.Identity",
-        "ShuffleSeries.ShuffleEngine"
+        "ShuffleSeries.ShuffleEngine",
+        "ShuffleSeries.Economy"
     ];
 
     protected override IEnumerable<Type> AggregateRootTypes => [typeof(LibraryItem)];

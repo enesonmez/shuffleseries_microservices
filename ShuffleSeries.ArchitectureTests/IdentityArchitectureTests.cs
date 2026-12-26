@@ -20,7 +20,8 @@ public class IdentityArchitectureTests : MicroserviceArchitectureTestBase
     [
         "ShuffleSeries.Catalog",
         "ShuffleSeries.ShuffleEngine",
-        "ShuffleSeries.UserLibrary"
+        "ShuffleSeries.UserLibrary",
+        "ShuffleSeries.Economy"
     ];
 
     protected override IEnumerable<string> CompositeKeyEntityExclusionNames =>

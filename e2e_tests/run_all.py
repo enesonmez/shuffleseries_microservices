@@ -7,6 +7,7 @@ Orchestrates and executes all API Gateway black-box E2E test suites:
 3. Catalog Service CQRS, Taxonomies & CMS (test_catalog_api_gateway.py)
 4. Shuffle Engine Event Sync & Card Endpoints (test_shuffle_engine_api_gateway.py)
 5. User Library Watchlist & Watched Titles (test_user_library_api_gateway.py)
+6. Economy Ticket Balance & Rules (test_economy_api_gateway.py)
 """
 
 import subprocess
@@ -47,6 +48,11 @@ SUITES = [
         "name": "User Library Suite",
         "file": "test_user_library_api_gateway.py",
         "description": "Watchlist, Watched Titles, Moving, User Isolation, Guest Library, Catalog Sync, Erasure on Account Deletion"
+    },
+    {
+        "name": "Economy Suite",
+        "file": "test_economy_api_gateway.py",
+        "description": "Ticket Balance, Rules, Guest Tickets, Honeymoon on Conversion, Internal gRPC, Erasure on Account Deletion"
     }
 ]
 

@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="AwesomeAssertions" />
+        <PackageReference Include="coverlet.collector" />
+        <PackageReference Include="Grpc.Net.Client" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="Npgsql" />
+        <PackageReference Include="Respawn" />
+        <PackageReference Include="Azure.Identity" />
+        <PackageReference Include="SSH.NET" />
+        <PackageReference Include="System.Drawing.Common" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+        <PackageReference Include="Testcontainers.PostgreSql" />
+        <PackageReference Include="Testcontainers.RabbitMq" />
+        <PackageReference Include="WolverineFx.RuntimeCompilation" />
+        <PackageReference Include="xunit" />
+        <PackageReference Include="xunit.runner.visualstudio" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit" />
+        <Using Include="AwesomeAssertions" />
+        <Using Include="ShuffleSeries.Shared.Core.Domain.Constants" />
+        <Using Include="ShuffleSeries.Shared.Core.Testing" />
+        <Using Include="ShuffleSeries.Shared.Core.Testing.Eventually" Static="true" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\ShuffleSeries.Shared.Core\ShuffleSeries.Shared.Core.Testing\ShuffleSeries.Shared.Core.Testing.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy.Api\ShuffleSeries.Economy.Api.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy.Application\ShuffleSeries.Economy.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy.Domain\ShuffleSeries.Economy.Domain.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy.Infrastructure\ShuffleSeries.Economy.Infrastructure.csproj" />
+    </ItemGroup>
+
+</Project>

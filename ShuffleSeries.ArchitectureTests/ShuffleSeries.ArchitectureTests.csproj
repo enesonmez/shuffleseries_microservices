@@ -42,6 +42,10 @@
         <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
         <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Infrastructure\ShuffleSeries.UserLibrary.Infrastructure.csproj" />
         <ProjectReference Include="..\ShuffleSeries.UserLibrary\ShuffleSeries.UserLibrary.Api\ShuffleSeries.UserLibrary.Api.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy\ShuffleSeries.Economy.Domain\ShuffleSeries.Economy.Domain.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy\ShuffleSeries.Economy.Application\ShuffleSeries.Economy.Application.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy\ShuffleSeries.Economy.Infrastructure\ShuffleSeries.Economy.Infrastructure.csproj" />
+        <ProjectReference Include="..\ShuffleSeries.Economy\ShuffleSeries.Economy.Api\ShuffleSeries.Economy.Api.csproj" />
     </ItemGroup>
 
 </Project>
