@@ -16,12 +16,16 @@ namespace ShuffleSeries.Identity.Tests.Infrastructure.Services.Social;
 
 public class SocialAuthProviderTests
 {
+    private const string GoogleIssuer = "https://accounts.google.com";
+    private const string GoogleClientId = "test-google-client";
+    private const string KeyId = "test-key";
+
     private readonly IHttpClientFactory _httpClientFactory = new TestHttpClientFactory(new HttpClient());
     private readonly IHostEnvironment _testEnvironment = CreateEnvironment("Testing");
     private readonly IOptions<ExternalAuthOptions> _options = Options.Create(new ExternalAuthOptions
     {
         ValidateSignatures = false,
-        Google = new GoogleAuthOptions { ClientId = "test-google-client" },
+        Google = new GoogleAuthOptions { ClientId = GoogleClientId },
         Apple = new AppleAuthOptions { ClientId = "test-apple-client" }
     });
 
@@ -346,19 +350,55 @@ public class SocialAuthProviderTests
     public async Task ValidateTokenAsync_WhenSignatureIsValid_ShouldReturnPrincipalFromRawClaims()
     {
         using var rsa = RSA.Create(2048);
-        var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
-        var publicKey = JsonWebKeyConverter.ConvertFromRSASecurityKey(new RsaSecurityKey(rsa.ExportParameters(false)) { KeyId = key.KeyId });
-        var jwks = JsonSerializer.Serialize(new { keys = new[] { new { kty = publicKey.Kty, kid = publicKey.Kid, n = publicKey.N, e = publicKey.E, use = "sig" } } });
-        using var client = new HttpClient(new StubHandler(jwks));
-        var strictOptions = Options.Create(new ExternalAuthOptions
-        {
-            ValidateSignatures = true,
-            Google = new GoogleAuthOptions { ClientId = "test-google-client" }
-        });
-        using var provider = new GoogleAuthProvider(new TestHttpClientFactory(client), strictOptions, environment: CreateEnvironment("Production"));
-        var jwt = new JwtSecurityToken(
-            issuer: "https://accounts.google.com",
-            audience: "test-google-client",
+
+        var result = await ValidateStrictlyAsync(rsa, CreateGoogleToken(rsa));
+
+        result.Should().Be(new ExternalUserPrincipal("Google", "google_signed_1", "signed@gmail.com", "Signed User"));
+    }
+
+    [Fact]
+    public async Task ValidateTokenAsync_WhenSignedWithAnotherKeyUnderSameKeyId_ShouldReturnNull()
+    {
+        using var publishedKey = RSA.Create(2048);
+        using var attackerKey = RSA.Create(2048);
+
+        var result = await ValidateStrictlyAsync(publishedKey, CreateGoogleToken(attackerKey));
+
+        result.Should().BeNull();
+    }
+
+    // 3 minutes is past the allowed 2 minute clock skew but within the library default of 5.
+    [Theory]
+    [InlineData("https://evil.example.com", GoogleClientId, 5)]
+    [InlineData(GoogleIssuer, "another-client", 5)]
+    [InlineData(GoogleIssuer, GoogleClientId, -3)]
+    public async Task ValidateTokenAsync_WhenIssuerAudienceOrLifetimeIsWrong_ShouldReturnNull(string issuer, string audience, int expiresInMinutes)
+    {
+        using var rsa = RSA.Create(2048);
+
+        var result = await ValidateStrictlyAsync(rsa, CreateGoogleToken(rsa, issuer, audience, expiresInMinutes));
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ValidateTokenAsync_WhenValidateSignaturesIsTrueAndTokenIsMockString_ShouldReturnNull()
+    {
+        using var rsa = RSA.Create(2048);
+
+        var result = await ValidateStrictlyAsync(rsa, "mock:attacker:admin@shuffleseries.com");
+
+        result.Should().BeNull();
+    }
+
+    private static string CreateGoogleToken(
+        RSA signingKey,
+        string issuer = GoogleIssuer,
+        string audience = GoogleClientId,
+        int expiresInMinutes = 5) =>
+        new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: issuer,
+            audience: audience,
             claims:
             [
                 new Claim("sub", "google_signed_1"),
@@ -366,12 +406,22 @@ public class SocialAuthProviderTests
                 new Claim("email_verified", "true"),
                 new Claim("name", "Signed User")
             ],
-            expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.RsaSha256));
+            expires: DateTime.UtcNow.AddMinutes(expiresInMinutes),
+            signingCredentials: new SigningCredentials(new RsaSecurityKey(signingKey) { KeyId = KeyId }, SecurityAlgorithms.RsaSha256)));
 
-        var result = await provider.ValidateTokenAsync(new JwtSecurityTokenHandler().WriteToken(jwt));
+    private static async Task<ExternalUserPrincipal?> ValidateStrictlyAsync(RSA publishedKey, string token)
+    {
+        var publicKey = JsonWebKeyConverter.ConvertFromRSASecurityKey(new RsaSecurityKey(publishedKey.ExportParameters(false)) { KeyId = KeyId });
+        var jwks = JsonSerializer.Serialize(new { keys = new[] { new { kty = publicKey.Kty, kid = publicKey.Kid, n = publicKey.N, e = publicKey.E, use = "sig" } } });
+        using var client = new HttpClient(new StubHandler(jwks));
+        var strictOptions = Options.Create(new ExternalAuthOptions
+        {
+            ValidateSignatures = true,
+            Google = new GoogleAuthOptions { ClientId = GoogleClientId }
+        });
+        using var provider = new GoogleAuthProvider(new TestHttpClientFactory(client), strictOptions, environment: CreateEnvironment("Production"));
 
-        result.Should().Be(new ExternalUserPrincipal("Google", "google_signed_1", "signed@gmail.com", "Signed User"));
+        return await provider.ValidateTokenAsync(token);
     }
 
     private sealed class StubHandler(string body) : HttpMessageHandler
