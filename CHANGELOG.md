@@ -47,6 +47,7 @@ Work towards the first version. Nothing has been released yet.
 - A device that was forgotten before a password change, a guest conversion or a sign-out no longer ends the user's other sessions when it wakes up. Its refresh now answers `401 INVALID_REFRESH_TOKEN` instead of `TOKEN_REUSE_DETECTED`.
 - Signing out after a lost refresh answer now also ends the session that the lost answer had started.
 - Events created while RabbitMQ was down, such as a deleted account, could be lost when the service restarted. They now wait in the outbox until RabbitMQ has stored them, however long the outage lasts.
+- An event, such as a deleted account or a new subscription, was lost when the service that was handling it stopped halfway or lost the database for a moment. It now goes back to the queue and runs again after at most about two minutes.
 
 ### Security
 

@@ -104,10 +104,18 @@ public static class InboxProcessor
 
         if (!claimed)
         {
+            var isProcessed = await dbContext.Set<InboxMessage>()
+                .IgnoreQueryFilters()
+                .AnyAsync(m => m.Id == integrationEvent.Id && m.ProcessedAtUtc != null, cancellationToken);
+            if (!isProcessed)
+            {
+                throw new EventInProgressException(integrationEvent.Id);
+            }
+
             if (logger.IsEnabled(LogLevel.Information))
             {
                 logger.LogInformation(
-                    "Duplicate or in-flight integration event {EventId} ({EventType}) skipped via Inbox idempotency guard.",
+                    "Duplicate integration event {EventId} ({EventType}) skipped via Inbox idempotency guard.",
                     integrationEvent.Id,
                     integrationEvent.EventType);
             }

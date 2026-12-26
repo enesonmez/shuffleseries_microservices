@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using ShuffleSeries.Shared.Core.Domain.Events;
+using ShuffleSeries.Shared.Core.Domain.Inbox;
 using ShuffleSeries.UserLibrary.IntegrationTests.Infrastructure;
 
 namespace ShuffleSeries.UserLibrary.IntegrationTests.Messaging;
@@ -34,6 +35,28 @@ public class CatalogAndIdentityEventsIntegrationTests(UserLibraryApiFactory fact
         await DeliverAsync(marker);
         await WaitUntilProcessedAsync(marker.Id);
         (await GetTurkishTitleAsync()).Should().Be("New TR");
+    }
+
+    [Fact]
+    public async Task DeletedAccount_ShouldBeErased_WhenThePodDiedAfterClaimingTheEvent()
+    {
+        await SaveAsync(Client, "watchlist", Catalog.AddMovie("Inception"));
+        var deletion = new UserAccountDeletedEvent(Guid.NewGuid(), UserId, null, DateTime.UtcNow);
+        await QueryDbAsync(async db =>
+        {
+            db.InboxMessages.Add(new InboxMessage(deletion.Id, deletion.EventType, "{}", deletion.OccurredOnUtc));
+            return await db.SaveChangesAsync();
+        });
+
+        // RabbitMQ gives the message of the dead pod to the next one at once, while the claim still looks alive
+        await DeliverAsync(deletion);
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        (await GetIdsAsync(Client, "watchlist")).Should().ContainSingle();
+
+        await QueryDbAsync(db => db.InboxMessages
+            .Where(m => m.Id == deletion.Id)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.ModifiedAtUtc, DateTime.UtcNow.AddMinutes(-3))));
+        await WaitUntilAsync(async () => (await GetIdsAsync(Client, "watchlist")).Length == 0, "the event must not be lost");
     }
 
     [Fact]

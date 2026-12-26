@@ -93,6 +93,47 @@ public class InboxProcessorTests(PostgresFixture postgres)
     }
 
     [Fact]
+    public async Task ExecuteIdempotentAsync_WhenAnotherPodHoldsTheClaim_ShouldThrow_InsteadOfReportingADuplicate()
+    {
+        await using var context = CreateContext();
+        await using var otherPod = new TestInboxDbContext(new DbContextOptionsBuilder<TestInboxDbContext>()
+            .UseNpgsql(context.Database.GetConnectionString())
+            .Options);
+        var evt = new EpisodeDeletedEvent(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);
+        var redelivered = () => InboxProcessor.ExecuteIdempotentAsync(
+            otherPod, evt, TimeProvider.System, NullLogger.Instance, _ => Task.CompletedTask);
+
+        await InboxProcessor.ExecuteIdempotentAsync(
+            context, evt, TimeProvider.System, NullLogger.Instance, async _ => await redelivered.Should().ThrowAsync<EventInProgressException>());
+
+        (await redelivered()).Should().BeFalse("the first pod has finished the event");
+    }
+
+    [Fact]
+    public async Task ExecuteIdempotentAsync_WhenThePodDiedAfterItsClaim_ShouldRunTheEvent_OnceTheClaimIsStale()
+    {
+        await using var context = CreateContext();
+        var evt = new EpisodeDeletedEvent(Guid.NewGuid(), Guid.NewGuid(), DateTime.UtcNow);
+        await InboxProcessor.ExecuteIdempotentAsync(context, evt, TimeProvider.System, NullLogger.Instance, _ => Task.CompletedTask);
+        Task<int> LeaveClaimAsync(TimeSpan age) => context.InboxMessages
+            .Where(x => x.Id == evt.Id)
+            .ExecuteUpdateAsync(x => x
+                .SetProperty(m => m.ProcessedAtUtc, (DateTime?)null)
+                .SetProperty(m => m.ModifiedAtUtc, DateTime.UtcNow - age));
+        var runs = 0;
+        var redelivered = () => InboxProcessor.ExecuteIdempotentAsync(
+            context, evt, TimeProvider.System, NullLogger.Instance, _ => Task.FromResult(runs++));
+
+        await LeaveClaimAsync(age: TimeSpan.FromSeconds(1));
+        await redelivered.Should().ThrowAsync<EventInProgressException>();
+        runs.Should().Be(0);
+
+        await LeaveClaimAsync(age: InboxProcessor.DefaultStaleClaimTimeout + TimeSpan.FromSeconds(1));
+        (await redelivered()).Should().BeTrue();
+        runs.Should().Be(1);
+    }
+
+    [Fact]
     public async Task PurgeProcessedMessagesAsync_WhenNothingIsOldEnough_ShouldReturnSafely()
     {
         await using var context = CreateContext();
