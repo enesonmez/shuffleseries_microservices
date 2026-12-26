@@ -52,7 +52,7 @@ public sealed class ConvertGuestSocialCommandHandler
         var email = externalPrincipal.EmailOrPlaceholder;
         if (await _userRepository.ExistsByEmailAsync(email, cancellationToken))
         {
-            throw new EmailAlreadyInUseException(email);
+            throw new EmailAlreadyInUseException();
         }
 
         user.ConvertFromGuestWithSocial(

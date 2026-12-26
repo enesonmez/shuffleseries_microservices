@@ -52,6 +52,7 @@ Work towards the first version. Nothing has been released yet.
 
 - Deleting an account also erases the user's watchlist and watched titles.
 - Passwords and tokens of failed commands are no longer written to the logs.
+- Signing up with an email address that already has an account no longer writes the address to the logs. The answer is still `409 USER_ALREADY_EXISTS`, but its `detail` text no longer repeats the address.
 - A sign-in that ran during a password change could keep a session that should have ended.
 - The limit on failed sign-ins could be bypassed with a look-alike letter in the email address.
 - Repeated failed sign-ins lock an account for a while, even when they come from different addresses.
