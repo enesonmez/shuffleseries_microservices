@@ -168,7 +168,42 @@ services:
           - userlibrary.api
           - userlibrary-api
 
-  # 5. YARP API Gateway (Reverse Proxy, Route Management, Swagger Aggregation)
+  # 5. Economy Mikroservisi (Tickets). gRPC (8081) yalnızca iç ağda, host'a açılmaz
+  economy-api:
+    build:
+      context: .
+      dockerfile: ShuffleSeries.Economy/ShuffleSeries.Economy.Api/Dockerfile
+    <<: *app-hardening
+    deploy: *service-limits
+    container_name: shuffleseries_economy_api
+    ports:
+      - "127.0.0.1:5015:8080"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:8080
+      - Kestrel__Endpoints__Http__Protocols=Http1
+      - Kestrel__Endpoints__Grpc__Url=http://0.0.0.0:8081
+      - Kestrel__Endpoints__Grpc__Protocols=Http2
+      - Vault__Address=http://vault:8200
+      - Vault__Token=${VAULT_ROOT_TOKEN:-root}
+      - Vault__MountPoint=secret
+      - Vault__Optional=false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      vault:
+        condition: service_healthy
+      vault_init:
+        condition: service_completed_successfully
+    networks:
+      shuffle_network:
+        aliases:
+          - economy.api
+          - economy-api
+
+  # 6. YARP API Gateway (Reverse Proxy, Route Management, Swagger Aggregation)
   api-gateway:
     build:
       context: .
@@ -193,6 +228,8 @@ services:
       shuffleengine-api:
         condition: service_started
       userlibrary-api:
+        condition: service_started
+      economy-api:
         condition: service_started
       vault:
         condition: service_healthy

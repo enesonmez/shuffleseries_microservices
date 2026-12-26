@@ -50,7 +50,7 @@ step "6/6 Birim, mimari ve entegrasyon testleri"
 dotnet test --no-build --configuration Release
 
 if [ "${1:-}" = "--docker" ]; then
-    for service in Catalog Identity ShuffleEngine UserLibrary ApiGateway; do
+    for service in Catalog Identity ShuffleEngine UserLibrary Economy ApiGateway; do
         step "Docker imajı: $service"
         docker build -q -f "ShuffleSeries.$service/ShuffleSeries.$service.Api/Dockerfile" -t "shuffleseries-$(echo "$service" | tr '[:upper:]' '[:lower:]'):local" .
     done

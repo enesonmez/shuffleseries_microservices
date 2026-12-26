@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+option csharp_namespace = "ShuffleSeries.Economy.Api.Grpc";
+
+package economy.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Send the user's own access token as "authorization: Bearer ...". The user, guest and Premium status come from it.
+service TicketGrpc {
+  // Takes one ticket for one shown card. Safe to repeat with the same key after any error.
+  rpc SpendTicket (SpendTicketRequest) returns (SpendTicketResponse);
+}
+
+message SpendTicketRequest {
+  // A GUID that belongs to the shown card
+  string idempotency_key = 1;
+}
+
+message SpendTicketResponse {
+  // False when no ticket was left. The same key can be tried again once there is one.
+  bool spent = 1;
+  TicketBalance balance = 2;
+}
+
+message TicketBalance {
+  int32 total = 1;
+  int32 daily = 2;
+  int32 earned = 3;
+  bool is_unlimited = 4;
+  // Not set when the honeymoon is over or never started
+  google.protobuf.Timestamp honeymoon_ends_at = 5;
+  // Not set for a guest
+  google.protobuf.Timestamp renews_at = 6;
+}

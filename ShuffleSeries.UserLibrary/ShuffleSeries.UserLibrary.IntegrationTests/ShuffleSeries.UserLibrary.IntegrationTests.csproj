@@ -27,9 +27,12 @@
         <Using Include="Xunit" />
         <Using Include="AwesomeAssertions" />
         <Using Include="ShuffleSeries.Shared.Core.Domain.Constants" />
+        <Using Include="ShuffleSeries.Shared.Core.Testing" />
+        <Using Include="ShuffleSeries.Shared.Core.Testing.Eventually" Static="true" />
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\ShuffleSeries.Shared.Core\ShuffleSeries.Shared.Core.Testing\ShuffleSeries.Shared.Core.Testing.csproj" />
         <ProjectReference Include="..\ShuffleSeries.UserLibrary.Api\ShuffleSeries.UserLibrary.Api.csproj" />
         <ProjectReference Include="..\ShuffleSeries.UserLibrary.Application\ShuffleSeries.UserLibrary.Application.csproj" />
         <ProjectReference Include="..\ShuffleSeries.UserLibrary.Domain\ShuffleSeries.UserLibrary.Domain.csproj" />

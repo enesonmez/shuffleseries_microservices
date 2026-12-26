@@ -15,12 +15,14 @@ Work towards the first version. Nothing has been released yet.
 - Guests can become registered users without losing their account, with email or with Apple and Google (`POST /api/auth/convert-guest/social`).
 - **Catalog:** movies, series, episodes, platforms, moods and genres, in Turkish and English.
 - **User Library:** a watchlist and a list of watched titles for every user, guests included (`/api/library/watchlist`, `/api/library/watched`). Both can be filtered by type and read in pages, and titles can be moved between them. Every write can be repeated safely.
+- **Economy:** the ticket balance of every user, guests included (`GET /api/tickets/balance`), and the numbers behind it (`GET /api/tickets/rules`), so clients do not keep a copy. A guest gets 3 tickets once, a new account has no limit for 14 days and then gets 15 a day. Nothing spends tickets yet: the Shuffle Engine will do it over internal gRPC.
 - **Shuffle Engine:** recommendation cards through six endpoints. It keeps dealing cards while Redis is down.
 - Moods have an optional `imageUrl` for the mood card, and platforms have an optional `brandColorHex` (`#RRGGBB`). Admin requests accept both. The nine moods come with their own artwork. `imageUrl` is a path such as `/assets/moods/beyin-yakanlar-v1.webp`, which clients resolve against the Gateway, and it can be `null`.
 - `GET /assets/...` serves mood artwork without a token.
 - `GET /api/catalog/countries` lists the countries that have at least one platform.
 - Events between services that survive restarts, with automatic repeats.
 - To run the User Library locally: port `5014`, and the database `shuffleseries_library`, which the service creates on its first start. `POSTGRES_LIBRARY_DB_NAME` changes the name.
+- To run the Economy service locally: port `5015`, and the database `shuffleseries_economy`, which the service creates on its first start. `POSTGRES_ECONOMY_DB_NAME` changes the name.
 - `GATEWAY_BIND_ADDRESS`, which opens the local Gateway to a phone on the same Wi-Fi. It is closed by default.
 
 ### Changed
@@ -47,6 +49,7 @@ Work towards the first version. Nothing has been released yet.
 - A device that was forgotten before a password change, a guest conversion or a sign-out no longer ends the user's other sessions when it wakes up. Its refresh now answers `401 INVALID_REFRESH_TOKEN` instead of `TOKEN_REUSE_DETECTED`.
 - Signing out after a lost refresh answer now also ends the session that the lost answer had started.
 - Events created while RabbitMQ was down, such as a deleted account, could be lost when the service restarted. They now wait in the outbox until RabbitMQ has stored them, however long the outage lasts.
+- An event, such as a deleted account or a new subscription, was lost when the service that was handling it stopped halfway or lost the database for a moment. It now goes back to the queue and runs again after at most about two minutes.
 
 ### Security
 

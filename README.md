@@ -18,9 +18,10 @@ flowchart TD
     Gateway -->|"Reverse Proxy"| Catalog["📦 Catalog Service\n(Movies, Series, Platforms, Moods)"]
     Gateway -->|"Reverse Proxy"| Shuffle["🎲 Shuffle Engine Service\n(In-Memory Roulette & Swipe)"]
     Shuffle -->|"gRPC (HTTP/2 h2c)\nCold Start & Roulette Sync"| Catalog
+    Shuffle -.->|"gRPC (planned, Task 4.2b)\nSpend a Ticket"| Gamification
     Gateway -->|"Reverse Proxy"| Library["📚 User Library Service\n(Watchlist, Watched, Ratings)"]
     Library -->|"gRPC (HTTP/2 h2c)\nFirst Save of a Title"| Catalog
-    Gateway -->|"Reverse Proxy"| Gamification["🎟️ Tickets, Gamification & IAP\n(Streak, XP, Boiling Frog, Premium)"]
+    Gateway -->|"Reverse Proxy"| Gamification["🎟️ Economy Service\n(Tickets; planned: Streak, XP, Premium)"]
     Gateway -->|"Reverse Proxy"| Profile["👤 Profile & Preferences\n(PostgreSQL JSONB)"]
     Gateway -->|"Reverse Proxy"| Search["🔍 Search Service\n(Elasticsearch Engine)"]
     Gateway -->|"Reverse Proxy"| History["📊 History & Analytics\n(Swipe Telemetry, Watch History)"]
@@ -44,6 +45,7 @@ flowchart TD
     Identity -->|"Write Revoked Tokens & Timestamps"| Redis
     Catalog -->|"Read/Write"| PostgresCatalog[("🐘 PostgreSQL (Catalog)")]
     Library -->|"Read/Write"| PostgresLibrary[("🐘 PostgreSQL (Library)")]
+    Gamification -->|"Read/Write"| PostgresEconomy[("🐘 PostgreSQL (Economy)")]
     Profile -->|"Read/Write"| PostgresProfile[("🐘 PostgreSQL (Profile)")]
     Search -->|"Search Index"| Elastic[("🔎 Elasticsearch")]
     History -->|"Sharded Collections"| Mongo[("🍃 MongoDB (Telemetry & History)")]
@@ -87,7 +89,7 @@ flowchart TD
         direction LR
         P_ID["🔑 Identity Service\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_ID["UserRegisteredEvent\nUserAccountDeletedEvent"]:::evt
         E_ID -->|"InBox"| C_ID1["🔔 Notification (Welcome Email)"]:::sub
-        E_ID -->|"InBox"| C_ID2["🎟️ Tickets & Gamification (Init 14d Quota)"]:::sub
+        E_ID -->|"InBox"| C_ID2["🎟️ Economy (Erase Tickets)"]:::sub
         E_ID -->|"InBox"| C_ID3["👤 Profile (Create Initial Profile)"]:::sub
         E_ID -->|"InBox"| C_ID4["📊 Analytics (GDPR Anonymization)"]:::sub
         E_ID -->|"InBox"| C_ID5["📚 User Library (Erase Lists)"]:::sub
@@ -105,7 +107,6 @@ flowchart TD
     subgraph FLOW_SWIPE ["3️⃣ Swipe Arena & Real-Time Action Stream"]
         direction LR
         P_SHUF["🎲 Shuffle Engine\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_SWIPE["ShuffleSwipedEvent\n(Action: Skip / Save, DwellTime)"]:::evt
-        E_SWIPE -->|"InBox"| C_SWP1["🎟️ Tickets (Deduct 1 Ticket on Skip)"]:::sub
         E_SWIPE -->|"InBox"| C_SWP2["📊 Analytics (Dwell Time & Swipe Log)"]:::sub
     end
 
@@ -120,7 +121,7 @@ flowchart TD
 
     subgraph FLOW_PREMIUM ["5️⃣ Gamification & Premium Subscription Stream"]
         direction LR
-        P_GAM["🎟️ Tickets & Gamification\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_GAM["UserSubscribed / Cancelled\nBadgeUnlocked / LevelUp\nTicketBalanceExhausted"]:::evt
+        P_GAM["🎟️ Tickets & Gamification\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_GAM["UserSubscribed / Cancelled\nBadgeUnlocked / LevelUp"]:::evt
         E_GAM -->|"InBox"| C_GAM0["🔑 Identity (Promote/Demote Premium Role)"]:::sub
         E_GAM -->|"InBox"| C_GAM1["🎲 Shuffle Engine (Redis Premium Unlock)"]:::sub
         E_GAM -->|"InBox"| C_GAM2["🔔 Notification (Badge & VIP Push)"]:::sub
@@ -139,11 +140,11 @@ flowchart TD
 
 | Stream / Pipeline | Publisher (Outbox) | Published Domain Events | InBox Consumers (Subscribers) | Architectural Function |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Identity & Auth** | `Identity Service` | `UserRegisteredEvent`<br>`UserAccountDeletedEvent` | • `Notification Service`<br>• `Tickets & Gamification`<br>• `Profile Service`<br>• `User Library`<br>• `History & Analytics` | Onboarding lifecycle, welcome emails, 14-day honeymoon quota allocation, In-Place guest elevation (`ConvertFromGuest`), and GDPR right-to-be-forgotten cleanup. |
+| **1. Identity & Auth** | `Identity Service` | `UserRegisteredEvent`<br>`UserAccountDeletedEvent` | • `Notification Service`<br>• `Tickets & Gamification`<br>• `Profile Service`<br>• `User Library`<br>• `History & Analytics` | Onboarding lifecycle, welcome emails, In-Place guest elevation (`ConvertFromGuest`), and GDPR right-to-be-forgotten cleanup. |
 | **2. Catalog & Metadata** | `Catalog Service` | `MediaCreated/Updated/Deleted`<br>`EpisodeCreated/Updated/Deleted`<br>`PlatformUpdatedEvent`<br>`MoodUpdatedEvent` | • `Shuffle Engine`<br>• `User Library`<br>• `Search Service`<br>• `Notification Service` | Instant Redis memory-set synchronization, up-to-date titles in users' lists, standalone episode roulette pools, Elasticsearch index updates with platform/mood facets, and push alerts for favorite genres. |
-| **3. Swipe Arena** | `Shuffle Engine` | `ShuffleSwipedEvent` | • `Tickets & Gamification`<br>• `History & Analytics` | Real-time asynchronous ticket deduction on pass/skip without blocking the UI, plus dwell-time telemetry logging. |
-| **4. User Library** | `User Library` | `MediaAddedToWatchlist`<br>`MediaWatchedEvent`<br>`MediaRatedEvent` | • `Tickets & Gamification`<br>• `Search Service`<br>• `History & Analytics` | Awarding +3 tickets on every 3 ratings, updating "Trending Roulettes" daily counts, and chronological watch history tracking. |
-| **5. Gamification & IAP** | `Tickets & Gamification` | `UserSubscribed/Cancelled`<br>`BadgeUnlockedEvent`<br>`LevelUpEvent`<br>`TicketBalanceExhausted` | • `Identity Service`<br>• `Shuffle Engine`<br>• `Notification Service`<br>• `Profile Service`<br>• `History & Analytics` | Dynamic Premium role promotion/demotion in Identity, real-time Redis entitlement caching, celebration badge push notifications, and revenue analytics. |
+| **3. Swipe Arena** | `Shuffle Engine` | `ShuffleSwipedEvent` | • `History & Analytics` | Dwell-time telemetry logging. Tickets are spent over gRPC when a card is shown, not through this event. |
+| **4. User Library** | `User Library` | `MediaAddedToWatchlist`<br>`MediaWatchedEvent`<br>`MediaRatedEvent` | • `Tickets & Gamification`<br>• `Search Service`<br>• `History & Analytics` | Awarding +3 tickets on every 3 ratings (at most 9 a day), updating "Trending Roulettes" daily counts, and chronological watch history tracking. |
+| **5. Gamification & IAP** | `Tickets & Gamification` | `UserSubscribed/Cancelled`<br>`BadgeUnlockedEvent`<br>`LevelUpEvent` | • `Identity Service`<br>• `Shuffle Engine`<br>• `Notification Service`<br>• `Profile Service`<br>• `History & Analytics` | Dynamic Premium role promotion/demotion in Identity, real-time Redis entitlement caching, celebration badge push notifications, and revenue analytics. |
 | **6. Profile & Settings** | `Profile Service` | `ProfileUpdatedEvent` | • `Shuffle Engine` | Immediate invalidation of pre-computed in-memory shuffle pools when user changes platforms or genres. |
 
 ---
@@ -164,6 +165,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 | **`Catalog Service`** | PostgreSQL | • Table-per-Hierarchy (TPH) for Media<br>• Entity Translation Pattern (i18n)<br>• Standalone Episode Partial Index<br>• Deep Linking (Web & App Schemes)<br>• Multi-Genre & 9-Mood Taxonomy | `Media` (`Movie`, `Series`), `MediaTranslations`, `Seasons`, `Episodes`, `EpisodeTranslations`, `Platforms`, `MediaPlatforms`, `EpisodePlatforms`, `Genres`, `GenreTranslations`, `MediaGenres`, `Moods`, `MoodTranslations`, `MediaMoods`, `OutboxMessages` |
 | **`Shuffle Engine Service`** | Redis + PostgreSQL | • Hybrid Redis Pools (`ZSET`, `HASH`, `SET`)<br>• `Rating >= 7.5` Safety Net Masterpieces Pool<br>• Per-Item 24h Cooldown `ZSET` & Lua Feature Vector<br>• Distributed-Locked Cold-Start gRPC Warming<br>• Centralized PostgreSQL Transactional `InboxMessages` | Redis: `shuffle:media:{id}`, `shuffle:episode:{id}`, `shuffle:pool:*`, `shuffle:safety-net:*`, `cooldown:user:{id}`, `shuffle:user:{id}:affinity`, `shuffle:user:{id}:entitlement`<br>PostgreSQL: `InboxMessages`, `OutboxMessages` |
 | **`User Library Service`** | PostgreSQL | • One row per user and title<br>• Local copy of saved titles (`jsonb`), kept fresh by events<br>• Row version against out-of-order updates<br>• Transactional Inbox | `LibraryItems`, `MediaSnapshots`, `InboxMessages`, `OutboxMessages` |
+| **`Economy Service`** | PostgreSQL | • One wallet per user, renewed on first use of the day<br>• Idempotency key per shown card<br>• Row version against double spending<br>• Rules as append-only rows with database checks<br>• Transactional Inbox | `TicketWallets`, `TicketSpends`, `RatedMedia`, `TicketRules`, `InboxMessages`, `OutboxMessages` |
 
 ---
 
@@ -176,6 +178,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 │   ├── ShuffleSeries.Shared.Core.Application/     # Common DTOs (ApiResponse, PaginationRequest, PaginatedList)
 │   ├── ShuffleSeries.Shared.Core.Infrastructure/  # EF Core Interceptors (Outbox messaging, Soft Delete)
 │   ├── ShuffleSeries.Shared.Core.Web/             # RFC 9457 GlobalExceptionHandler, ProblemDetails, CORS, OpenAPI
+│   ├── ShuffleSeries.Shared.Core.Testing/         # Shared helpers for the integration tests of every service
 │   └── ShuffleSeries.Shared.Core.Tests/           # Unit test suite for shared core primitives
 ├── ShuffleSeries.Catalog/              # Catalog bounded context
 │   ├── ShuffleSeries.Catalog.Domain/              # Rich Domain entities, Aggregates, Domain Services
@@ -205,6 +208,13 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 │   ├── ShuffleSeries.UserLibrary.Api/             # Minimal API endpoints (/api/library) & OpenAPI specification
 │   ├── ShuffleSeries.UserLibrary.Tests/           # Unit tests (Domain, Handlers, gRPC client, outage timing)
 │   └── ShuffleSeries.UserLibrary.IntegrationTests/ # Real Testcontainers (PostgreSQL & RabbitMQ) integration suite
+├── ShuffleSeries.Economy/              # Ticket economy bounded context
+│   ├── ShuffleSeries.Economy.Domain/          # TicketWallet aggregate, TicketRules
+│   ├── ShuffleSeries.Economy.Application/     # Balance, spend and rules features, 2 Inbox-guarded event consumers
+│   ├── ShuffleSeries.Economy.Infrastructure/  # EF Core PostgreSQL persistence, in-memory rules cache
+│   ├── ShuffleSeries.Economy.Api/             # Minimal API endpoints (/api/tickets) & internal TicketGrpc service
+│   ├── ShuffleSeries.Economy.Tests/           # Unit tests (wallet rules, validators)
+│   └── ShuffleSeries.Economy.IntegrationTests/ # Real Testcontainers (PostgreSQL & RabbitMQ), gRPC and race tests
 ├── ShuffleSeries.ArchitectureTests/    # Centralized Architecture Dependency Tests (NetArchTest.Rules)
 ├── ShuffleSeries.ApiGateway/           # YARP-based intelligent API Gateway
 │   ├── ShuffleSeries.ApiGateway.Api/              # Reverse proxy, Rate Limiting, Centralized Swagger aggregation
@@ -334,7 +344,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 - **Multi-Replica Non-Blocking Queueing (`FOR UPDATE SKIP LOCKED`)**: Multi-pod worker deployments select pending outbox messages without deadlock or message duplication using relational `FOR UPDATE SKIP LOCKED` query batching.
 - **Automatic 7-Day Outbox Retention Purge**: Background outbox batch processors automatically purge successfully processed outbox records older than 7 days using high-performance EF Core `ExecuteDeleteAsync()` bulk deletions.
 - **Anti-Corruption Layer (ACL) Domain-to-Integration Translation**: Identity domain events (`UserRegisteredDomainEvent`, `UserAccountDeletedDomainEvent`) remain strictly private to the Identity Bounded Context and are translated into standardized public integration event contracts (`UserRegisteredEvent`, `UserAccountDeletedEvent`) in `ShuffleSeries.Shared.Core.Domain.Events`.
-- **1-to-1 Outbox to InBox Idempotency Mapping**: The integration event's `Id` directly mirrors `outboxMessage.Id`, providing downstream consumers (`Notification`, `TicketEconomy`, `Profile`, `UserLibrary`, `History`) with deterministic deduplication keys against network duplicates.
+- **1-to-1 Outbox to InBox Idempotency Mapping**: The integration event's `Id` directly mirrors `outboxMessage.Id`, providing downstream consumers (`Notification`, `Economy`, `Profile`, `UserLibrary`, `History`) with deterministic deduplication keys against network duplicates.
 - **Poison Message Quarantine**: Configured with `MaxRetries = 3` and automated failure tracking to prevent corrupted payloads from halting background processing queues.
 
 ### 13. Content Catalog, Multi-Language & Anthology Modeling (`ShuffleSeries.Catalog`)
@@ -387,7 +397,7 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 - **Hybrid Redis Data Topology (`ZSET` + `HASH` + `SET`)**: Eliminates relational `JOIN` bottlenecks by storing localized media and standalone episode cards in UTF-8 `HASH` keys (`shuffle:media:{id}`, `shuffle:episode:{id}`), ranking candidate pools in `BaseQualityScore`-ordered `ZSET`s (`shuffle:pool:{movies|series|episodes}`), and keeping one `SET` of standalone episodes per series (`shuffle:idx:series:{id}:episodes`) so deleting a series also removes its episodes. Platform, mood and genre filters run on the in-process candidate index (section 16), so Redis holds no sets for them. Two-pass `IBatch` pipelining syncs 100 items in just two TCP roundtrips with zero UTF-16 string allocations.
 - **Safety Net Masterpieces Pool (`Rating >= 7.5`)**: Dedicated `shuffle:safety-net:{movies|series|episodes}` sorted sets ensure cold-start guest and newly registered users never encounter low-quality recommendations on their initial spins.
 - **Per-Item 24h Cooldown `ZSET` & Lua Feature Vectors**: User skips (`cooldown:user:{userId}`) use Unix expiration timestamps as `ZSET` scores so each skipped card expires at its exact 24th hour without extending older entries. Behavioral 3-state ratings (`MediaRatedEvent`: `+30%`, `+10%`, `-50%`) and onboarding mood boosts (`+15%`) update `shuffle:user:{userId}:affinity` atomically via Redis Lua scripts with `[-0.80, +1.50]` clamping.
-- **Centralized PostgreSQL Transactional Inbox (`InboxProcessor`)**: Shared `ON CONFLICT ("Id") DO NOTHING` + `FOR UPDATE` row-locked idempotency guard in `Shared.Core.Infrastructure` guarantees every RabbitMQ event (`MediaCreated/Updated/Deleted`, `EpisodeCreated/Updated/Deleted`, `CatalogTaxonomyChanged`, `UserSubscribed/Cancelled`, `MediaRated`, `UserAccountDeleted`) executes at most once across multi-pod deployments, paired with `occurredAtTicks` out-of-order protection and 7-day `ExecuteDeleteAsync()` retention cleanup.
+- **Centralized PostgreSQL Transactional Inbox (`InboxProcessor`)**: Shared claim, run and seal guard (`ON CONFLICT ("Id") DO NOTHING`) in `Shared.Core.Infrastructure` guarantees every RabbitMQ event (`MediaCreated/Updated/Deleted`, `EpisodeCreated/Updated/Deleted`, `CatalogTaxonomyChanged`, `UserSubscribed/Cancelled`, `MediaRated`, `UserAccountDeleted`) takes effect once across multi-pod deployments. An event whose pod died halfway goes back to the queue and runs again after two minutes. The guard is paired with `occurredAtTicks` out-of-order protection and 7-day `ExecuteDeleteAsync()` retention cleanup.
 - **Distributed-Locked Cold-Start Cache Warming (`CatalogGrpc` HTTP/2 `h2c`)**: On cold start or periodic Quartz health checks (`EnsureShuffleCacheWarmJob`), `ShuffleCacheWarmingService` acquires a local `SemaphoreSlim` + Redis `SET NX PX` lease (owner-verified Lua release) and streams paginated media and standalone episodes (`PageSize = 100`) over resilient HTTP/2 gRPC (`AddStandardResilienceHandler`) using staggered TTLs (`WarmMarker = 12h` vs `Pools = 24h` + random jitter).
 
 ---
@@ -439,7 +449,34 @@ flowchart LR
 
 ---
 
-### 18. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
+### 18. 🎟️ Ticket Economy (`ShuffleSeries.Economy`)
+Every card a user sees costs one ticket. The app reads the balance from `GET /api/tickets/balance` and the numbers below from `GET /api/tickets/rules`.
+
+| User | Tickets |
+| :--- | :--- |
+| Guest | 3, once |
+| New account | No limit for 14 days (the honeymoon) |
+| Account after that | 15 a day, plus 3 for every 3 ratings (at most 9 a day) |
+| Premium | No limit |
+
+```mermaid
+flowchart LR
+    A["📱 Card is shown"] --> B["🎲 Shuffle Engine\n(Task 4.2b)"]
+    B -->|"gRPC SpendTicket\nuser token + card key"| C["🎟️ Economy"]
+    C --> D{"Key seen before?"}
+    D -- "Yes" --> E["Balance, nothing taken"]
+    D -- "No" --> F["Take 1 ticket and store the key\nin one transaction"]
+```
+
+- **Safe to Repeat**: Every shown card has its own key. A phone that lost the answer sends the same request again and pays once.
+- **No Double Spending**: Five requests at once with three tickets left spend exactly three. A row version makes the slower request run again.
+- **No Nightly Job**: The daily tickets are renewed by the first request of the day (UTC). Users who are away cost nothing.
+- **The Token Decides**: Guest, account or Premium comes from the user's own token, also over gRPC. A guest who signs up is unlimited at once, without waiting for an event.
+- **Rules Are Data**: A change is a new row with a start date. It never shortens a honeymoon that is running.
+
+---
+
+### 19. Architecture Governance, Scaffolding & Universal Fitness Tests (The 3-Pillar Defense)
 
 ```mermaid
 flowchart LR
@@ -450,7 +487,7 @@ flowchart LR
 
 - **Declarative Guard (`.agents/rules/architecture-standard.md` & `AGENTS.md`)**: Complete architectural specification for all ShuffleSeries microservices, enforcing 5-layer Onion anatomy (`Domain`, `Application`, `Infrastructure`, `Api`, `Tests`, `IntegrationTests`), strict **1-Class-1-File** discipline, **1:1 SUT test folder mirroring**, pure BCL `Infrastructure` isolation (zero `Microsoft.AspNetCore.*` coupling), and standardized `Program.cs` middleware ordering.
 - **One Rule Set for Every AI Agent (`CLAUDE.md` & `.claude/`)**: `CLAUDE.md` imports `AGENTS.md`, and `.claude/{rules,skills,commands}` are symlinks to `.agents/{rules,skills,workflows}`. Edit files only under `.agents/`; Claude Code picks up the change automatically.
-- **Universal Architecture Test Base (`MicroserviceArchitectureTestBase`)**: Reusable `NetArchTest.Rules` fitness function base class enforcing **28+ automated invariants** per service (**139 total architecture tests** across Catalog, Identity, Shuffle Engine, User Library, Shared.Core, and ApiGateway): layer dependency boundaries, cross-bounded-context isolation (`ForbiddenBoundedContextPrefixes`), zero `Microsoft.AspNetCore` references in `Infrastructure`, `public sealed` Wolverine CQRS handlers & commands/queries, `internal sealed` repositories & EF Core configurations, command-validator pairings, readonly aggregate root collections, async `CancellationToken` parameters, and Quartz concurrency controls.
+- **Universal Architecture Test Base (`MicroserviceArchitectureTestBase`)**: Reusable `NetArchTest.Rules` fitness function base class enforcing **28+ automated invariants** per service (**171 total architecture tests** across Catalog, Identity, Shuffle Engine, User Library, Economy, Shared.Core, and ApiGateway): layer dependency boundaries, cross-bounded-context isolation (`ForbiddenBoundedContextPrefixes`), zero `Microsoft.AspNetCore` references in `Infrastructure`, `public sealed` Wolverine CQRS handlers & commands/queries, `internal sealed` repositories & EF Core configurations, command-validator pairings, readonly aggregate root collections, async `CancellationToken` parameters, and Quartz concurrency controls.
 - **Deterministic Microservice Scaffolding Engine (`scripts/scaffold_service.py`)**: Production-ready Python CLI generating full 6-project Onion + Test suites in 2 seconds, pre-configured with `<InternalsVisibleTo>`, WolverineFx, FluentValidation, EF Core `IX_OutboxMessages_Pending` partial index, Redis & RabbitMQ health checks, OpenAPI, symmetric multi-layer `Dockerfile`, `launchSettings` ports, solution registration, and immediate `MicroserviceArchitectureTestBase` derivation.
 - **📦 Central Package Versions (`Directory.Packages.props`)**: every NuGet version lives in one file, so services cannot drift apart. Project files only name the packages they use.
 - **🐘 Real-Database Tests Only**: no test uses the EF Core InMemory provider. Anything that touches the database runs against real PostgreSQL in Testcontainers, including the Outbox (`FOR UPDATE SKIP LOCKED`) and Inbox (`INSERT ... ON CONFLICT`) SQL paths.
@@ -513,6 +550,7 @@ This boots:
 - `shuffleseries_catalog_api` on port `5010` (`http://localhost:5010/swagger`) and gRPC HTTP/2 (`h2c`) on port `5012`
 - `shuffleseries_shuffleengine_api` on port `5013` (`http://localhost:5013/swagger`)
 - `shuffleseries_userlibrary_api` on port `5014` (`http://localhost:5014/swagger`)
+- `shuffleseries_economy_api` on port `5015` (`http://localhost:5015/swagger`); its gRPC port stays inside the Docker network
 - `shuffleseries_api_gateway` on port `5001` (`http://localhost:5001/swagger`)
 - All backing services connected via `shuffleseries_network`
 
@@ -595,10 +633,10 @@ dotnet test --filter FullyQualifiedName~ShuffleEngine
 
 ### 🧪 Test Execution (Unit, Architecture, Real Integration & Pentest E2E)
 ShuffleSeries enforces a strict, multi-tiered testing strategy:
-- **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`, `ShuffleSeries.UserLibrary.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
+- **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`, `ShuffleSeries.UserLibrary.Tests`, `ShuffleSeries.Economy.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
 - **Architecture Dependency Tests (`ShuffleSeries.ArchitectureTests`):** Universal Architectural Fitness Functions (**139 tests**) via `NetArchTest.Rules` and `MicroserviceArchitectureTestBase` verifying layer boundaries (Domain, Application, Infrastructure, Api), cross-bounded-context isolation, command-validator pairings, aggregate root encapsulation, sealed handlers/validators, and CQRS/DDD conventions across all microservices.
-- **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.UserLibrary.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
-- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 5 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, the shuffle card endpoints, and the user library.
+- **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.UserLibrary.IntegrationTests`, `ShuffleSeries.Economy.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
+- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 6 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, the shuffle card endpoints, and the user library.
 
 ```bash
 # Run all 1,580+ tests across the entire solution
@@ -611,6 +649,7 @@ dotnet test ShuffleSeries.ArchitectureTests/ShuffleSeries.ArchitectureTests.cspr
 dotnet test ShuffleSeries.Catalog/ShuffleSeries.Catalog.IntegrationTests/ShuffleSeries.Catalog.IntegrationTests.csproj
 dotnet test ShuffleSeries.Identity/ShuffleSeries.Identity.IntegrationTests/ShuffleSeries.Identity.IntegrationTests.csproj
 dotnet test ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.IntegrationTests/ShuffleSeries.UserLibrary.IntegrationTests.csproj
+dotnet test ShuffleSeries.Economy/ShuffleSeries.Economy.IntegrationTests/ShuffleSeries.Economy.IntegrationTests.csproj
 dotnet test ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.IntegrationTests/ShuffleSeries.ApiGateway.IntegrationTests.csproj
 
 # Run Master End-to-End & Penetration Testing Suites through YARP API Gateway
@@ -627,6 +666,9 @@ dotnet run --project ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api
 
 # User Library Service
 dotnet run --project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api
+
+# Economy Service
+dotnet run --project ShuffleSeries.Economy/ShuffleSeries.Economy.Api
 
 # API Gateway
 dotnet run --project ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api
@@ -651,7 +693,7 @@ The platform is fortified with an automated, multi-stage GitHub Actions pipeline
 ```mermaid
 flowchart LR
     A["🧹 Style Gate\n(dotnet format)"] --> B["🔨 Build & Restore\n(.NET 10 Release)"]
-    B --> C["🧪 Automated Tests\n(1,131+ Tests + Real Testcontainers)"]
+    B --> C["🧪 Automated Tests\n(1,700+ Tests + Real Testcontainers)"]
     D --> E["🐳 Docker Integrity Gate\n(Non-Root 'app' Containers)"]
     C --> D["🛡️ SonarQube Quality Gate\n(0 Smells, 0 Bugs, 93.1% Coverage)"]
 ```

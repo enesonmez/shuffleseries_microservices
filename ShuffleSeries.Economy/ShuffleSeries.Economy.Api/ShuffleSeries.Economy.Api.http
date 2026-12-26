@@ -1,0 +1,40 @@
+@gateway = http://localhost:5001
+@direct = http://localhost:5015
+# Tokens: python3 e2e_tests/dev_tokens.py, then pick the "dev" environment in the IDE
+@userToken = {{StandardToken}}
+@guestToken = {{GuestToken}}
+
+### 1. Direct Liveness Probe (200 OK)
+GET {{direct}}/health/live
+
+### 2. Direct Readiness Probe (PostgreSQL + RabbitMQ + Wolverine) (200 OK)
+GET {{direct}}/health/ready
+
+### 3. Gateway Health Route (200 OK)
+GET {{gateway}}/economy-api/health/live
+
+### 4. Gateway OpenAPI v3 Schema (200 OK)
+GET {{gateway}}/economy-api/openapi/v1.json
+
+### 5. Balance of an account (200 OK; the first call opens the wallet, isUnlimited is true for 14 days)
+GET {{gateway}}/api/tickets/balance
+Authorization: Bearer {{userToken}}
+
+### 6. Balance of a guest (200 OK; 3 tickets once, renewsAtUtc is null)
+GET {{gateway}}/api/tickets/balance
+Authorization: Bearer {{guestToken}}
+
+### 7. Rules, so that the client keeps no copy of the numbers (200 OK)
+GET {{gateway}}/api/tickets/rules
+Authorization: Bearer {{guestToken}}
+
+### 8. No token (401 AUTH_UNAUTHORIZED)
+GET {{gateway}}/api/tickets/balance
+
+### 9. Tickets cannot be spent or granted over HTTP (404 Not Found). Only the Shuffle Engine spends them, over internal gRPC.
+POST {{gateway}}/api/tickets/spend
+Authorization: Bearer {{userToken}}
+
+### 10. Too many requests: more than 100 a second from one user (429 RATE_LIMIT_EXCEEDED)
+GET {{gateway}}/api/tickets/rules
+Authorization: Bearer {{userToken}}

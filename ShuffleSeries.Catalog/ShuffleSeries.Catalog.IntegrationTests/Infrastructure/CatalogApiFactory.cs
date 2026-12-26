@@ -20,11 +20,7 @@ public class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     static CatalogApiFactory()
     {
-        Environment.SetEnvironmentVariable("Jwt__Secret", TestJwtGenerator.TestSecret);
-        Environment.SetEnvironmentVariable("Jwt__Issuer", TestJwtGenerator.TestIssuer);
-        Environment.SetEnvironmentVariable("Jwt__Audience", TestJwtGenerator.TestAudience);
-        Environment.SetEnvironmentVariable("Vault__Enabled", "false");
-        Environment.SetEnvironmentVariable("Vault__Optional", "true");
+        TestJwtGenerator.ConfigureEnvironment();
     }
 
     private readonly PostgreSqlContainer _dbContainer = new PostgreSqlBuilder()
@@ -104,9 +100,6 @@ public class CatalogApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                 ["MessageBroker:Password"] = "guest",
                 ["Vault:Enabled"] = "false",
                 ["Vault:Optional"] = "true",
-                ["Jwt:Secret"] = TestJwtGenerator.TestSecret,
-                ["Jwt:Issuer"] = TestJwtGenerator.TestIssuer,
-                ["Jwt:Audience"] = TestJwtGenerator.TestAudience,
             });
         });
 

@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <!-- Helpers for the integration tests of every service; no service references this project -->
+        <SonarQubeTestProject>true</SonarQubeTestProject>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Bcl.Cryptography" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+        <PackageReference Include="WolverineFx" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\ShuffleSeries.Shared.Core.Domain\ShuffleSeries.Shared.Core.Domain.csproj" />
+    </ItemGroup>
+
+</Project>

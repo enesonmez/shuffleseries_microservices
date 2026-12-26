@@ -214,9 +214,7 @@ public interface I{s}Repository : IRepository
         manifest[f"{prefix}/{prefix}.Application/DependencyInjection.cs"] = f"""using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 using ShuffleSeries.Shared.Core.Application;
-using ShuffleSeries.Shared.Core.Application.Middlewares;
 using Wolverine;
-using Wolverine.FluentValidation;
 
 namespace {prefix}.Application;
 
@@ -232,16 +230,8 @@ public static class DependencyInjection
         return services;
     {s_close()}
 
-    public static WolverineOptions Add{s}ApplicationMessaging(this WolverineOptions opts)
-    {s_open()}
-        opts.UseFluentValidation();
-        opts.Discovery.IncludeAssembly(typeof(DependencyInjection).Assembly);
-        opts.RestoreV5Defaults();
-        opts.Policies.AddMiddleware(typeof(PerformanceMiddleware));
-        opts.Policies.AddMiddleware(typeof(LoggingMiddleware));
-
-        return opts;
-    {s_close()}
+    public static void Add{s}ApplicationMessaging(this WolverineOptions opts) =>
+        opts.UseSharedApplicationMessaging(typeof(DependencyInjection).Assembly);
 {s_close()}
 """
         manifest[f"{prefix}/{prefix}.Application/Common/Interfaces/I{s}CacheService.cs"] = f"""namespace {prefix}.Application.Common.Interfaces;
@@ -325,14 +315,11 @@ public sealed class Create{s}ItemCommandHandler(I{s}Repository repository, IUnit
 
 </Project>
 """
-        manifest[f"{prefix}/{prefix}.Infrastructure/DependencyInjection.cs"] = f"""using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
+        manifest[f"{prefix}/{prefix}.Infrastructure/DependencyInjection.cs"] = f"""using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using Wolverine;
 using Wolverine.HealthChecks;
@@ -346,22 +333,8 @@ public static class DependencyInjection
 {s_open()}
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {s_open()}
-        var connectionString = configuration.GetConnectionString("Database")
-            ?? throw new InvalidOperationException("Connection string 'Database' was not found.");
-
         services.AddSharedInfrastructure();
-
-        services.AddDbContext<{s}DbContext>((sp, options) =>
-        {s_open()}
-            options.UseNpgsql(connectionString)
-                   .AddInterceptors(
-                       sp.GetRequiredService<AuditableEntityInterceptor>(),
-                       sp.GetRequiredService<SoftDeleteInterceptor>(),
-                       sp.GetRequiredService<InsertOutboxMessagesInterceptor>());
-        {s_close()});
-
-        services.AddSharedDatabaseHealthCheck<{s}DbContext>();
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<{s}DbContext>());
+        services.AddSharedDbContext<{s}DbContext>(configuration);
         services.AddScoped<I{s}Repository, {s}Repository>();
         services.AddSharedRedis(configuration);
         services.AddSharedRedisHealthCheck();
@@ -386,7 +359,7 @@ using ShuffleSeries.Shared.Core.Infrastructure.Persistence.Configurations;
 
 namespace {prefix}.Infrastructure.Persistence;
 
-public class {s}DbContext(DbContextOptions<{s}DbContext> options) : DbContext(options), IUnitOfWork
+public sealed class {s}DbContext(DbContextOptions<{s}DbContext> options) : DbContext(options), IUnitOfWork
 {s_open()}
     public DbSet<{s}Item> {s}Items => Set<{s}Item>();
 
@@ -870,9 +843,11 @@ public class Create{s}ItemCommandValidatorTests
         <Using Include="AwesomeAssertions" />
         <Using Include="ShuffleSeries.Shared.Core.Application.Common.Interfaces" />
         <Using Include="ShuffleSeries.Shared.Core.Domain.Constants" />
+        <Using Include="ShuffleSeries.Shared.Core.Testing" />
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\\..\\ShuffleSeries.Shared.Core\\ShuffleSeries.Shared.Core.Testing\\ShuffleSeries.Shared.Core.Testing.csproj" />
         <ProjectReference Include="..\\{prefix}.Api\\{prefix}.Api.csproj" />
         <ProjectReference Include="..\\{prefix}.Application\\{prefix}.Application.csproj" />
         <ProjectReference Include="..\\{prefix}.Domain\\{prefix}.Domain.csproj" />
@@ -916,10 +891,7 @@ public class {s}ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         await Task.WhenAll(_dbContainer.StartAsync(), _rabbitMqContainer.StartAsync());
 
         // Program.cs reads these before the test configuration is applied
-        Environment.SetEnvironmentVariable("Vault__Enabled", "false");
-        Environment.SetEnvironmentVariable("Jwt__Secret", "integration-test-placeholder-not-a-real-secret");
-        Environment.SetEnvironmentVariable("Jwt__Issuer", "ShuffleSeries.Identity");
-        Environment.SetEnvironmentVariable("Jwt__Audience", "ShuffleSeries.Microservices");
+        TestJwtGenerator.ConfigureEnvironment();
         Environment.SetEnvironmentVariable("ConnectionStrings__Database", _dbContainer.GetConnectionString());
         Environment.SetEnvironmentVariable("MessageBroker__Host", _rabbitMqContainer.Hostname);
         Environment.SetEnvironmentVariable("MessageBroker__Port", _rabbitMqContainer.GetMappedPublicPort(5672).ToString());

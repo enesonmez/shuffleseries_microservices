@@ -1,10 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using ShuffleSeries.Shared.Core.Domain.Repositories;
 using ShuffleSeries.Shared.Core.Infrastructure;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
-using ShuffleSeries.Shared.Core.Infrastructure.Interceptors;
 using ShuffleSeries.Shared.Core.Infrastructure.Messaging;
 using ShuffleSeries.UserLibrary.Application.Common.Interfaces;
 using ShuffleSeries.UserLibrary.Domain.Repositories;
@@ -28,18 +26,8 @@ public static class DependencyInjection
     {
         services.AddSharedInfrastructure();
 
-        services.AddDbContextPool<UserLibraryDbContext>((sp, options) =>
-        {
-            options.UseNpgsql(configuration.GetConnectionString("Database"))
-                .AddInterceptors(
-                    sp.GetRequiredService<AuditableEntityInterceptor>(),
-                    sp.GetRequiredService<SoftDeleteInterceptor>(),
-                    sp.GetRequiredService<InsertOutboxMessagesInterceptor>());
-        });
-
-        services.AddSharedDatabaseHealthCheck<UserLibraryDbContext>();
+        services.AddSharedDbContext<UserLibraryDbContext>(configuration);
         services.AddSharedInbox<UserLibraryDbContext>();
-        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<UserLibraryDbContext>());
         services.AddScoped<ILibraryItemRepository, LibraryItemRepository>();
         services.AddScoped<IMediaSnapshotRepository, MediaSnapshotRepository>();
 

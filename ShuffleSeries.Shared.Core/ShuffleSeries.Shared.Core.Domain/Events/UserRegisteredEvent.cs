@@ -6,7 +6,7 @@ namespace ShuffleSeries.Shared.Core.Domain.Events;
 /// Yeni bir kullanıcı (Standart veya Misafir) kaydolduğunda mikroservis ekosistemine fırlatılan entegrasyon olayı.
 /// Tüketenler:
 /// - Notification Service: Hoş geldin e-postası gönderimi.
-/// - Ticket Economy: 14 günlük balayı bilet kotası tanımlama ve Streak/XP profilini ilklendirme.
+/// - Economy: Streak/XP profilini ilklendirme (Task 8.2). Biletler bu olayı beklemez, token'a bakar.
 /// - Profile Service: Başlangıç kullanıcı profil kaydı ve varsayılan ayarların oluşturulması.
 /// </summary>
 public sealed record UserRegisteredEvent(

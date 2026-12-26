@@ -138,6 +138,7 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
     [Theory]
     [InlineData("/api/shuffle/admin/pool-status")]
     [InlineData("/api/library/watchlist")]
+    [InlineData("/api/tickets/balance")]
     public async Task ServiceRoute_WithoutAuthToken_ShouldReturn401Unauthorized_AtGatewayEdge(string path)
     {
         var client = _factory.CreateClient();
@@ -163,6 +164,9 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
     [InlineData("/shuffle-api/scalar/v1")]
     [InlineData("/library-api/swagger/index.html")]
     [InlineData("/library-api/scalar/v1")]
+    [InlineData("/economy-api/swagger/index.html")]
+    [InlineData("/economy-api/scalar/v1")]
+    [InlineData("/economy.v1.TicketGrpc/SpendTicket")]
     [InlineData("/api/search/anything")]
     public async Task RemovedSubServiceUiRoutes_ShouldReturn404NotFound(string removedPath)
     {

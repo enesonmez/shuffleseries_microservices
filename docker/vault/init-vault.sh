@@ -69,4 +69,9 @@ vault kv put -mount=secret shuffleseries/userlibrary \
   "CatalogGrpc:Address=${CATALOG_GRPC_ADDRESS:-http://catalog.api:8081}" \
   "Logging:Sinks:File:Path=logs/userlibrary-.json"
 
+# 7. Economy Service Specific Secrets & Config
+vault kv put -mount=secret shuffleseries/economy \
+  "ConnectionStrings:Database=Host=${POSTGRES_HOST:-postgres};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_ECONOMY_DB_NAME:-shuffleseries_economy};Username=${POSTGRES_DB_USER:-admin};Password=${POSTGRES_DB_PASSWORD:-SuperSecretSecurePassword2026!!};Maximum Pool Size=30;" \
+  "Logging:Sinks:File:Path=logs/economy-.json"
+
 echo "Vault initial secrets and configuration seeded successfully."

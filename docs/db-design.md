@@ -1,6 +1,6 @@
 # 🗄️ ShuffleSeries Database Design Specification
 
-Bu doküman, ShuffleSeries mikroservis ekosisteminin veri katmanını oluşturan **Identity**, **Catalog**, **ShuffleEngine** ve **UserLibrary** servislerinin veritabanı mimarisini, ER (Entity-Relationship) diyagramlarını, tablo yapılarını, indeks stratejilerini ve uygulanan kurumsal tasarım desenlerini (design patterns) detaylandırmaktadır.
+Bu doküman, ShuffleSeries mikroservis ekosisteminin veri katmanını oluşturan **Identity**, **Catalog**, **ShuffleEngine**, **UserLibrary** ve **Economy** servislerinin veritabanı mimarisini, ER (Entity-Relationship) diyagramlarını, tablo yapılarını, indeks stratejilerini ve uygulanan kurumsal tasarım desenlerini (design patterns) detaylandırmaktadır.
 
 ---
 
@@ -679,7 +679,70 @@ erDiagram
 
 ---
 
-## 🛠️ 6. Veritabanı Bakım ve Taşıma (Migration) Komutları
+## 🎟️ 6. ShuffleSeries.Economy Veritabanı Mimarisi
+
+Veritabanı: `shuffleseries_economy`. Cüzdanın kimliği kullanıcının kimliğidir; misafir hesap açınca aynı satır devam eder.
+
+```mermaid
+erDiagram
+    TicketWallets ||--o{ TicketSpends : "UserId (CASCADE)"
+    TicketWallets ||--o{ RatedMedia : "UserId (CASCADE)"
+    TicketWallets {
+        uuid Id PK "UserId, başka serviste yaşar"
+        bool IsGuest
+        bool IsPremium "Son görülen token'a göre"
+        timestamptz HoneymoonEndsAtUtc "Misafirde NULL"
+        int QuotaRemaining "Günlük bilet; misafirde tek seferlik 3"
+        date QuotaDate "Kotanın ait olduğu UTC günü"
+        int EarnedTickets "Oylamayla kazanılan, süresi dolmaz"
+        int RatingProgress "Sonraki ödüle sayılan oylar"
+        int RatingTicketsToday
+        xid xmin "Satır sürümü"
+    }
+    TicketSpends {
+        uuid UserId PK
+        uuid IdempotencyKey PK "Gösterilen kartın anahtarı"
+        timestamptz SpentAtUtc
+    }
+    RatedMedia {
+        uuid UserId PK
+        uuid MediaId PK "Bir kez sayılan içerik"
+    }
+    TicketRules {
+        uuid Id PK
+        timestamptz EffectiveFromUtc UK
+        int GuestTickets
+        int HoneymoonDays
+        int DailyTickets
+        int RatingsPerReward
+        int TicketsPerReward
+        int MaxRatingTicketsPerDay
+        text CreatedBy "Değiştiren kişi"
+    }
+```
+
+`TicketWallets` ve `TicketRules` `BaseEntity` denetim alanlarını taşır. `OutboxMessages` ortak kalıp gereği vardır; bu servis henüz olay yayınlamaz.
+
+### 6.1. Kuralları Değiştirme
+
+Satır güncellenmez, yenisi eklenir. Bütün pod'lar en geç bir dakikada yeni kuralı görür. Sınır dışı değeri veritabanı reddeder.
+
+```sql
+INSERT INTO "TicketRules" ("Id", "EffectiveFromUtc", "GuestTickets", "HoneymoonDays", "DailyTickets", "RatingsPerReward",
+    "TicketsPerReward", "MaxRatingTicketsPerDay", "CreatedAtUtc", "CreatedBy", "IsDeleted")
+VALUES (gen_random_uuid(), '2027-02-01T00:00:00Z', 3, 14, 12, 3, 3, 9, now(), 'adını yaz', false);
+```
+
+### 6.2. Tasarım Tercihleri ("Neden?")
+
+* **Neden `CHECK`?** Kurallar bugün SQL ile değişiyor, uygulamanın doğrulaması araya girmiyor. Cüzdanda da eksi bakiyeye karşı son savunmadır.
+* **Neden ilk kural migration'da?** Seeder yalnızca Development'ta çalışır; kural satırı olmayan servis hiçbir isteğe yanıt veremez.
+* **Neden `CASCADE`?** Hesap silinince tek komut her şeyi siler. O anda kaydedilen bir oy yabancı anahtara takılır, geride kişisel veri kalmaz.
+* **Neden `TicketSpends` büyümüyor?** Kullanıcının kotası yenilenince kendi 30 günden eski anahtarları silinir. Sınırsız dönemde satır yazılmaz.
+
+---
+
+## 🛠️ 7. Veritabanı Bakım ve Taşıma (Migration) Komutları
 
 EF Core Code-First yaklaşımı ile hazırlanan veritabanı şemalarını yerel PostgreSQL üzerinde güncellemek için aşağıdaki komutlar kullanılır:
 
@@ -698,4 +761,9 @@ dotnet ef database update \
 dotnet ef database update \
   --project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Infrastructure \
   --startup-project ShuffleSeries.UserLibrary/ShuffleSeries.UserLibrary.Api
+
+# Economy DB Migration Güncelleme
+dotnet ef database update \
+  --project ShuffleSeries.Economy/ShuffleSeries.Economy.Infrastructure \
+  --startup-project ShuffleSeries.Economy/ShuffleSeries.Economy.Api
 ```
