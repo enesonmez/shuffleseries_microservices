@@ -108,6 +108,7 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
     * Identity token'a doğrulanma bilgisini ekler, bilet servisi kuralı buna göre uygular. Doğrulama yanıtı yeni token döner, böylece hak hemen açılır.
   * Doğrulanmamış adresin değiştirilebilmesi: yanlış yazılan adrese kod ulaşmaz, kullanıcı kilitli kalır. Değişiklik 3 günlük süreyi yeniden başlatmaz.
   * E-postayla kayıtta ve misafir dönüşümünde adrese 6 haneli kod gönderilmesi, kodun doğrulanması ve yeniden istenmesi. Apple/Google ile gelen adres zaten doğrulanmış sayılır.
+  * Google ya da Apple ilk kez bağlanınca parola yalnızca adres doğrulanmamışsa silinir ve diğer oturumlar kapanır; doğrulanmışsa ikisi de kalır. Bugün adres doğrulaması olmadığı için her durumda silinir (`SocialLoginCommandHandler.LinkExistingUser`); amaç, başkasının adresiyle önceden hesap açanı dışarıda bırakmaktır.
   * Kullanıcı bilgisinde (`GET /api/auth/me`) adresin doğrulanıp doğrulanmadığının dönmesi.
   * Parola sıfırlama: aynı kod düzeniyle. Kodu giren kişi adresini de doğrulamış olur; parola değişince bütün oturumlar kapanır.
   * Güvenlik: kod tek kullanımlık, kısa ömürlü ve deneme sınırlıdır; yalnızca özeti saklanır, log ve outbox kayıtlarında açık hâli kalmaz. İstek sınırlanır. Sıfırlama yanıtı, adresin kayıtlı olup olmadığını belli etmez.
