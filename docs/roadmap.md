@@ -98,6 +98,13 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Parola hash'i hesaplayan endpoint'lere ortak eşzamanlılık sınırı: çok adresli saldırıda diğer endpoint'lerin çalışmaya devam etmesi.
 * [x] Refactor: Misafir Temizliğinin Diğer Servislere Duyurulması
   * 60 gündür kullanılmayan misafirler silinirken her biri için aynı transaction'da outbox kaydı yazılması ve `UserAccountDeletedEvent` yayınlanması.
+* [ ] Task 2.9: E-posta Doğrulama ve Parola Sıfırlama (Yayından önce zorunlu)
+  * Bağımlılık: E-posta gönderimi bugün yok; Task 9.2'nin e-posta kısmı bu görevden önce veya bununla birlikte yapılır.
+  * Karar (26.12.2026): Doğrulama girişi engellemez. Hesap açılınca oturum ve 14 günlük balayı hemen başlar, kod sonradan gönderilir. Kötüye kullanım görülürse balayının devamı doğrulamaya bağlanabilir; şimdilik yapılmaz.
+  * E-postayla kayıtta ve misafir dönüşümünde adrese 6 haneli kod gönderilmesi, kodun doğrulanması ve yeniden istenmesi. Apple/Google ile gelen adres zaten doğrulanmış sayılır.
+  * Kullanıcı bilgisinde (`GET /api/auth/me`) adresin doğrulanıp doğrulanmadığının dönmesi.
+  * Parola sıfırlama: aynı kod düzeniyle. Kodu giren kişi adresini de doğrulamış olur; parola değişince bütün oturumlar kapanır.
+  * Güvenlik: kod tek kullanımlık, kısa ömürlü ve deneme sınırlıdır; yalnızca özeti saklanır, log ve outbox kayıtlarında açık hâli kalmaz. İstek sınırlanır. Sıfırlama yanıtı, adresin kayıtlı olup olmadığını belli etmez.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.
@@ -255,6 +262,10 @@ Kullanıcıların "İzleyeceklerim" ve "İzlediklerim" arşivlerini, alt kategor
 # Milestone 8: Ticket Economy, Gamification & Premium Subscription Service
 Kullanıcı tutundurma (retention), bilet ekonomisi (Boiling Frog), oyunlaştırma (Streak, XP, Rozetler) ve mağaza içi satın alma (IAP) yönetimi.
 * [ ] Task 8.1: Bilet Ekonomisi (Boiling Frog Stratejisi)
+  * Karar (26.12.2026): Bilet kuralları (misafir hakkı, balayı süresi, günlük bilet, ödül miktarları) kodda değil, bilet servisinin kendi veritabanında tipli bir tabloda durur; ileride backoffice'ten yönetilir. Genel amaçlı bir "her şeyin ayarı" tablosu yapılmaz, güvenlik ayarları bu tabloya girmez.
+    * Her değişiklik yeni satırdır: değerler, geçerlilik başlangıcı, değiştiren kişi. Eski satır silinmez; değerler kaydedilmeden doğrulanır.
+    * Verilen söz bozulmaz: balayının bitiş tarihi kayıt anında kullanıcıya yazılır, yeni kural yalnızca yeni kaydolana işler.
+    * Geçerli kuralları dönen okuma ucu: mobil bu sayıları kendi içinde tutmaz.
   * GET /api/tickets/balance: Bilet bakiyesi, sınırsızlık durumu (♾️), günlük kalan bilet ve UTC gece yarısı sıfırlanma sayacı.
   * POST /api/tickets/claim-ad-reward: Ödüllü reklam izleme tamamlandığında bilet tanımlama (+1 Bilet Kıtlık Kancası).
   * InBox Consumer'ları (Otomatik Bilet Düşümü ve Ödüllendirme):
@@ -307,7 +318,7 @@ Kullanıcı telemetrisi ve mobil cihazlarla etkileşim/tutundurma bildirimleri.
   * POST /api/notifications/devices: Firebase Device Token (iOS/Android APNs & FCM) kaydı.
   * GET /api/notifications/me & PUT /api/notifications/{id}/read: Uygulama içi bildirim zili/geçmişi.
   * PUT /api/notifications/read-all: Tüm okunmamış bildirimleri tek tıkla okundu olarak işaretleme.
-  * E-posta gönderim altyapısının (SMTP, SendGrid, Mailgun vb.) Notification servisine entegre edilmesi.
+  * E-posta gönderim altyapısının (SMTP, SendGrid, Mailgun vb.) Notification servisine entegre edilmesi. Task 2.9 buna bağlıdır ve yayından önce gerekir.
 * [ ] Task 9.3: Event-Driven Push & Retention Bildirim Akışları
   * InBox Consumer'ları (Event-Driven Bildirimler):
     * UserRegisteredEvent dinlenerek yeni kayıt olan kullanıcıya "Hoş Geldin" e-postasının asenkron gönderilmesi.
