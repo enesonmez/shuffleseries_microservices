@@ -139,7 +139,7 @@ Content-Type: application/json
 ###############################################################################
 
 ### 🟢 4.1 Profil Bilgilerini Getir (GET - Bearer Token ile)
-# Beklenen Sonuç: 200 OK -> userId, email, roles, permissions, isGuest: false
+# Beklenen Sonuç: 200 OK -> userId, email, roles, permissions, isGuest: false, signInMethods: ["Password"] (Google/Apple ile girende onun adı, misafirde boş)
 GET {{Identity_HostAddress}}/api/auth/me
 Authorization: Bearer {{AccessToken}}
 Accept: application/json

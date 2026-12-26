@@ -60,5 +60,25 @@ public class GetCurrentUserQueryHandlerTests
         response.Permissions.Should().Contain(SystemPermissions.Catalog.MoviesRead);
         response.IsGuest.Should().BeFalse();
         response.Status.Should().Be("Active");
+        response.SignInMethods.Should().Equal("Password");
+    }
+
+    [Fact]
+    public async Task Handle_WhenUserHasPasswordAndTwoGoogleAccounts_ShouldNameEachMethodOnce()
+    {
+        // Arrange
+        var user = User.CreateSocial("user@test.com", "Google", "google-sub-1", DateTime.UtcNow);
+        user.AddLogin("Google", "google-sub-2", "user@test.com", DateTime.UtcNow);
+        user.UpdatePassword("hash", DateTime.UtcNow);
+        _userRepositoryMock.Setup(r => r.GetByIdWithDetailsAsync(user.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(user);
+        _permissionResolverMock.Setup(p => p.ResolveEffectivePermissionsAsync(user, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(([], []));
+
+        // Act
+        var response = await _handler.Handle(new GetCurrentUserQuery(user.Id), CancellationToken.None);
+
+        // Assert
+        response.SignInMethods.Should().Equal("Password", "Google");
     }
 }

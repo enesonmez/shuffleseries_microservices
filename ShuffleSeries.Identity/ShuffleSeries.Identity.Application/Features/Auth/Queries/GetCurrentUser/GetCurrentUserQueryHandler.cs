@@ -28,13 +28,20 @@ public sealed class GetCurrentUserQueryHandler
 
         var (roles, permissions) = await _permissionResolver.ResolveEffectivePermissionsAsync(user, cancellationToken);
 
+        var signInMethods = user.UserLogins.Select(login => login.Provider).Distinct();
+        if (user.PasswordHash is not null)
+        {
+            signInMethods = signInMethods.Prepend("Password");
+        }
+
         return new CurrentUserResponse(
             user.Id,
             user.Email,
             user.IsGuest,
             user.Status.ToString(),
             roles,
-            permissions
+            permissions,
+            [.. signInMethods]
         );
     }
 }

@@ -20,6 +20,7 @@ Work towards the first version. Nothing has been released yet.
 - Moods have an optional `imageUrl` for the mood card, and platforms have an optional `brandColorHex` (`#RRGGBB`). Admin requests accept both. The nine moods come with their own artwork. `imageUrl` is a path such as `/assets/moods/beyin-yakanlar-v1.webp`, which clients resolve against the Gateway, and it can be `null`.
 - `GET /assets/...` serves mood artwork without a token.
 - `GET /api/catalog/countries` lists the countries that have at least one platform.
+- `GET /api/auth/me` says how the user can sign in: `signInMethods` lists `Password`, `Google` and `Apple`, whichever the account has. It is empty for a guest.
 - Events between services that survive restarts, with automatic repeats.
 - To run the User Library locally: port `5014`, and the database `shuffleseries_library`, which the service creates on its first start. `POSTGRES_LIBRARY_DB_NAME` changes the name.
 - To run the Economy service locally: port `5015`, and the database `shuffleseries_economy`, which the service creates on its first start. `POSTGRES_ECONOMY_DB_NAME` changes the name.

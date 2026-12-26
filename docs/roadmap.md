@@ -111,7 +111,12 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Google ya da Apple ilk kez bağlanınca parola yalnızca adres doğrulanmamışsa silinir ve diğer oturumlar kapanır; doğrulanmışsa ikisi de kalır. Bugün adres doğrulaması olmadığı için her durumda silinir (`SocialLoginCommandHandler.LinkExistingUser`); amaç, başkasının adresiyle önceden hesap açanı dışarıda bırakmaktır.
   * Kullanıcı bilgisinde (`GET /api/auth/me`) adresin doğrulanıp doğrulanmadığının dönmesi.
   * Parola sıfırlama: aynı kod düzeniyle. Kodu giren kişi adresini de doğrulamış olur; parola değişince bütün oturumlar kapanır.
+  * Karar (27.12.2026): Parolası olmayan hesap (Google/Apple) aynı kod düzeniyle parola oluşturabilir; hem giriş ekranındaki sıfırlamadan hem oturum açıkken Hesabım ekranından. Oturumun açık olması yetmez, e-postaya giden kod her zaman istenir: açık telefonu eline geçiren hesaba kendi parolasını koyamasın. Bağlı Google/Apple girişi kalır, `signInMethods` ikisini birden döner.
+  * Ön koşul (Apple): "E-postamı gizle" seçen kullanıcının adresi Apple'ın yönlendirme adresidir. Gönderen alan adı Apple Developer hesabında [kaydedilir](https://developer.apple.com/help/account/capabilities/configure-private-email-relay-service/), alan adında SPF kaydı bulunur (DKIM de önerilir). Kayıtsız göndericinin e-postası ulaşmaz, geri döner.
   * Güvenlik: kod tek kullanımlık, kısa ömürlü ve deneme sınırlıdır; yalnızca özeti saklanır, log ve outbox kayıtlarında açık hâli kalmaz. İstek sınırlanır. Sıfırlama yanıtı, adresin kayıtlı olup olmadığını belli etmez.
+* [x] Task 2.10: Kullanıcı Bilgisinde Giriş Yöntemi (Mobil Task 2.4 bekliyor)
+  * Sorun: `GET /api/auth/me` hesabın parolası olup olmadığını söylemiyordu. Google ile girene "Parolayı değiştir" gösterilirse her deneme `INVALID_CURRENT_PASSWORD` alır.
+  * Yanıta `signInMethods` alanı eklenir: `Password` (parola özeti varsa), `Google`, `Apple` (bağlı girişler). Misafirde boştur. Yalnızca yöntemin adı döner; sağlayıcıdaki kimlik ve parola özeti dönmez.
 
 # Milestone 3: Catalog Service (The Source of Truth)
 İçeriklerin (film, dizi, antoloji bölümleri), yayın platformlarının ve özgün ruh hali türlerinin çok dilli, CQRS, gRPC ve Event-Driven mimaride inşası.

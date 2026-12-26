@@ -235,8 +235,8 @@ def run_all_tests():
         test_case("PROFILE", "Get Current User Profile (200 OK)", "GET", "/api/auth/me", 200,
                   token=access_token,
                   validate_fn=lambda r, h: (
-                      r.get("email") == reg_email and r.get("isGuest") is False,
-                      f"Email mismatch or isGuest not False: {r}"
+                      r.get("email") == reg_email and r.get("isGuest") is False and r.get("signInMethods") == ["Password"],
+                      f"Unexpected email, isGuest or signInMethods: {r}"
                   ))
 
     # Missing Token -> 401 Unauthorized
@@ -270,8 +270,8 @@ def run_all_tests():
         test_case("GUEST", "Get Profile with Guest Token (200 OK - isGuest=true)", "GET", "/api/auth/me", 200,
                   token=guest_access_token,
                   validate_fn=lambda r, h: (
-                      r.get("isGuest") is True and "Guest" in r.get("roles", []),
-                      f"Expected isGuest=True, got: {r}"
+                      r.get("isGuest") is True and "Guest" in r.get("roles", []) and r.get("signInMethods") == [],
+                      f"Expected a guest without sign-in methods, got: {r}"
                   ))
 
     # -------------------------------------------------------------
@@ -342,7 +342,9 @@ def run_all_tests():
                                      r.get("userId") == sso_guest["userId"] and r.get("isGuest") is False and r.get("roles") == ["Standard"],
                                      f"Social conversion failed or UserId changed: {r}"
                                  ))
-    test_case("CONVERT-SSO", "New Token Works (200 OK)", "GET", "/api/auth/me", 200, token=sso_converted.get("accessToken"))
+    test_case("CONVERT-SSO", "New Token Works, Signs In with Google (200 OK)", "GET", "/api/auth/me", 200,
+              token=sso_converted.get("accessToken"),
+              validate_fn=lambda r, h: (r.get("signInMethods") == ["Google"], f"Expected only Google, got: {r}"))
     for label, old_token in (("Converting", sso_token), ("Earlier", sso_guest["accessToken"])):
         test_case("CONVERT-SSO", f"{label} Guest Access Token is Dead -> 401 AUTH_TOKEN_REVOKED", "GET", "/api/auth/me", 401,
                   token=old_token, validate_fn=has_code("AUTH_TOKEN_REVOKED"))
