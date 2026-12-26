@@ -128,14 +128,17 @@ services:
       - "127.0.0.1:15672:15672"   # RabbitMQ Management Web UI
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - ./docker/rabbitmq/20-memory.conf:/etc/rabbitmq/conf.d/20-memory.conf:ro
     networks:
       - shuffle_network
     healthcheck:
+      # Every check starts an Erlang VM (0.3 s of CPU), so it runs often only while the broker starts
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
-      interval: 10s
+      interval: 30s
       timeout: 5s
-      retries: 5
-      start_period: 15s
+      retries: 3
+      start_period: 60s
+      start_interval: 5s
 
   # 6. Sır Yönetimi (HashiCorp Vault) - Merkezi Konfigürasyon ve Secrets Engine
   vault:
@@ -158,7 +161,8 @@ services:
     networks:
       - shuffle_network
     healthcheck:
-      test: ["CMD", "vault", "status", "-address=http://127.0.0.1:8200"]
+      # Not "vault status": that loads a 429 MB binary on every check. The endpoint answers 200 only when Vault is unsealed.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8200/v1/sys/health"]
       interval: 5s
       timeout: 3s
       retries: 5
