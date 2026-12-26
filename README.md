@@ -498,7 +498,7 @@ flowchart LR
 
 ### Prerequisites
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Compose v2+)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Docker Engine 25+, Docker Compose v2+)
 
 ### 🐳 Local Infrastructure Setup (Docker Compose)
 All backing infrastructure services (PostgreSQL, Redis, RabbitMQ, Vault) are orchestrated via a single `docker-compose.yml`. MongoDB and Elasticsearch are not used by any service yet, so they sit behind opt-in profiles and do not start by default. Microservice development runs directly via IDE (Rider / Visual Studio / VS Code) against these backing services.

@@ -30,6 +30,7 @@ Work towards the first version. Nothing has been released yet.
 - A refresh request that is repeated within 30 seconds gets the same new token, instead of ending every session. This helps phones that lose an answer.
 - Changing a password, linking the first social account, or changing roles and permissions ends the user's existing sessions.
 - `JWT_SECRET` is required and has no default.
+- The local Docker stack uses about 30% less CPU when idle, and RabbitMQ slows publishers down at 320 MB instead of being killed at its 512 MB limit. Needs Docker Engine 25 or newer.
 - All local ports listen on `127.0.0.1` only.
 - **Breaking:** `country` (ISO 3166-1, for example `?country=TR`) is required on the platform list, on movie, series and episode details, on every card endpoint and on both library lists. Without it the answer is `400 VALIDATION_ERROR`. Only platforms and links of that country are returned, and cards are drawn only from titles that can be watched there.
 - The texts of the mood "Beyin Yakanlar" / "Mind-Bending" no longer contain slang.
