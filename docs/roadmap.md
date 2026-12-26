@@ -144,6 +144,7 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)
   * Hizmet verilen ülkelerdeki popüler film ve dizilerin günlük aktarımı; yalnızca değişen alanların yazılması, en geç 6 ayda bir yenileme.
   * Bir yapımın bütün ülke bağlantılarının tek kayıtta yazılması; bağlantı başına ayrı istek yüz binlerce olay üretir.
+  * Karar gerekli: TMDB, içeriğin platformdaki doğrudan adresini vermez, yalnızca hangi platformda olduğunu verir. Doğrudan adresin nereden alınacağı göreve başlamadan seçilir; yoksa "İzle" platformun ana sayfasını açar. Bu veri için JustWatch kaynak gösterilir ([TMDB](https://developer.themoviedb.org/reference/movie-watch-providers)).
   * Her ülkenin eksik platformlarının eklenmesi, ruh hallerinin tür ve anahtar kelime kurallarıyla atanması, rulet eşiklerinin TMDB oy sayılarına göre ayarlanması.
   * Referans verisinin (ruh hali, tür, platform) Development dışında da eklenmesi.
 * [ ] Task 3.8: Antoloji Bölümlerinin Aktarımı
@@ -176,6 +177,7 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
   * POST /api/shuffle/swipe-action (idempotency anahtarı ile): Swipe Arenası aksiyon yönetimi:
     * Bilet, kart çekilirken değil gösterilirken düşer: çarka ilk basışta ve sola kaydırmada 1 bilet; pas geçilen içeriğin 24 saatlik Cooldown'a alınması (Bilet sıfırsa kıtlık kancası yanıtı).
     * Sağa kaydırmada (Listeme Ekle) bilet düşmemesi (0 bilet); içeriğin rulet havuzundan kalıcı çıkarılması ve platform derin bağlantılı ("Hemen İzle" Deep Link) yanıt dönülmesi.
+    * Yanıtta tek bağlantı değil, içeriğin o ülkedeki bütün platformları döner; hangisinin açılacağını istemci seçer (PRD 10, Birden Fazla Platform).
     * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketenler: Ticket Economy, History & Analytics).
   * Kart gösterilmeden önce kullanıcının bilet bakiyesinin (veya Premium sınırsızlık durumunun) doğrulanması.
   * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan kalıcı muafiyeti.
@@ -289,6 +291,7 @@ Kullanıcı telemetrisi ve mobil cihazlarla etkileşim/tutundurma bildirimleri.
 * [ ] Task 9.1: History & Analytics Service (MongoDB)
   * POST /api/analytics/events/batch: Mobil istemciden pil ve ağ tasarrufu amacıyla swipe, kartta kalma süresi (dwell time) ve oturum verilerini toplu (batch ingestion) olarak kabul eden yüksek throughput'lu asenkron endpoint (202 Accepted).
   * POST /api/analytics/click-out: Kullanıcı kart üzerindeki "Hemen İzle / Platformda Aç" butonuna basıp dijital yayın platformuna (Netflix, Prime Video vb.) yönlendirildiğinde bu dönüşümün (outbound conversion) kaydedilmesi.
+    * Açılan platformun kimliği (`platformId`) de kaydedilir; içerik birden fazla platformda olabilir.
   * GET /api/history/users/me: Kullanıcının kronolojik izleme ve etkileşim geçmişi sorgulama.
   * GET /api/analytics/users/me/dashboard: Profil ekranındaki özet istatistikleri (toplam keşif sayısı, pas geçme oranı, en çok tüketilen ruh hali türleri ve tahmini kazanılan vakit) besleyen MongoDB aggregation endpoint'i.
   * GET /api/analytics/users/me/monthly-habits: Profil dashboard'unda yer alan "Aylık İzleme Alışkanlıkları" grafiğini besleyen zaman serisi analitik verisi.
