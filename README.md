@@ -702,6 +702,7 @@ flowchart LR
 - **Code Coverage & Quality:** Collects XPlat Code Coverage (Cobertura & OpenCover) across **1,585 automated tests** (Unit, 139 Architecture Fitness Functions, and real PostgreSQL/Redis/RabbitMQ Testcontainers integration suites), achieving **90.5% code coverage** (exceeding the 80% Quality Gate threshold).
 - **SonarQube Quality Gate:** Validates **0 Bugs**, **0 Vulnerabilities**, **0 Code Smells**, and **100% Security Hotspots Reviewed**.
 - **Container Verification:** Validates Docker builds for microservices and API Gateway on every push and pull request, enforcing the non-root `USER app` security standard.
+- **Documentation-Only Changes:** When every changed file is a `.md` file, the build, tests and Docker images are skipped. The secret check still runs.
 - **Fine-Grained Permission-Based Access Control (PBAC):** Every Catalog endpoint is secured via resource-level granular permissions (`catalog:movies:*`, `catalog:series:*`, `catalog:episodes:*`, `catalog:platforms:*`, `catalog:moods:*`, `catalog:genres:*`, `catalog:associations:manage`, `catalog:admin:read`) backed by idempotent database seeding (`IdentityDbSeeder`).
 
 ### 🛡️ Running SonarQube & Coverage Locally (Shift-Left Quality)
