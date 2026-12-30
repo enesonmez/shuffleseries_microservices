@@ -22,6 +22,7 @@ import uuid
 import sys
 import subprocess
 import socket
+from concurrent.futures import ThreadPoolExecutor
 
 GATEWAY_BASE_URL = "http://localhost:5001"
 GATEWAY_HOST = "localhost"
@@ -420,32 +421,41 @@ def run_all_gateway_tests():
     # -------------------------------------------------------------------------
     print_section("7. Gateway Rate Limiting & Throttling (StrictLimiter 429)")
 
-    # Cooldown to start with fresh quota
-    time.sleep(1.2)
+    # The bucket holds 20 requests and refills 5 per second, so 4.2s fills it from empty
+    time.sleep(4.2)
 
-    burst_statuses = []
-    print(f"       {CYAN}Firing burst of 11 rapid requests to StrictLimiter-protected endpoint (/api/auth/login)...{RESET}")
-    # A burst can straddle two fixed windows, and those admit up to 2 x 5 requests, so only the 11th must be rejected.
-    for i in range(11):
-        status, _, _ = make_request("POST", "/api/auth/login", body={})
-        burst_statuses.append(status)
+    burst = 60
+    print(f"       {CYAN}Firing {burst} requests at once at a strict endpoint (/api/auth/login), then at token refresh...{RESET}")
+    with ThreadPoolExecutor(max_workers=burst) as pool:
+        login_results = list(pool.map(lambda _: make_request("POST", "/api/auth/login", body={}), range(burst)))
+        # A new second for the general limit (100/s), while the strict bucket is still nearly empty (5/s)
+        time.sleep(1.1)
+        refresh_results = list(pool.map(lambda _: make_request("POST", "/api/auth/refresh", body={}), range(burst)))
 
-    first_5_allowed = all(s != 429 for s in burst_statuses[:5])
-    sixth_or_more_rejected = any(s == 429 for s in burst_statuses[5:])
+    rejected = [headers for status, _, headers in login_results if status == 429]
+    passed_count = sum(status == 400 for status, _, _ in login_results)
+    refresh_statuses = {status for status, _, _ in refresh_results}
 
-    total_tests += 1
-    if first_5_allowed and sixth_or_more_rejected:
-        passed_tests += 1
-        print(f"[RATELIMIT] {GREEN}✔ PASS{RESET} POST   /api/auth/login                               -> Exp: 429 on Burst | Got: {burst_statuses} - StrictLimiter PermitLimit=5 Enforced")
-    else:
-        failed_tests += 1
-        print(f"[RATELIMIT] {RED}✘ FAIL{RESET} POST   /api/auth/login                               -> Exp: 429 on Burst | Got: {burst_statuses} - Rate Limiting Mismatch")
+    for name, ok, detail in [
+        ("Burst of 20 Sign-Ins Passes, the Rest Gets 429", passed_count >= 20 and passed_count + len(rejected) == burst and len(rejected) > 0,
+         f"{passed_count} x 400, {len(rejected)} x 429"),
+        ("429 Carries Retry-After", bool(rejected) and all(int(h.get("Retry-After", 0)) >= 1 for h in rejected),
+         f"{len(rejected)} answers checked"),
+        ("Token Refresh Is Not Held Back by the Sign-In Limit", refresh_statuses == {400}, f"statuses {refresh_statuses}"),
+    ]:
+        total_tests += 1
+        if ok:
+            passed_tests += 1
+            print(f"[RATELIMIT] {GREEN}✔ PASS{RESET} {name} | {detail}")
+        else:
+            failed_tests += 1
+            print(f"[RATELIMIT] {RED}✘ FAIL{RESET} {name} | {detail}")
 
     # Cooldown & verify quota recovery
-    print(f"       {CYAN}Waiting 1.2s for Fixed Window Rate Limiter recovery...{RESET}")
+    print(f"       {CYAN}Waiting 1.2s for the limiter to refill...{RESET}")
     time.sleep(1.2)
 
-    test_case("RATELIMIT", "POST", "/api/auth/login", 400, "StrictLimiter Quota Recovers After Fixed Window (1s)",
+    test_case("RATELIMIT", "POST", "/api/auth/login", 400, "StrictLimiter Refills 5 Requests per Second",
               body={})
 
     # -------------------------------------------------------------------------

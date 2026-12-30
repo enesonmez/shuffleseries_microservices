@@ -27,10 +27,31 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         var client = _factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Forwarded-For", "198.51.100.10");
 
-        // All at once: one by one, the waits for the unreachable service can outlast the limiter's 1 second window
-        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => client.GetAsync("/api/auth/dummy-endpoint")));
+        // All at once: one by one, the waits for the unreachable service give the limiter time to refill
+        var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(_ => client.PostAsync("/api/auth/login", content: null)));
 
-        responses.Count(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(1);
+        // 20 pass at once; a slow machine can add a few refills of 5
+        var rejected = responses.Where(r => r.StatusCode == HttpStatusCode.TooManyRequests).ToList();
+        rejected.Should().HaveCountGreaterThan(0).And.HaveCountLessThanOrEqualTo(20);
+        rejected.Should().OnlyContain(r => r.Headers.RetryAfter != null && r.Headers.RetryAfter.Delta >= TimeSpan.FromSeconds(1));
+    }
+
+    [Theory]
+    [InlineData("/api/auth/refresh", "198.51.100.11", false)]
+    [InlineData("/api/auth/revoke", "198.51.100.12", false)]
+    [InlineData("/api/auth/me", "198.51.100.13", false)]
+    [InlineData("/api/auth/account", "198.51.100.14", false)]
+    [InlineData("/api/auth/guest", "198.51.100.15", true)]
+    [InlineData("/api/auth/change-password", "198.51.100.16", true)]
+    [InlineData("/api/auth/refresh/anything", "198.51.100.17", true)]
+    public async Task RateLimiting_ShouldBeStrict_ExceptForRunningSessions(string path, string ip, bool strict)
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Forwarded-For", ip);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(_ => client.PostAsync(path, content: null)));
+
+        responses.Any(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(strict);
     }
 
     [Fact]
