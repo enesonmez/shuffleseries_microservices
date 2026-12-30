@@ -84,6 +84,10 @@ Ruh Hali İstasyonu: Çarkın altında hızlı erişim hapları (Genel, Kafa Da�
 Tetiklenme (Rulet Çevirme): Çarka basıldığında bilet sayacından 1 adet düşer, ekran kararır, telefon haptic titreşimle tepki verir ve "Netflix Hero Afişi" standartlarında tam ekran içerik kartı (rounded corners) merkeze oturur. Kart üzerinde puan, klasik türler (Genre: Bilim Kurgu, Gerilim vb.), ruh hali etiketi (Mood: Beyin Yakanlar vb.), platform logoları, özet bilgisi ve sağ üst köşede sosyal paylaşım ikonu (Share Sheet) bulunur.
 Sola Kaydırma (Pas Geç): İçerik silikleşerek kaybolur. Bu içerik kullanıcı için 24 saatlik soğuma süresine (Cooldown) alınır ve gün boyunca tekrar gösterilmez. Kesintisiz akışla yeni bir kart talep edildiği için bilet sayacından 1 adet düşülür ve kesintisiz akışla yeni bir öneri kartı ekrana gelir. (Eğer bilet sıfırsa "Kıtlık Kancası" devreye girer).
 Sağa Kaydırma (Listeme Ekle): Kart tok bir yeşil ton ile onaylanır. İçerik "İzleyeceklerim" listesine eklenir ve ana rulet havuzundan kalıcı olarak çıkarılır (aynı kullanıcıya rulette tekrar önerilmez). Başarı anı (Aha! moment) olduğu için ekstra bilet düşülmez. Ekranda "Listene Eklendi!" mesajı, cihazda yüklü platform uygulamasını doğrudan ilgili içeriğin oynatma sayfasında açan derin bağlantılı (Deep Link / Universal Link: nflx://, primevideo:// vb.) devasa "Hemen İzle" butonu, Listem ekranına yönlendirme butonu ve yeni bir tur için "Keşfetmeye Devam Et (1 Bilet)" butonu belirir.
+Bunu İzledim: Karttaki ikincil eylemdir. İçeriği "İzlediklerim" listesine ekler ve rulet havuzundan kalıcı olarak çıkarır; ardından gelen yeni kart, pas geçmedeki gibi 1 bilettir.
+Seri Film Notu: Bir film serisine ait kartta tek satırlık bilgi bulunur; kullanıcıya "ilkini izledin mi?" diye sorulmaz. Hangi filmin çıkacağı Bölüm 6.2'deki Seri Film Kuralı'na bağlıdır.
+- Sıralı seri: "8 filmlik serinin ilk filmi", "Serinin 2. filmi, ilkini izledin" veya "Serinin 2. filmi, ilki platformlarında yok".
+- Bağımsız seri: "Bir serinin parçası, tek başına izlenir".
 Performans ve Ön Yükleme (Prefetching & Latency Buffer): Mobil istemci, 0 ms gecikmeli pürüzsüz kart kaydırma deneyimi için arka planda sıradaki 3-5 öneri kartını önceden belleğe (cache/buffer) yükler.
 Havuz Tükenmesi ve Sıfır Sonuç (Zero-Result State & Fallback): Seçilen platform ve ruh hali kombinasyonunda gösterilecek içerik kalmadığında (veya tümü 24 saatlik soğumadaysa), sistem kullanıcıya beyaz ekran yerine akıllı öneri sunar: "Seçtiğin platformlarda bu modda içerik kalmadı. Platform filtreni genişletmek veya en yakın mod olan [Benzer Mod]'dan devam etmek ister misin?"
 Sosyal Paylaşım (Share Sheet): Kart üzerindeki paylaşım ikonuna dokunulduğunda, yapımın afişi, puanı ve mod etiketini içeren şık bir "Sinema Bileti" şablonu üretilir; tek tıkla Instagram Story veya WhatsApp'a aktarılır.
@@ -149,6 +153,11 @@ Aşama 1: Sert Filtreleme (Candidate Generation / Hard Filtering)
 - Sert Muafiyetler (Hard Exclusions):
   * Kullanıcının "İzleyeceklerim" veya "İzlediklerim" listesindeki tüm içerikler rulet havuzundan kalıcı olarak çıkarılır.
   * Kullanıcının son 24 saat içinde sola kaydırdığı (pas geçtiği) yapımlar Redis Cooldown setinden kontrol edilerek elenir.
+- Seri Film Kuralı: Film serileri iki türdür. Türü bilinmeyen seri sıralı sayılır; yanlış tahminde kullanıcı en fazla ilk filmi görür, hikâyenin ortasına düşmez.
+  * Sıralı seri (Harry Potter): Yalnızca sıradaki film adaydır; yani kullanıcının ülkesinde ve platformlarında izlenebilen, "İzlediklerim"de olmayan en erken film. Sırayı yalnızca "İzlediklerim" ilerletir: sıradaki film "İzleyeceklerim"deyse veya 24 saatlik soğumadaysa seriden kart gelmez.
+  * Ruh hali, yıl ve puan filtreleri sırayı atlatmaz: sıradaki film filtreye uymuyorsa seriden kart gelmez.
+  * Bağımsız seri (James Bond, Knives Out): Bütün filmler adaydır; izlemek, listeye eklemek veya pas geçmek yalnızca o filmi etkiler. Her filmin olasılığı serinin havuzdaki film sayısına bölünür, böylece uzun seri çarkı ele geçirmez.
+  * "Listemden Shuffle"da kural uygulanmaz; filmi listeye kullanıcı kendisi eklemiştir.
 
 Aşama 2: Ağırlıklı Uygunluk Skorlaması (Suitability Scoring)
 Filtreleri geçen her adaya bir Temel Kalite Skoru (S) ve bir Olasılık Çarpanı (A) atanır:

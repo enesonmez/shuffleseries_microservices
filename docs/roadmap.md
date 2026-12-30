@@ -165,6 +165,11 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
   * Bir yapımın bütün ülke bağlantılarının tek kayıtta yazılması; bağlantı başına ayrı istek yüz binlerce olay üretir.
   * Karar gerekli: TMDB, içeriğin platformdaki doğrudan adresini vermez, yalnızca hangi platformda olduğunu verir. Doğrudan adresin nereden alınacağı göreve başlamadan seçilir; yoksa "İzle" platformun ana sayfasını açar. Bu veri için JustWatch kaynak gösterilir ([TMDB](https://developer.themoviedb.org/reference/movie-watch-providers)).
   * Her ülkenin eksik platformlarının eklenmesi, ruh hallerinin tür ve anahtar kelime kurallarıyla atanması, rulet eşiklerinin TMDB oy sayılarına göre ayarlanması.
+  * Film serileri (PRD 6.2, Seri Film Kuralı):
+    * Serinin ayrı kayıt olarak tutulması: TMDB seri kimliği ve sıralı/bağımsız bilgisi (varsayılan sıralı). Filmde seri bağlantısı ve sıra numarası bulunur.
+    * TMDB filmin serisini (`belongs_to_collection`) verir; sıra numarası ve sıralı/bağımsız bilgisi vermez. Sıra, vizyon tarihinden hesaplanır; bağımsız seriler elle seçilen kısa bir listeyle işaretlenir.
+    * Serinin bir filmi aktarılırken vizyona girmiş diğer filmlerinin de aktarılması; popüler olmayan ilk film eksik kalmaz.
+    * Seri kimliği, sıra, toplam film sayısı ve türün gRPC sözleşmesine (`MediaGrpcModel`) eklenmesi.
   * Referans verisinin (ruh hali, tür, platform) Development dışında da eklenmesi.
 * [ ] Task 3.8: Antoloji Bölümlerinin Aktarımı
   * Bölüm Ruleti için seçilmiş antoloji dizilerinin bölümleri.
@@ -202,6 +207,11 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
     * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketen: History & Analytics; bilet bu olayla düşülmez).
   * Bilet bakiyesinin (veya Premium sınırsızlık durumunun) harcama anında sunucuda doğrulanması. Mobil, kartı son bildiği bakiyeye göre gösterir.
   * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan kalıcı muafiyeti.
+  * Seri Film Kuralı (PRD 6.2; Bağımlılık: Task 3.7'deki seri verisi):
+    * Sıralı seride yalnızca sıradaki filmin aday olması. Bunun için kütüphane bilgisi "izledi" ve "listesinde" olarak ayrı gelir.
+    * Bağımsız seride bütün filmlerin aday olması ve olasılığın serideki film sayısına bölünmesi (Bölüm Ruleti'ndeki `SeriesPoolSize` yöntemi).
+    * Kart yanıtına seri bilgisinin eklenmesi: sıra, toplam film sayısı, tür ve önceki filmin durumu (izlendi / platformlarda yok). Metni istemci yazar.
+    * Yedek destede kütüphane bilinmediği için sıralı serinin izlenebilen ilk filmi gelir.
   * POST /api/shuffle/my-list?type={movie|series|episode}: "Listemden Shuffle Yap" (Kullanıcının listesinde en az 3 içerik kontrolü zorunludur; Premium kurgusu).
 * [ ] Task 4.3: Yük Testi ve Ölçüme Dayalı Performans İyileştirmesi
   * Kart endpoint'lerinin yük altında gecikme (p95/p99), bellek tahsisi ve Redis çağrı sayısı ölçümü; Span<T>, Memory<T> ve ArrayPool<T> yalnızca ölçümün gösterdiği darboğazlarda kullanılır.
