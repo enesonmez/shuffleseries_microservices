@@ -186,30 +186,21 @@ Accept: application/json
 
 ###############################################################################
 # 8. SIKI HIZ SINIRLANDIRMASI (STRICTLIMITER - 429 TOO MANY REQUESTS)
-# Hedef: /api/auth/{**catch-all} (1 saniyede en fazla 5 isteğe izin verir)
+# Hedef: /api/auth/{**catch-all}. IP başına bir anda 20 istek geçer, sonra saniyede 5.
+# İstisna: /refresh, /revoke, /me ve /account yalnızca genel sınıra (saniyede 100) girer.
 ###############################################################################
 
-### 🟢 8.1 Kota İçi Normal İstek (1. İstek)
+### 🟢 8.1 Kota İçi İstek
 POST {{Gateway_HostAddress}}/api/auth/guest
 Content-Type: application/json
 
-### 🟢 8.2 Kota İçi Hızlı İstek (2. İstek)
+### 🔴 8.2 Kota Aşımı (8.1 art arda 20'den fazla gönderilirse) -> 429 Too Many Requests
+# Beklenen: code "RATE_LIMIT_EXCEEDED" ve kaç saniye bekleneceğini söyleyen Retry-After başlığı
 POST {{Gateway_HostAddress}}/api/auth/guest
 Content-Type: application/json
 
-### 🟢 8.3 Kota İçi Hızlı İstek (3. İstek)
-POST {{Gateway_HostAddress}}/api/auth/guest
+### 🟢 8.3 Token Yenileme Sıkı Sınıra Girmez (8.2 429 dönerken 400 veya 401 döner)
+POST {{Gateway_HostAddress}}/api/auth/refresh
 Content-Type: application/json
 
-### 🟢 8.4 Kota İçi Hızlı İstek (4. İstek)
-POST {{Gateway_HostAddress}}/api/auth/guest
-Content-Type: application/json
-
-### 🟢 8.5 Kota İçi Hızlı İstek (5. İstek)
-POST {{Gateway_HostAddress}}/api/auth/guest
-Content-Type: application/json
-
-### 🔴 8.6 Kota Aşımı (6. İstek - 1 saniye dolmadan gönderilirse) -> 429 Too Many Requests
-# Beklenen: 429 Too Many Requests (StrictLimiter PermitLimit = 5 aşıldığında Gateway anında engeller)
-POST {{Gateway_HostAddress}}/api/auth/guest
-Content-Type: application/json
+{ "refreshToken": "not-a-real-token" }

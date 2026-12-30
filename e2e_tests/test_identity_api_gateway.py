@@ -75,7 +75,7 @@ def generate_jwt(user_id=None, email=None, roles=None, permissions=None, exp_sec
 
 
 def make_request(method: str, path: str, token: str = None, body: dict = None, headers: dict = None):
-    # Respect Gateway StrictLimiter (max 5 req/sec on /api/auth)
+    # Respect Gateway StrictLimiter (20 at once, then 5 req/sec on /api/auth)
     time.sleep(0.25)
 
     url = f"{GATEWAY_BASE_URL}{path}"
