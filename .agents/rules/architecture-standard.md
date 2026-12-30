@@ -75,7 +75,7 @@ ShuffleSeries.{ServiceName}/
   * `Properties/launchSettings.json` - Allocated unique `http` and `https` profiles.
   * `Program.cs` - Standard bootstrap and shared middleware pipeline.
   * `appsettings.json` & `appsettings.Development.json` (Development contains `LogLevel` overrides only).
-  * `Dockerfile` - Two-stage build from the repository root: copies `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` and only the referenced `.csproj`s before `dotnet restore` (BuildKit NuGet cache mount), publishes with `--no-restore -p:SatelliteResourceLanguages=en`, and runs on `aspnet:10.0-noble-chiseled-extra` as non-root. No test projects are copied.
+  * `Dockerfile` - Two-stage build from the repository root: copies `Directory.Build.props`, `Directory.Packages.props`, `.editorconfig` and only the referenced `.csproj`s before `dotnet restore` (BuildKit NuGet cache mount, with `NUGET_SCRATCH` on that mount so parallel builds share NuGet's locks; never mix `sharing=locked` and shared mounts on one cache id), publishes with `--no-restore -p:SatelliteResourceLanguages=en`, and runs on `aspnet:10.0-noble-chiseled-extra` as non-root. No test projects are copied.
   * `{ServiceName}.Api.http` - End-to-end HTTP request collections.
 * **Strict Rules:**
   * Endpoints MUST NOT inject `DbContext`, Repositories, or Handlers directly; MUST use `IMessageBus` (Wolverine).
