@@ -61,6 +61,7 @@ The reference is the [OWASP API Security Top 10](https://owasp.org/API-Security/
 - **Sign-out and password change:** the Gateway and the services refuse revoked access tokens, through Redis.
 - **Passwords:** stored as salted Argon2id hashes, with the cost OWASP recommends.
 - **Guessing:** sign-in endpoints and password change accept 20 requests at once from one address (40 at most after a quiet period), then 5 per second (an IPv6 `/64` block counts as one address), and 10 failed sign-ins for one account in 15 minutes lock it for a while. Identity also limits how many passwords it hashes at the same time, so an attack from many addresses does not stop token refresh or guest sessions.
+- **Copying the catalog:** one user can send 30 card requests at once, then one every 2 seconds. Many guest accounts raise this limit; creating them is limited per address.
 - **Permissions:** the user comes from the verified token, never from the request. Every catalog and shuffle endpoint needs a permission. The library needs only a valid token, because everyone can reach only their own lists.
 - **Calls between services:** the Shuffle Engine passes the user's own access token to the library and the ticket service, and each of them checks it again. No internal request carries a user id, and the Gateway has no route to these gRPC endpoints. The token is never written to logs or events.
 - **Errors and logs:** clients never see stack traces. Passwords, tokens and email addresses are masked in logs, and error messages do not contain them.

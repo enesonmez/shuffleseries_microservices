@@ -378,7 +378,7 @@ Temelde atılan enstrümantasyon (Task 1.9) verilerinin merkezi dashboard'lar ve
 * [ ] Task 10.1: Prometheus & Grafana Dashboard'ları (Metrikler)
   * Prometheus üzerinden mikroservislerin `/metrics` endpoint'lerinin pull edilmesi ve scrape konfigürasyonlarının yapılması.
   * Grafana üzerinde SLO/SLA, latency (p95, p99), HTTP 5xx hata oranları, bellek/CPU tüketimi ve business metriklerini gösteren dashboard'ların tasarlanması.
-  * Bilet kaçağı paneli: `shuffle.cards.drawn` / `shuffle.cards.shown` oranı (sayaçlar Task 4.2b'de eklendi). Kart çekme sınırına bu ölçüme bakılarak karar verilir.
+  * Bilet kaçağı paneli: `shuffle.cards.drawn` / `shuffle.cards.shown` oranı (sayaçlar Task 4.2b'de eklendi). Kart çekme sınırının (kullanıcı başına dakikada 30 istek) doğru sayı olup olmadığına da bu ölçümle bakılır.
   * Kritik eşik aşımlarında (hata oranı > %1, p99 > 1s) Slack / E-posta uyarı mekanizmasının (AlertManager) kurulması.
 * [ ] Task 10.2: Jaeger / Tempo Dağıtık İzleme Paneli (Distributed Tracing UI)
   * OTLP ile toplanan trace verilerinin Jaeger / Grafana Tempo üzerinde görselleştirilmesi.

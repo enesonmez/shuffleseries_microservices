@@ -1,8 +1,11 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Testing;
+using ShuffleSeries.ApiGateway.Api.RateLimiting;
+using ShuffleSeries.Shared.Core.Testing;
 
 namespace ShuffleSeries.ApiGateway.IntegrationTests;
 
@@ -12,12 +15,7 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
 
     public GatewayIntegrationTests(WebApplicationFactory<Program> factory)
     {
-        // Minimal API WebApplication.CreateBuilder() anında çalıştığı için
-        // in-memory collection yerine Environment variable ile ezmek daha güvenlidir.
-        Environment.SetEnvironmentVariable("Jwt__Secret", "integration_test_dummy_secret_key_long_enough");
-        Environment.SetEnvironmentVariable("Jwt__Issuer", "TestIssuer");
-        Environment.SetEnvironmentVariable("Jwt__Audience", "TestAudience");
-
+        TestJwtGenerator.ConfigureEnvironment();
         _factory = factory;
     }
 
@@ -52,6 +50,28 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         var responses = await Task.WhenAll(Enumerable.Range(0, 40).Select(_ => client.PostAsync(path, content: null)));
 
         responses.Any(r => r.StatusCode == HttpStatusCode.TooManyRequests).Should().Be(strict);
+    }
+
+    [Theory]
+    [InlineData("/api/shuffle/movies", true)]
+    [InlineData("/api/shuffle/series/0196c0de-0000-7000-8000-000000000001/episodes", true)]
+    [InlineData("/api/shuffle/a-later-card-endpoint", true)]
+    [InlineData("/api/shuffle/swipe-action", false)]
+    [InlineData("/api/shuffle/admin/pool-status", false)]
+    public async Task RateLimiting_ShouldLimitCardDraws_PerUser(string path, bool limited)
+    {
+        using var user = CreateSignedInClient();
+
+        // Below the general limit of 100 per second, so only the card limit can refuse
+        var responses = await Task.WhenAll(Enumerable.Range(0, 45).Select(_ => user.GetAsync(path)));
+
+        // One token comes back every 2 seconds; a slow machine can add a few
+        var rejected = responses.Where(r => r.StatusCode == HttpStatusCode.TooManyRequests).ToList();
+        rejected.Count.Should().BeInRange(limited ? 1 : 0, limited ? 45 - CardDrawLimiter.Burst : 0);
+        rejected.Should().OnlyContain(r => r.Headers.RetryAfter != null);
+
+        using var someoneElse = CreateSignedInClient();
+        (await someoneElse.GetAsync(path)).StatusCode.Should().Be(HttpStatusCode.BadGateway);
     }
 
     [Fact]
@@ -198,5 +218,12 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
         var response = await client.GetAsync(removedPath);
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    private HttpClient CreateSignedInClient()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", TestJwtGenerator.GenerateToken());
+        return client;
     }
 }

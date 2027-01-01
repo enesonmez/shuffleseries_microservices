@@ -1,5 +1,6 @@
 using ShuffleSeries.ApiGateway.Api.Extensions;
 using ShuffleSeries.ApiGateway.Api.Middlewares;
+using ShuffleSeries.ApiGateway.Api.RateLimiting;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Redis;
 using ShuffleSeries.Shared.Core.Infrastructure.Configuration.Vault;
 using ShuffleSeries.Shared.Core.Infrastructure.Health;
@@ -43,6 +44,7 @@ builder.Services.AddSharedJwtAuthentication(builder.Configuration);
 
 // Add Global & Strict Rate Limiters
 builder.Services.AddSharedRateLimiter();
+builder.Services.AddCardDrawLimiter();
 
 // Add Standard RFC 7807 Global Exception Handling
 builder.Services.AddSharedExceptionHandling();

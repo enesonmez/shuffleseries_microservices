@@ -32,6 +32,7 @@ Work towards the first version. Nothing has been released yet.
 ### Changed
 
 - Sign-in, sign-up, guest sessions and password change accept at least 20 requests at once from one address, then 5 per second. Token refresh, sign-out, `/api/auth/me` and account deletion no longer share that limit; only the general one of 100 per second applies. Phones behind the same mobile operator address block each other less.
+- Card endpoints under `/api/shuffle` accept 30 requests at once from one user, then one every 2 seconds. Ask for several cards at a time (`count` up to 5) instead of one per swipe. `swipe-action` has only the general limit.
 - `429 RATE_LIMIT_EXCEEDED` carries a `Retry-After` header in seconds. It is missing when too many passwords are being checked at once, because the end of that is not known.
 - IPv6 clients are counted per `/64` block instead of per address.
 - A refresh request that is repeated within 30 seconds gets the same new token, instead of ending every session. This helps phones that lose an answer.
