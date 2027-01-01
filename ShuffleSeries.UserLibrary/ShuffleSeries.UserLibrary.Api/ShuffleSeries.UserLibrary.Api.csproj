@@ -6,6 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Grpc.AspNetCore" />
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
@@ -25,6 +26,10 @@
 
     <ItemGroup>
         <Using Include="ShuffleSeries.Shared.Core.Application.Common.Interfaces" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Protobuf Include="Protos\library.proto" GrpcServices="Both" />
     </ItemGroup>
 
     <ItemGroup>

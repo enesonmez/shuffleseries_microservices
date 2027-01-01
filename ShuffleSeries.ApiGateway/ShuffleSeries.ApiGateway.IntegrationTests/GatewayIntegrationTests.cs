@@ -188,6 +188,7 @@ public class GatewayIntegrationTests : IClassFixture<WebApplicationFactory<Progr
     [InlineData("/economy-api/swagger/index.html")]
     [InlineData("/economy-api/scalar/v1")]
     [InlineData("/economy.v1.TicketGrpc/SpendTicket")]
+    [InlineData("/library.v1.LibraryGrpc/GetSavedTitles")]
     [InlineData("/api/search/anything")]
     public async Task RemovedSubServiceUiRoutes_ShouldReturn404NotFound(string removedPath)
     {

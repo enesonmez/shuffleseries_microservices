@@ -3,6 +3,7 @@
 @adminToken = REPLACE_WITH_ADMIN_JWT
 @standardToken = REPLACE_WITH_STANDARD_JWT
 @premiumToken = REPLACE_WITH_PREMIUM_JWT
+@guestToken = REPLACE_WITH_GUEST_JWT
 @moodId = 00000000-0000-0000-0000-000000000001
 @platformId = 00000000-0000-0000-0000-000000000002
 @mediaId = 00000000-0000-0000-0000-000000000003
@@ -129,3 +130,53 @@ Authorization: Bearer {{standardToken}}
 ### Missing country -> 400 VALIDATION_ERROR
 GET {{gateway}}/api/shuffle/movies
 Authorization: Bearer {{standardToken}}
+
+
+### Swipe: First Card of a Spin (200 OK, takes one ticket and returns the balance)
+# {{$guid}} makes a new key per request. To repeat a request, send the same GUID again: no second ticket is taken.
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "newCardShown": true }
+
+### Swipe: Skip a Card and Show the Next One (200 OK, one ticket; the card stays away for 24 hours)
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "mediaId": "ffffffff-ffff-ffff-ffff-ffffffffffff", "action": 1, "newCardShown": true }
+
+### Swipe: Added to the List (200 OK, "ticket": null). The title itself is saved with POST /api/library/watchlist.
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "mediaId": "ffffffff-ffff-ffff-ffff-ffffffffffff", "action": 2, "newCardShown": false }
+
+### Swipe: No Tickets Left (200 OK, "spent": false). A guest gets there after three cards.
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{guestToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "newCardShown": true }
+
+### Swipe: Card without Action (400 VALIDATION_ERROR)
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "mediaId": "ffffffff-ffff-ffff-ffff-ffffffffffff", "newCardShown": true }
+
+### Swipe: No Token (401 AUTH_UNAUTHORIZED)
+POST {{gateway}}/api/shuffle/swipe-action
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "newCardShown": true }
+
+### Swipe: Economy Is Down (503 TICKETS_UNAVAILABLE). Stop it first: docker stop shuffleseries_economy_api
+POST {{gateway}}/api/shuffle/swipe-action
+Authorization: Bearer {{standardToken}}
+Content-Type: application/json
+
+{ "idempotencyKey": "{{$guid}}", "newCardShown": true }

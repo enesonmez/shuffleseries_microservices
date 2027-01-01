@@ -72,13 +72,17 @@ internal sealed class RedisUserShuffleStateStore(
         var expiresUnix = nowUnix + (ShuffleDomainConstants.CooldownHours * 3600);
         var ttl = ShuffleRedisKeys.WithJitter(ShuffleRedisKeys.BaseCooldownTtl, maxJitterSeconds: 120);
 
-        var batch = db.CreateBatch();
-        var evictTask = batch.SortedSetRemoveRangeByScoreAsync(key, double.NegativeInfinity, nowUnix);
-        var addTask = batch.SortedSetAddAsync(key, itemId.ToString(), expiresUnix);
-        var expireTask = batch.KeyExpireAsync(key, ttl);
-        batch.Execute();
+        // The ids come from the client, so made-up ones must not fill the memory. Room is made before the new title is added, in
+        // one transaction: a set that was over the limit for a moment stays unpacked for good.
+        var transaction = db.CreateTransaction();
+        var evictTask = transaction.SortedSetRemoveRangeByScoreAsync(key, double.NegativeInfinity, nowUnix);
+        var trimTask = transaction.SortedSetRemoveRangeByRankAsync(key, 0, -ShuffleDomainConstants.MaxCooldownTitles);
+        var addTask = transaction.SortedSetAddAsync(key, itemId.ToString(), expiresUnix);
+        var expireTask = transaction.KeyExpireAsync(key, ttl);
 
-        await Task.WhenAll(evictTask, addTask, expireTask);
+        // First on its own: when Redis hangs only this one times out, the tasks inside the transaction would wait forever
+        await transaction.ExecuteAsync();
+        await Task.WhenAll(evictTask, trimTask, addTask, expireTask);
     }
 
     public async Task<IReadOnlySet<Guid>> GetActiveCooldownIdsAsync(

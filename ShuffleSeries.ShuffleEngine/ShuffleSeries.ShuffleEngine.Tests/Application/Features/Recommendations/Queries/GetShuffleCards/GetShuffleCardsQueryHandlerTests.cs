@@ -149,7 +149,7 @@ public class GetShuffleCardsQueryHandlerTests
             _index.Object,
             _userState.Object,
             new TestStoreGuard(isStoreDown),
-            new ShuffleCardDealer(_poolStore.Object, _userState.Object),
+            new ShuffleCardDealer(_poolStore.Object, _userState.Object, new TestLibraryClient()),
             TimeProvider.System);
 
     private void GivenShowcase(ShuffleMediaKind kind, params ShuffleCandidate[] titles) =>

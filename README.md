@@ -18,7 +18,8 @@ flowchart TD
     Gateway -->|"Reverse Proxy"| Catalog["📦 Catalog Service\n(Movies, Series, Platforms, Moods)"]
     Gateway -->|"Reverse Proxy"| Shuffle["🎲 Shuffle Engine Service\n(In-Memory Roulette & Swipe)"]
     Shuffle -->|"gRPC (HTTP/2 h2c)\nCold Start & Roulette Sync"| Catalog
-    Shuffle -.->|"gRPC (planned, Task 4.2b)\nSpend a Ticket"| Gamification
+    Shuffle -->|"gRPC (HTTP/2 h2c)\nSpend a Ticket"| Gamification
+    Shuffle -->|"gRPC (HTTP/2 h2c)\nSaved Titles"| Library
     Gateway -->|"Reverse Proxy"| Library["📚 User Library Service\n(Watchlist, Watched, Ratings)"]
     Library -->|"gRPC (HTTP/2 h2c)\nFirst Save of a Title"| Catalog
     Gateway -->|"Reverse Proxy"| Gamification["🎟️ Economy Service\n(Tickets; planned: Streak, XP, Premium)"]
@@ -106,8 +107,8 @@ flowchart TD
 
     subgraph FLOW_SWIPE ["3️⃣ Swipe Arena & Real-Time Action Stream"]
         direction LR
-        P_SHUF["🎲 Shuffle Engine\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_SWIPE["ShuffleSwipedEvent\n(Action: Skip / Save, DwellTime)"]:::evt
-        E_SWIPE -->|"InBox"| C_SWP2["📊 Analytics (Dwell Time & Swipe Log)"]:::sub
+        P_SHUF["🎲 Shuffle Engine\n(Outbox Publisher)"]:::pub -->|"Publishes"| E_SWIPE["ShuffleSwipedEvent\n(Action: Skip / Save / Watched)"]:::evt
+        E_SWIPE -->|"InBox"| C_SWP2["📊 Analytics (Swipe Log, planned)"]:::sub
     end
 
     subgraph FLOW_LIBRARY ["4️⃣ User Library, Watch & Rating Stream"]
@@ -142,7 +143,7 @@ flowchart TD
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Identity & Auth** | `Identity Service` | `UserRegisteredEvent`<br>`UserAccountDeletedEvent` | • `Notification Service`<br>• `Tickets & Gamification`<br>• `Profile Service`<br>• `User Library`<br>• `History & Analytics` | Onboarding lifecycle, welcome emails, In-Place guest elevation (`ConvertFromGuest`), and GDPR right-to-be-forgotten cleanup. |
 | **2. Catalog & Metadata** | `Catalog Service` | `MediaCreated/Updated/Deleted`<br>`EpisodeCreated/Updated/Deleted`<br>`PlatformUpdatedEvent`<br>`MoodUpdatedEvent` | • `Shuffle Engine`<br>• `User Library`<br>• `Search Service`<br>• `Notification Service` | Instant Redis memory-set synchronization, up-to-date titles in users' lists, standalone episode roulette pools, Elasticsearch index updates with platform/mood facets, and push alerts for favorite genres. |
-| **3. Swipe Arena** | `Shuffle Engine` | `ShuffleSwipedEvent` | • `History & Analytics` | Dwell-time telemetry logging. Tickets are spent over gRPC when a card is shown, not through this event. |
+| **3. Swipe Arena** | `Shuffle Engine` | `ShuffleSwipedEvent` | • `History & Analytics` | Swipe telemetry (the consumer comes with Task 9.1). Tickets are spent over gRPC when a card is shown, not through this event. |
 | **4. User Library** | `User Library` | `MediaAddedToWatchlist`<br>`MediaWatchedEvent`<br>`MediaRatedEvent` | • `Tickets & Gamification`<br>• `Search Service`<br>• `History & Analytics` | Awarding +3 tickets on every 3 ratings (at most 9 a day), updating "Trending Roulettes" daily counts, and chronological watch history tracking. |
 | **5. Gamification & IAP** | `Tickets & Gamification` | `UserSubscribed/Cancelled`<br>`BadgeUnlockedEvent`<br>`LevelUpEvent` | • `Identity Service`<br>• `Shuffle Engine`<br>• `Notification Service`<br>• `Profile Service`<br>• `History & Analytics` | Dynamic Premium role promotion/demotion in Identity, real-time Redis entitlement caching, celebration badge push notifications, and revenue analytics. |
 | **6. Profile & Settings** | `Profile Service` | `ProfileUpdatedEvent` | • `Shuffle Engine` | Immediate invalidation of pre-computed in-memory shuffle pools when user changes platforms or genres. |
@@ -341,8 +342,8 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 ### 12. Transactional Outbox & Identity Event Choreography (`Shared.Core.Domain.Events` & `Identity.Infrastructure`)
 - **Dual-Write Prevention & Transactional Outbox**: All entity state mutations and event dispatches are committed within a single PostgreSQL ACID transaction via `InsertOutboxMessagesInterceptor`. A resilient Quartz background job (`ProcessOutboxMessagesJob`) powered by `OutboxBatchProcessor` polls and publishes integration events to RabbitMQ.
 - **Broker-Confirmed Publishing (`UseSharedRabbitMq` & `PublishConfirmedAsync`)**: An outbox row counts as processed only after RabbitMQ has confirmed the message. Messages are persistent, so they also survive a RabbitMQ restart. While RabbitMQ is down, rows wait and keep their retries.
-- **Multi-Replica Non-Blocking Queueing (`FOR UPDATE SKIP LOCKED`)**: Multi-pod worker deployments select pending outbox messages without deadlock or message duplication using relational `FOR UPDATE SKIP LOCKED` query batching.
-- **Automatic 7-Day Outbox Retention Purge**: Background outbox batch processors automatically purge successfully processed outbox records older than 7 days using high-performance EF Core `ExecuteDeleteAsync()` bulk deletions.
+- **Multi-Replica Non-Blocking Queueing (`FOR UPDATE SKIP LOCKED`)**: Multi-pod worker deployments select pending outbox messages without deadlock or message duplication using relational `FOR UPDATE SKIP LOCKED` query batching. Each run continues until nothing is pending, so a busy hour leaves no backlog.
+- **Automatic 7-Day Outbox Retention Purge**: Background outbox batch processors automatically purge successfully processed outbox records older than 7 days (1 day for swipes, which write one row each) using high-performance EF Core `ExecuteDeleteAsync()` bulk deletions.
 - **Anti-Corruption Layer (ACL) Domain-to-Integration Translation**: Identity domain events (`UserRegisteredDomainEvent`, `UserAccountDeletedDomainEvent`) remain strictly private to the Identity Bounded Context and are translated into standardized public integration event contracts (`UserRegisteredEvent`, `UserAccountDeletedEvent`) in `ShuffleSeries.Shared.Core.Domain.Events`.
 - **1-to-1 Outbox to InBox Idempotency Mapping**: The integration event's `Id` directly mirrors `outboxMessage.Id`, providing downstream consumers (`Notification`, `Economy`, `Profile`, `UserLibrary`, `History`) with deterministic deduplication keys against network duplicates.
 - **Poison Message Quarantine**: Configured with `MaxRetries = 3` and automated failure tracking to prevent corrupted payloads from halting background processing queues.
@@ -403,14 +404,16 @@ Comprehensive entity-relationship diagrams, table structures, constraints, parti
 ---
 
 ### 16. 🎲 Recommendation Engine & Card Endpoints (`ShuffleSeries.ShuffleEngine`)
-Six read-only endpoints deal 1 to 5 cards per request: `movies`, `series`, `episodes/roulette`, `series/{seriesId}/episodes`, `similar/{mediaId}` and `vip-weekend` (Premium). Drawing cards is free and writes nothing, so mobile clients can prefetch safely.
+Six read-only endpoints deal 1 to 5 cards per request: `movies`, `series`, `episodes/roulette`, `series/{seriesId}/episodes`, `similar/{mediaId}` and `vip-weekend` (Premium). Drawing cards is free and writes nothing, so mobile clients can prefetch safely. Two OpenTelemetry counters, `shuffle.cards.drawn` and `shuffle.cards.shown`, show whether clients report the cards they use.
 
 ```mermaid
 flowchart LR
     A["📱 Request"] --> B["In-process candidate index\n(60 s)"]
     A --> C["Redis: cooldown\n& taste vector"]
+    A --> L["📚 User Library (gRPC):\nsaved titles"]
     B --> D["1. Hard filters"]
     C --> D
+    L --> D
     D --> E["2. Score x taste"]
     E --> F["3. Softmax draw\n75% main pool, 25% hidden gems"]
     F --> G["Redis: content of\nthe drawn cards"]
@@ -420,9 +423,11 @@ flowchart LR
 - **Hidden Gems**: One card in four comes from well-rated titles with fewer than 50,000 votes.
 - **Fair Scoring**: Ratings are weighted by vote count, and a sitcom with hundreds of episodes gets the same share of the episode wheel as a short anthology.
 - **Cold Start**: The first deck of a new user comes only from the Safety Net pool.
+- **No Saved Titles**: Titles on the watchlist or the watched list are never dealt. When the library does not answer within a second, cards still come, without this filter. If that keeps happening, a circuit breaker stops asking for five seconds at a time, so cards stay fast.
 - **Only Watchable Titles**: Cards are filtered by the `country` of the request, even when the user picked no platform.
 - **Never a Blank Screen**: When no card is left, the response suggests the closest mood and how many cards other platforms have.
 - **Premium Check on Fresh Data**: The subscription record in Redis wins over the token, so new subscribers do not wait for a token refresh.
+- **Swipes Are Reported, Not Waited For**: The phone shows the next card at once and sends `POST /api/shuffle/swipe-action` in the background. That request takes the ticket, keeps the old card away for 24 hours and stores a `ShuffleSwipedEvent` in the outbox. It can be repeated with the same key after any error.
 - **Keeps Dealing When Redis Is Down**: Every pod remembers the 100 best titles of each kind. If Redis fails, cards come from this list and the response says `isFallback: true`. A Polly circuit breaker skips a hanging Redis, and queue messages wait on RabbitMQ until Redis is back.
 
 ---
@@ -461,7 +466,7 @@ Every card a user sees costs one ticket. The app reads the balance from `GET /ap
 
 ```mermaid
 flowchart LR
-    A["📱 Card is shown"] --> B["🎲 Shuffle Engine\n(Task 4.2b)"]
+    A["📱 Card is shown"] --> B["🎲 Shuffle Engine\nPOST /api/shuffle/swipe-action"]
     B -->|"gRPC SpendTicket\nuser token + card key"| C["🎟️ Economy"]
     C --> D{"Key seen before?"}
     D -- "Yes" --> E["Balance, nothing taken"]
@@ -549,7 +554,7 @@ This boots:
 - `shuffleseries_identity_api` on port `5011` (`http://localhost:5011/swagger`)
 - `shuffleseries_catalog_api` on port `5010` (`http://localhost:5010/swagger`) and gRPC HTTP/2 (`h2c`) on port `5012`
 - `shuffleseries_shuffleengine_api` on port `5013` (`http://localhost:5013/swagger`)
-- `shuffleseries_userlibrary_api` on port `5014` (`http://localhost:5014/swagger`)
+- `shuffleseries_userlibrary_api` on port `5014` (`http://localhost:5014/swagger`); its gRPC port stays inside the Docker network
 - `shuffleseries_economy_api` on port `5015` (`http://localhost:5015/swagger`); its gRPC port stays inside the Docker network
 - `shuffleseries_api_gateway` on port `5001` (`http://localhost:5001/swagger`)
 - All backing services connected via `shuffleseries_network`
@@ -636,7 +641,7 @@ ShuffleSeries enforces a strict, multi-tiered testing strategy:
 - **Unit Tests (`ShuffleSeries.Shared.Core.Tests`, `ShuffleSeries.Catalog.Tests`, `ShuffleSeries.Identity.Tests`, `ShuffleSeries.ShuffleEngine.Tests`, `ShuffleSeries.UserLibrary.Tests`, `ShuffleSeries.Economy.Tests`):** Fast, isolated tests for domain entities, validation logic, and CQRS/event handlers.
 - **Architecture Dependency Tests (`ShuffleSeries.ArchitectureTests`):** Universal Architectural Fitness Functions (**139 tests**) via `NetArchTest.Rules` and `MicroserviceArchitectureTestBase` verifying layer boundaries (Domain, Application, Infrastructure, Api), cross-bounded-context isolation, command-validator pairings, aggregate root encapsulation, sealed handlers/validators, and CQRS/DDD conventions across all microservices.
 - **Real Infrastructure Integration Tests (`ShuffleSeries.Catalog.IntegrationTests`, `ShuffleSeries.Identity.IntegrationTests`, `ShuffleSeries.ShuffleEngine.IntegrationTests`, `ShuffleSeries.UserLibrary.IntegrationTests`, `ShuffleSeries.Economy.IntegrationTests`, `ShuffleSeries.ApiGateway.IntegrationTests`):** End-to-end HTTP and event-choreography pipeline tests using `WebApplicationFactory`, real `Testcontainers for .NET` (**PostgreSQL, Redis & RabbitMQ**), `Respawn` and Redis `allowAdmin` database flushes for clean isolation, plus deterministic on-demand outbox/inbox verification.
-- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 6 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, the shuffle card endpoints, and the user library.
+- **Master E2E & Penetration Testing Suite (`e2e_tests/`):** 6 comprehensive black-box E2E and adversarial penetration suites (`300+` checks) through YARP API Gateway covering SSRF, SQLi/Trigram blind fuzzing, BOLA/IDOR, ReDoS/DoS, HTTP Parameter Pollution, JWT Algorithm Confusion, gRPC Cold-Start Cache Warming, live Outbox -> RabbitMQ -> Inbox -> Redis synchronization, the shuffle card endpoints, swipes that spend tickets, and the user library.
 
 ```bash
 # Run all 1,580+ tests across the entire solution

@@ -225,7 +225,7 @@ Sistemde içerik sınıflandırması ve keşfi iki temel eksende (Dual-Taxonomy)
 | **Balayı Hakkı** | Kişi Başına Bir Kez | Adresini doğruladıktan sonra hesabını silip 12 ay içinde aynı e-postayla dönen kullanıcıya balayının kalanı verilmez, günlük bilet başlar. |
 | **E-posta Doğrulama** | İlk 3 Gün Serbest | Doğrulanmayan hesapta 3 gün sonra yalnızca çevirme durur, Listem ve arama çalışır. Doğrulayınca balayı 14 güne tamamlanır; geç doğrulayan gün kaybetmez. Apple ve Google hesapları doğrulanmış sayılır. |
 | **Misafir Oturumu (Guest TTL)** | 30 Gün (Sliding) | Cihazını değiştirmeyen veya silmeyen misafir kullanıcının tercihleri ve biletleri 30 gün boyunca korunur. |
-| **Pas Geçme Soğuma Süresi** | 24 Saat (1 Gün) | Sola kaydırılan içerik 24 saat boyunca aynı kullanıcıya tekrar önerilmez. |
+| **Pas Geçme Soğuma Süresi** | 24 Saat (1 Gün) | Sola kaydırılan içerik 24 saat boyunca aynı kullanıcıya tekrar önerilmez. Kişi başına en yeni 128 içerik tutulur; günde daha fazlasını geçen kullanıcıda en eskiler erken dönebilir. |
 | **Listeye Eklenen İçerik** | Kalıcı Muafiyet | Sağa kaydırılan veya listeye eklenen yapımlar ana rulet havuzundan tamamen çıkarılır. |
 | **Listemden Shuffle Barajı** | Minimum 3 İçerik | İzleyeceklerim listesinde 3'ten az içerik varsa rulet başlatılmaz, boş durum rehberi açılır. |
 | **Katalogdan Silinen İçerik** | Listede Gizlenir | Katalogdan kaldırılan yapım "İzleyeceklerim" ve "İzlediklerim" listelerinde görünmez, sayılmaz; kullanıcının kaydı silinmez. |

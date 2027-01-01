@@ -61,6 +61,8 @@ vault kv put -mount=secret shuffleseries/identity \
 vault kv put -mount=secret shuffleseries/shuffleengine \
   "ConnectionStrings:Database=Host=${POSTGRES_HOST:-postgres};Port=${POSTGRES_PORT:-5432};Database=${POSTGRES_SHUFFLE_DB_NAME:-shuffleseries_shuffle};Username=${POSTGRES_DB_USER:-admin};Password=${POSTGRES_DB_PASSWORD:-SuperSecretSecurePassword2026!!};Maximum Pool Size=30;" \
   "CatalogGrpc:Address=${CATALOG_GRPC_ADDRESS:-http://catalog.api:8081}" \
+  "LibraryGrpc:Address=${LIBRARY_GRPC_ADDRESS:-http://userlibrary.api:8081}" \
+  "EconomyGrpc:Address=${ECONOMY_GRPC_ADDRESS:-http://economy.api:8081}" \
   "Logging:Sinks:File:Path=logs/shuffleengine-.json"
 
 # 6. User Library Service Specific Secrets & Config

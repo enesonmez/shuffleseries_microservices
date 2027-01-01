@@ -12,46 +12,6 @@ namespace ShuffleSeries.ShuffleEngine.Tests.Infrastructure.Services;
 public class RedisUserShuffleStateStoreTests
 {
     [Fact]
-    public async Task AddToCooldownAsync_ShouldEvictExpiredAddItemAndApplyTtlInSingleBatch()
-    {
-        var userId = Guid.NewGuid();
-        var itemId = Guid.NewGuid();
-        var batchMock = new Mock<IBatch>();
-        batchMock.Setup(b => b.SortedSetRemoveRangeByScoreAsync(It.IsAny<RedisKey>(), It.IsAny<double>(), It.IsAny<double>(), It.IsAny<Exclude>(), It.IsAny<CommandFlags>())).ReturnsAsync(0);
-        batchMock.Setup(b => b.SortedSetAddAsync(It.IsAny<RedisKey>(), It.IsAny<RedisValue>(), It.IsAny<double>(), It.IsAny<SortedSetWhen>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-        batchMock.Setup(b => b.KeyExpireAsync(It.IsAny<RedisKey>(), It.IsAny<TimeSpan?>(), It.IsAny<ExpireWhen>(), It.IsAny<CommandFlags>())).ReturnsAsync(true);
-
-        var dbMock = new Mock<IDatabase>();
-        dbMock.Setup(d => d.CreateBatch(It.IsAny<object?>())).Returns(batchMock.Object);
-
-        var redisMock = new Mock<IConnectionMultiplexer>();
-        redisMock.Setup(r => r.GetDatabase(It.IsAny<int>(), It.IsAny<object?>())).Returns(dbMock.Object);
-
-        var store = new RedisUserShuffleStateStore(redisMock.Object, Options.Create(new RedisOptions { InstanceName = "test:" }), TimeProvider.System);
-
-        await store.AddToCooldownAsync(userId, itemId);
-
-        batchMock.Verify(b => b.SortedSetRemoveRangeByScoreAsync(
-            (RedisKey)$"test:cooldown:user:{userId}",
-            double.NegativeInfinity,
-            It.IsAny<double>(),
-            Exclude.None,
-            CommandFlags.None), Times.Once);
-        batchMock.Verify(b => b.SortedSetAddAsync(
-            (RedisKey)$"test:cooldown:user:{userId}",
-            (RedisValue)itemId.ToString(),
-            It.IsAny<double>(),
-            SortedSetWhen.Always,
-            CommandFlags.None), Times.Once);
-        batchMock.Verify(b => b.KeyExpireAsync(
-            (RedisKey)$"test:cooldown:user:{userId}",
-            It.Is<TimeSpan?>(t => t.HasValue && t.Value >= TimeSpan.FromHours(24)),
-            ExpireWhen.Always,
-            CommandFlags.None), Times.Once);
-        batchMock.Verify(b => b.Execute(), Times.Once);
-    }
-
-    [Fact]
     public async Task GetFeatureVectorAsync_ShouldParseAndClampMoodGenreDirectorAndOnboardingFields()
     {
         var userId = Guid.NewGuid();

@@ -16,11 +16,15 @@ public sealed class GetShuffleCardsQueryHandler(
     ShuffleCardDealer dealer,
     TimeProvider timeProvider)
 {
-    public Task<ShuffleCardsResponse> Handle(GetShuffleCardsQuery query, CancellationToken cancellationToken) =>
-        storeGuard.ExecuteAsync(
+    public async Task<ShuffleCardsResponse> Handle(GetShuffleCardsQuery query, CancellationToken cancellationToken)
+    {
+        var response = await storeGuard.ExecuteAsync(
             token => DealAsync(query, token),
             () => DealFromShowcase(query),
             cancellationToken);
+        ShuffleCardMetrics.CountDrawn(response.Cards.Count);
+        return response;
+    }
 
     private async Task<ShuffleCardsResponse> DealAsync(GetShuffleCardsQuery query, CancellationToken cancellationToken)
     {

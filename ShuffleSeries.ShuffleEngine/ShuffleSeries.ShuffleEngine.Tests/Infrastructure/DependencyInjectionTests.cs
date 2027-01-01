@@ -30,5 +30,8 @@ public class DependencyInjectionTests
         services.Any(s => s.ServiceType == typeof(ICatalogSyncGrpcClient)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IShuffleCacheWarmingService)).Should().BeTrue();
         services.Any(s => s.ServiceType == typeof(IInboxIdempotencyService)).Should().BeTrue();
+        services.Any(s => s.ServiceType == typeof(ILibraryClient)).Should().BeTrue();
+        services.Any(s => s.ServiceType == typeof(ITicketClient)).Should().BeTrue();
+        services.Any(s => s.ServiceType == typeof(IShuffleOutbox)).Should().BeTrue();
     }
 }

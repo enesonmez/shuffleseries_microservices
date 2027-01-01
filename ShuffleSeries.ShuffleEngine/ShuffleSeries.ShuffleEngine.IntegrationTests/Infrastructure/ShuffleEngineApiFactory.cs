@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Npgsql;
 using Respawn;
+using ShuffleSeries.Shared.Core.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
@@ -48,6 +49,10 @@ public class ShuffleEngineApiFactory : WebApplicationFactory<Program>, IAsyncLif
     private Respawner _respawner = default!;
 
     public FakeCatalogSyncGrpcClient FakeCatalogClient { get; } = new();
+
+    public FakeLibraryClient FakeLibrary { get; } = new();
+
+    public FakeTicketClient FakeTickets { get; } = new();
 
     public IConnectionMultiplexer Redis => _redisConnection;
 
@@ -113,8 +118,17 @@ public class ShuffleEngineApiFactory : WebApplicationFactory<Program>, IAsyncLif
             }
 
             services.AddScoped<EnsureShuffleCacheWarmJob>();
+            services.AddScoped<ProcessOutboxMessagesJob>();
             services.RemoveAll<ICatalogSyncGrpcClient>();
             services.AddSingleton<ICatalogSyncGrpcClient>(FakeCatalogClient);
+            services.RemoveAll<ILibraryClient>();
+            services.AddSingleton<ILibraryClient>(FakeLibrary);
+            services.RemoveAll<ITicketClient>();
+            services.AddSingleton<ITicketClient>(sp =>
+            {
+                FakeTickets.AccessToken = sp.GetRequiredService<IAccessTokenContext>();
+                return FakeTickets;
+            });
         });
     }
 
@@ -134,6 +148,8 @@ public class ShuffleEngineApiFactory : WebApplicationFactory<Program>, IAsyncLif
     public async Task ResetStateAsync()
     {
         FakeCatalogClient.ResetToSeedCatalog();
+        FakeLibrary.SavedTitles = [];
+        FakeTickets.Reset();
         ((ShuffleCandidateIndex)Services.GetRequiredService<IShuffleCandidateIndex>()).Clear();
 
         if (_dbConnection != default!)

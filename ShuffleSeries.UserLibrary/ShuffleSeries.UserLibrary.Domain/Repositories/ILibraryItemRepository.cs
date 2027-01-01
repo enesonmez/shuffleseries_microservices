@@ -19,6 +19,9 @@ public interface ILibraryItemRepository : IRepository
         int pageSize,
         CancellationToken cancellationToken = default);
 
+    /// <summary>The ids of everything the user has saved, in no particular order.</summary>
+    Task<IReadOnlyList<(Guid MediaId, LibraryStatus Status)>> GetMediaIdsAsync(Guid userId, CancellationToken cancellationToken = default);
+
     /// <summary>Permanently deletes the row, but only while it is in the given list.</summary>
     Task RemoveAsync(Guid userId, Guid mediaId, LibraryStatus status, CancellationToken cancellationToken = default);
 

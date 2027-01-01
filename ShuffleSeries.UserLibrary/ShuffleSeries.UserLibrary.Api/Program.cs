@@ -12,6 +12,7 @@ using ShuffleSeries.Shared.Core.Web.Messaging;
 using ShuffleSeries.Shared.Core.Web.Observability;
 using ShuffleSeries.Shared.Core.Web.Swagger;
 using ShuffleSeries.UserLibrary.Api.Endpoints;
+using ShuffleSeries.UserLibrary.Api.Grpc;
 using ShuffleSeries.UserLibrary.Application;
 using ShuffleSeries.UserLibrary.Infrastructure;
 using ShuffleSeries.UserLibrary.Infrastructure.Persistence;
@@ -57,6 +58,8 @@ builder.Services.AddSharedCors(builder.Configuration);
 builder.Services.AddSharedExceptionHandling();
 builder.Services.AddSharedLocalization();
 
+builder.Services.AddGrpc();
+
 var app = builder.Build();
 
 app.UseSharedCorrelation();
@@ -74,6 +77,7 @@ if (app.Environment.IsDevelopment())
 }
 
 app.MapLibraryEndpoints();
+app.MapGrpcService<LibraryGrpcService>().RequireAuthorization();
 
 // JasperFx command line: plain start runs the host, "codegen write" regenerates Internal/Generated
 return await app.RunJasperFxCommands(args);

@@ -21,7 +21,7 @@ public class ShuffleCardDealerTests
         _poolStore
             .Setup(x => x.GetMediaByIdsAsync(It.IsAny<IReadOnlyList<Guid>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((IReadOnlyList<Guid> ids, CancellationToken _) => [.. ids.Select(id => TestSnapshots.Movie(id, ("en", "Title")))]);
-        _dealer = new ShuffleCardDealer(_poolStore.Object, _userState.Object);
+        _dealer = new ShuffleCardDealer(_poolStore.Object, _userState.Object, new TestLibraryClient());
     }
 
     [Fact]
@@ -57,6 +57,19 @@ public class ShuffleCardDealerTests
         var response = await _dealer.DealAsync(Deal([passed, held, fresh], count: 5, excludeIds: [held.Id]), CancellationToken.None);
 
         response.Cards.Should().ContainSingle().Which.Id.Should().Be(fresh.Id);
+    }
+
+    [Fact]
+    public async Task DealAsync_ShouldNotDealSavedTitles_AndStillTreatTheDeckAsTheFirstOne()
+    {
+        var saved = TestCandidates.Create(rating: 8.8, votes: 500_000);
+        var proven = TestCandidates.Create(rating: 8.8, votes: 500_000);
+        ShuffleCandidate[] pool = [saved, proven, .. Enumerable.Range(0, 50).Select(_ => TestCandidates.Create(rating: 7.3, votes: 500_000))];
+        var dealer = new ShuffleCardDealer(_poolStore.Object, _userState.Object, new TestLibraryClient(saved.Id));
+
+        var response = await dealer.DealAsync(Deal(pool, count: 1), CancellationToken.None);
+
+        response.Cards.Should().ContainSingle().Which.Id.Should().Be(proven.Id);
     }
 
     [Fact]

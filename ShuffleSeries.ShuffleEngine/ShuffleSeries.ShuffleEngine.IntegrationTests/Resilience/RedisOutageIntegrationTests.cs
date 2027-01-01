@@ -48,6 +48,11 @@ public class RedisOutageIntegrationTests(ShuffleEngineApiFactory factory)
             stopwatch.Elapsed.Should().BeLessThan(TimeSpan.FromMilliseconds(500));
             (await Client.GetAsync($"/api/shuffle/similar/{Guid.NewGuid()}?country=TR")).StatusCode.Should().Be(HttpStatusCode.NotFound);
 
+            // The card cannot be held back now, but it still has to be paid for
+            var swipe = new { idempotencyKey = Guid.NewGuid(), mediaId = Seed.SeedMovieInceptionId, action = 1, newCardShown = true };
+            (await Client.PostAsJsonAsync("/api/shuffle/swipe-action", swipe)).StatusCode.Should().Be(HttpStatusCode.OK);
+            Factory.FakeTickets.SpentKeys.Should().Equal(swipe.idempotencyKey);
+
             await scope.ServiceProvider.GetRequiredService<IMessageBus>()
                 .EndpointFor(new Uri($"rabbitmq://queue/{ShuffleEngine.Infrastructure.DependencyInjection.InboundQueueName}"))
                 .SendAsync(new UserSubscribedEvent(Guid.NewGuid(), subscriberId, "monthly", DateTime.UtcNow.AddDays(30), DateTime.UtcNow));
