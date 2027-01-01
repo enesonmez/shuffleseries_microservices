@@ -68,6 +68,7 @@ public static class OpenTelemetryExtensions
             .WithMetrics(metrics =>
             {
                 metrics
+                    .AddMeter("ShuffleSeries.*") // the services' own meters
                     .AddAspNetCoreInstrumentation()
                     .AddHttpClientInstrumentation();
 

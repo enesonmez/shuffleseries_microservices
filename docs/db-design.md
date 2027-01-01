@@ -628,7 +628,7 @@ flowchart LR
 | `shuffle:idx:{platform\|mood\|genre}:{id}:*` | `SET` | `24s + jitter(0..300s)` | $O(1)$ taksonomi ve platform kesişim indeksleri |
 | `shuffle:idx:series:{seriesId}:episodes` | `SET` | `24s + jitter(0..300s)` | Diziye bağlı bağımsız bölümler (Cascade silme ve dizi içi rulet) |
 | `shuffle:meta:warmed:v3` | `STRING` | `12s + jitter(0..300s)` | Havuz ısınma işaretçisi (havuzlardan 12 saat önce düşerek kesintisiz yenileme tetikler) |
-| `cooldown:user:{userId}` | `ZSET` | `24s + jitter(0..120s)` | `score = expiresAtUnixSeconds` ile öğe bazlı 24 saatlik pas geçme soğuma seti |
+| `cooldown:user:{userId}` | `ZSET` | `24s + jitter(0..120s)` | `score = expiresAtUnixSeconds` ile öğe bazlı 24 saatlik soğuma seti; ekrandan giden her kart yazılır, en yeni 128 kayıt kalır (`listpack`, 6 KB) |
 | `shuffle:user:{userId}:affinity` | `HASH` | `30g + jitter(0..300s)` | Lua ile `[-0.80, +1.50]` aralığında sınırlandırılmış kullanıcı ilgi vektörü |
 | `shuffle:user:{userId}:entitlement` | `HASH` | Abonelik süresi + jitter | `occurredAtTicks` korumalı milisaniyelik VIP/Premium yetki önbelleği |
 

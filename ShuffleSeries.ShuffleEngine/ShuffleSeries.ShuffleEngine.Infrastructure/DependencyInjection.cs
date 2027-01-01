@@ -10,6 +10,8 @@ using ShuffleSeries.ShuffleEngine.Application.Common.Interfaces;
 using ShuffleSeries.ShuffleEngine.Infrastructure.BackgroundJobs;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Configuration;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Grpc.Catalog;
+using ShuffleSeries.ShuffleEngine.Infrastructure.Grpc.Library;
+using ShuffleSeries.ShuffleEngine.Infrastructure.Grpc.Tickets;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Persistence;
 using ShuffleSeries.ShuffleEngine.Infrastructure.Services;
 using Wolverine;
@@ -56,6 +58,13 @@ public static class DependencyInjection
         services.AddScoped<ICatalogSyncGrpcClient, CatalogSyncGrpcClient>();
         services.AddScoped<IShuffleCacheWarmingService, ShuffleCacheWarmingService>();
 
+        services.AddUserFacingGrpcClient<LibraryGrpc.LibraryGrpcClient>(configuration, "LibraryGrpc:Address");
+        services.AddResiliencePipeline(LibraryClient.PipelineName, LibraryClient.Configure);
+        services.AddScoped<ILibraryClient, LibraryClient>();
+        services.AddUserFacingGrpcClient<TicketGrpc.TicketGrpcClient>(configuration, "EconomyGrpc:Address");
+        services.AddScoped<ITicketClient, TicketClient>();
+        services.AddScoped<IShuffleOutbox, ShuffleOutbox>();
+
         // Autonomous Cold-Start & Self-Healing Cache Warming Quartz Job
         services.AddQuartz(configure =>
         {
@@ -68,6 +77,16 @@ public static class DependencyInjection
                         .StartNow()
                         .WithSimpleSchedule(schedule =>
                             schedule.WithIntervalInMinutes(5)
+                                .RepeatForever()));
+
+            var outboxJobKey = new JobKey(nameof(ProcessOutboxMessagesJob));
+
+            configure.AddJob<ProcessOutboxMessagesJob>(outboxJobKey)
+                .AddTrigger(trigger =>
+                    trigger.ForJob(outboxJobKey)
+                        .WithIdentity($"{nameof(ProcessOutboxMessagesJob)}-Trigger")
+                        .WithSimpleSchedule(schedule =>
+                            schedule.WithIntervalInSeconds(10)
                                 .RepeatForever()));
         });
 
@@ -83,6 +102,28 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>For calls a user waits for. How long they may take in all is the deadline that the caller sets.</summary>
+    private static void AddUserFacingGrpcClient<TClient>(this IServiceCollection services, IConfiguration configuration, string addressKey)
+        where TClient : class =>
+        services.AddGrpcClient<TClient>(options =>
+            {
+                options.Address = new Uri(configuration[addressKey]
+                    ?? throw new InvalidOperationException($"{addressKey} is missing from configuration."));
+            })
+            // The default grows to 2 minutes, during which calls fail although the service is back
+            .ConfigureChannel(options => options.MaxReconnectBackoff = TimeSpan.FromSeconds(2))
+            .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+            {
+                EnableMultipleHttp2Connections = true,
+                PooledConnectionIdleTimeout = TimeSpan.FromMinutes(5)
+            })
+            .AddStandardResilienceHandler(options =>
+            {
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+                options.Retry.MaxRetryAttempts = 1;
+                options.Retry.Delay = TimeSpan.FromMilliseconds(200);
+            });
 
     public static void AddShuffleEngineMessagingTransport(this WolverineOptions opts, IConfiguration configuration)
     {

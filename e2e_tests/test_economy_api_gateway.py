@@ -2,7 +2,7 @@
 """
 ShuffleSeries Economy & API Gateway End-to-End Test Suite (Task 8.1)
 Tests ticket balances and rules through the YARP API Gateway (http://localhost:5001) with real accounts from Identity.
-Spending is internal gRPC and is covered by the integration tests until the Shuffle Engine uses it (Task 4.2b).
+Spending goes through the Shuffle Engine and is tested in test_shuffle_engine_api_gateway.py.
 """
 
 import json

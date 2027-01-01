@@ -43,6 +43,19 @@ internal sealed class LibraryItemRepository(UserLibraryDbContext context) : ILib
         return ([.. rows.Select(x => new LibraryEntry(x.Item, x.Media))], totalCount);
     }
 
+    // shortcut: reads the whole library for every deck of cards, fine for thousands of titles. Cache it in the caller if users save more.
+    public async Task<IReadOnlyList<(Guid MediaId, LibraryStatus Status)>> GetMediaIdsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var rows = await context.LibraryItems.AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .Select(x => new { x.MediaId, x.Status })
+            .ToListAsync(cancellationToken);
+
+        return rows.ConvertAll(x => (x.MediaId, x.Status));
+    }
+
     public Task RemoveAsync(Guid userId, Guid mediaId, LibraryStatus status, CancellationToken cancellationToken = default) =>
         context.LibraryItems
             .Where(x => x.UserId == userId && x.MediaId == mediaId && x.Status == status)

@@ -4,6 +4,10 @@ public static class ShuffleDomainConstants
 {
     public const double SafetyNetMinRating = 7.5;
     public const int CooldownHours = 24;
+
+    /// <summary>Redis keeps a sorted set of up to 128 entries packed: 6 KB per user. One entry more and it takes three times that.</summary>
+    public const int MaxCooldownTitles = 128;
+
     public const int AffinityRetentionDays = 30;
 
     public const double DoubleThumbsUpBoost = 0.30;

@@ -163,6 +163,7 @@ Kullanıcı girişlerinin, sosyal kimlik doğrulamanın ve sistem trafiğinin y�
 * [ ] Task 3.7: TMDB İçerik Aktarımı (Bağımlılık: Task 3.6, TMDB anahtarı)
   * Hizmet verilen ülkelerdeki popüler film ve dizilerin günlük aktarımı; yalnızca değişen alanların yazılması, en geç 6 ayda bir yenileme.
   * Bir yapımın bütün ülke bağlantılarının tek kayıtta yazılması; bağlantı başına ayrı istek yüz binlerce olay üretir.
+  * Ön koşul: `LibraryGrpc.GetSavedTitles` kimlikleri metin yerine 16 baytlık ham veri olarak dönmeli ve yeniden ölçülmeli. 5.000 yapımlık listede kart hızı altıda bire iner; 20.000'de yük altında 1 saniye aşılır, listedeki yapımlar yeniden çıkar ve devre kesici muafiyeti herkes için geçici olarak kapatabilir.
   * Karar gerekli: TMDB, içeriğin platformdaki doğrudan adresini vermez, yalnızca hangi platformda olduğunu verir. Doğrudan adresin nereden alınacağı göreve başlamadan seçilir; yoksa "İzle" platformun ana sayfasını açar. Bu veri için JustWatch kaynak gösterilir ([TMDB](https://developer.themoviedb.org/reference/movie-watch-providers)).
   * Her ülkenin eksik platformlarının eklenmesi, ruh hallerinin tür ve anahtar kelime kurallarıyla atanması, rulet eşiklerinin TMDB oy sayılarına göre ayarlanması.
   * Film serileri (PRD 6.2, Seri Film Kuralı):
@@ -197,16 +198,16 @@ Sistemin en çok trafik alacak ana damarının performans, esneklik ve oyunlaşt
     * 3. Ağırlıklı Rastgele Seçim: Softmax ile iki katman; %75 ana havuz, %25 gizli cevher (ağırlıklı puan >= 7.0, oy < 50.000).
   * Soğuk Başlangıç: Oyu, cooldown'ı ve elinde kartı olmayan kullanıcının ilk destesi yalnızca "Güvenli Başyapıtlar Havuzu"ndan gelir.
   * Sıfır Sonuç Durumu: Aday kalmadığında boş liste ile birlikte, katalogda en çok birlikte geçen ruh hali ve diğer platformlardaki kart sayısı önerilir.
-* [ ] Task 4.2b: Swipe Arenası, Bilet Doğrulaması ve Listemden Shuffle (Bağımlılık: Task 7.1, 8.1; `my-list` için 7.2)
-  * POST /api/shuffle/swipe-action (idempotency anahtarı ile): Swipe Arenası aksiyon yönetimi:
-    * Bilet, kart çekilirken değil gösterilirken düşer: gösterilen her yeni kart 1 bilet. Önden çekilip hiç gösterilmeyen kart ve ardından yeni kart gelmeyen pas geçme ücretsizdir. Pas geçilen içerik 24 saatlik Cooldown'a alınır.
-    * Bilet, ticket servisine gRPC ile anında düşülür (Task 8.1). Mobil kartı bekletmeden gösterir, isteği arka planda gönderir; yanıt güncel bakiyeyi taşır, bakiye sıfırsa kıtlık kancası yanıtı döner.
-    * Mobil bekleyen istekleri sırayla gönderir, aynı anda değil. Aynı cüzdana çakışan istekler doğru sonuç verir ama yeniden çalışır ve hata logu üretir.
-    * Sağa kaydırmada (Listeme Ekle) bilet düşmemesi (0 bilet); içeriğin rulet havuzundan kalıcı çıkarılması ve platform derin bağlantılı ("Hemen İzle" Deep Link) yanıt dönülmesi.
-    * Yanıtta tek bağlantı değil, içeriğin o ülkedeki bütün platformları döner; hangisinin açılacağını istemci seçer (PRD 10, Birden Fazla Platform).
-    * Her swipe eyleminde asenkron olarak ShuffleSwipedEvent fırlatılması (Tüketen: History & Analytics; bilet bu olayla düşülmez).
-  * Bilet bakiyesinin (veya Premium sınırsızlık durumunun) harcama anında sunucuda doğrulanması. Mobil, kartı son bildiği bakiyeye göre gösterir.
-  * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan kalıcı muafiyeti.
+* [x] Task 4.2b: Swipe Arenası ve Bilet Harcama
+  * POST /api/shuffle/swipe-action (idempotency anahtarı ile): kart ucu değil, bildirim ucudur. Ekrandan giden kartı, ne yapıldığını (geçildi, listeye eklendi, izlendi) ve yerine yeni kart gelip gelmediğini alır.
+    * Bilet, kart çekilirken değil gösterilirken düşer: gösterilen her yeni kart 1 bilet. Önden çekilip hiç gösterilmeyen kart ve ardından yeni kart gelmeyen pas geçme ücretsizdir.
+    * Bilet, ticket servisine gRPC ile anında düşülür; yanıt güncel bakiyeyi taşır. Bilet yoksa yanıt yine 200'dür ve `ticket.spent` `false` olur (Kıtlık Kancası). Servise ulaşılamazsa `503 TICKETS_UNAVAILABLE`; aynı anahtarla tekrar güvenlidir.
+    * Mobil kartı bekletmeden gösterir, istekleri arka planda sırayla gönderir. Aynı cüzdana çakışan istekler doğru sonuç verir ama yeniden çalışır ve hata logu üretir.
+    * Karar (01.01.2027): Sağa kaydırmada içeriği listeye mobil ekler (`POST /api/library/watchlist`); `swipe-action` bilet düşmez, platform bağlantılarını tekrar dönmez. Kart yanıtı o ülkedeki bütün platformları zaten taşır (PRD 10, Birden Fazla Platform).
+    * Ekrandan giden her kart 24 saatlik Cooldown'a girer; kullanıcı başına en yeni 128 kayıt tutulur (kullanıcı başına 6 KB; fazlası eskiden başlayarak erken döner).
+    * Her swipe için outbox üzerinden `ShuffleSwipedEvent` yayınlanır (Tüketen: History & Analytics, Task 9.1; bilet bu olayla düşülmez). Kartta kalma süresi olayda yoktur, Task 9.1'de kararlaştırılır.
+  * Kütüphanedeki yapımların ("İzleyeceklerim", "İzlediklerim") rulet havuzundan muafiyeti: kart çekilirken Library'den gRPC ile okunur (`LibraryGrpc.GetSavedTitles`). Library'ye ulaşılamazsa kart yine gelir, muafiyet o istekte uygulanmaz.
+* [ ] Task 4.2c: Listemden Shuffle ve Seri Film Kuralı (Bağımlılık: `my-list` için Task 7.2, seri kuralı için Task 3.7)
   * Seri Film Kuralı (PRD 6.2; Bağımlılık: Task 3.7'deki seri verisi):
     * Sıralı seride yalnızca sıradaki filmin aday olması. Bunun için kütüphane bilgisi "izledi" ve "listesinde" olarak ayrı gelir.
     * Bağımsız seride bütün filmlerin aday olması ve olasılığın serideki film sayısına bölünmesi (Bölüm Ruleti'ndeki `SeriesPoolSize` yöntemi).
@@ -272,7 +273,7 @@ Kullanıcıların "İzleyeceklerim" ve "İzlediklerim" arşivlerini, alt kategor
   * POST /api/library/watched: İçeriği "İzlediklerim" sekmesine taşıma (Liste içi sağa kaydırma eylemi) veya doğrudan izlendi olarak kaydetme.
   * DELETE /api/library/watched/{mediaId}: İçeriği "İzlediklerim" sekmesinden çıkarma / silme.
   * GET /api/library/watched?type={all|movies|series|episodes}&page=&pageSize=: "İzlediklerim" sekmesi listesi.
-  * "Listemden Shuffle" (FAB) tetiklenmeden önce listede minimum 3 içerik kontrolü ve 3'ten az ise boş durum rehberliği. İzleyeceklerim yanıtındaki `itemsNeededForShuffle` eksik sayıyı verir; çevirmeyi engelleyen kontrol Task 4.2b'dedir.
+  * "Listemden Shuffle" (FAB) tetiklenmeden önce listede minimum 3 içerik kontrolü ve 3'ten az ise boş durum rehberliği. İzleyeceklerim yanıtındaki `itemsNeededForShuffle` eksik sayıyı verir; çevirmeyi engelleyen kontrol Task 4.2c'dedir.
   * Liste satırları, kaydedilen içeriğin yerel kopyasından gelir: ilk kayıtta Catalog'dan gRPC ile okunur, `Media*` ve `Episode*` olaylarıyla güncellenir. Catalog'dan silinen içerik listede gizlenir.
   * UserAccountDeletedEvent: Kullanıcı hesabını sildiğinde kütüphane verilerinin kalıcı olarak temizlenmesi (Task 7.2'den alındı).
 * [ ] Task 7.2: 3 Durumlu Oylama Sistemi ve Event-Driven Entegrasyon
@@ -377,6 +378,7 @@ Temelde atılan enstrümantasyon (Task 1.9) verilerinin merkezi dashboard'lar ve
 * [ ] Task 10.1: Prometheus & Grafana Dashboard'ları (Metrikler)
   * Prometheus üzerinden mikroservislerin `/metrics` endpoint'lerinin pull edilmesi ve scrape konfigürasyonlarının yapılması.
   * Grafana üzerinde SLO/SLA, latency (p95, p99), HTTP 5xx hata oranları, bellek/CPU tüketimi ve business metriklerini gösteren dashboard'ların tasarlanması.
+  * Bilet kaçağı paneli: `shuffle.cards.drawn` / `shuffle.cards.shown` oranı (sayaçlar Task 4.2b'de eklendi). Kart çekme sınırına bu ölçüme bakılarak karar verilir.
   * Kritik eşik aşımlarında (hata oranı > %1, p99 > 1s) Slack / E-posta uyarı mekanizmasının (AlertManager) kurulması.
 * [ ] Task 10.2: Jaeger / Tempo Dağıtık İzleme Paneli (Distributed Tracing UI)
   * OTLP ile toplanan trace verilerinin Jaeger / Grafana Tempo üzerinde görselleştirilmesi.

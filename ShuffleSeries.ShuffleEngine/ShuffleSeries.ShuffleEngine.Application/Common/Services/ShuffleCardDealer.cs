@@ -11,7 +11,7 @@ namespace ShuffleSeries.ShuffleEngine.Application.Common.Services;
 /// <summary>
 /// Turns a filtered pool into localized cards for one user. Reads only: tickets and cooldowns change when a card is swiped.
 /// </summary>
-public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleStateStore userStateStore)
+public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleStateStore userStateStore, ILibraryClient library)
 {
     // The in-process index may still list a title that was deleted seconds ago, so a few extra cards are drawn.
     private const int SpareCards = 2;
@@ -20,15 +20,18 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
     {
         var cooldownTask = userStateStore.GetActiveCooldownIdsAsync(deal.UserId, cancellationToken);
         var tastesTask = userStateStore.GetFeatureVectorAsync(deal.UserId, cancellationToken);
-        await Task.WhenAll(cooldownTask, tastesTask);
+        var savedTask = library.GetSavedTitleIdsAsync(cancellationToken);
+        await Task.WhenAll(cooldownTask, tastesTask, savedTask);
         var tastes = await tastesTask;
 
         var excludedIds = new HashSet<Guid>(deal.Filter.ExcludedIds);
         excludedIds.UnionWith(await cooldownTask);
-        var filter = deal.Filter with { ExcludedIds = excludedIds };
 
-        // Cold start (PRD 6.3): the very first deck comes from proven titles only.
+        // Cold start (PRD 6.3): the very first deck comes from proven titles only. Saved titles do not end it.
         var isFirstDeck = excludedIds.Count == 0 && !tastes.HasRatings;
+
+        excludedIds.UnionWith(await savedTask);
+        var filter = deal.Filter with { ExcludedIds = excludedIds };
         var drawn = isFirstDeck ? Draw(deal, filter with { SafetyNetOnly = true }, tastes) : [];
         if (drawn.Count < deal.Count)
         {
@@ -40,7 +43,7 @@ public sealed class ShuffleCardDealer(IShufflePoolStore poolStore, IUserShuffleS
     }
 
     /// <summary>
-    /// Deals from what this pod remembers. Filters still apply, but cooldown and tastes live in the store and are skipped.
+    /// Deals from what this pod remembers. Filters still apply, but cooldown, tastes and saved titles are skipped.
     /// </summary>
     public static ShuffleCardsResponse DealFromShowcase(ShuffleDeal deal, IReadOnlyList<ShuffleShowcase> showcases)
     {

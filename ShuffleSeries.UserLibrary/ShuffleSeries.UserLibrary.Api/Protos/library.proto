@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+option csharp_namespace = "ShuffleSeries.UserLibrary.Api.Grpc";
+
+package library.v1;
+
+// Send the user's own access token as "authorization: Bearer ...". The user comes from it.
+service LibraryGrpc {
+  // Every title the user has saved, so that the roulette does not deal it again.
+  rpc GetSavedTitles (GetSavedTitlesRequest) returns (GetSavedTitlesResponse);
+}
+
+message GetSavedTitlesRequest {
+}
+
+// A title is never in both lists
+message GetSavedTitlesResponse {
+  repeated string watchlist_ids = 1;
+  repeated string watched_ids = 2;
+}

@@ -29,6 +29,8 @@
 
     <ItemGroup>
         <Protobuf Include="Protos\catalog.proto" GrpcServices="Client" Access="Internal" />
+        <Protobuf Include="Protos\library.proto" GrpcServices="Client" Access="Internal" />
+        <Protobuf Include="Protos\tickets.proto" GrpcServices="Client" Access="Internal" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,11 +1,15 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
+using Microsoft.AspNetCore.Mvc;
 using ShuffleSeries.Shared.Core.Domain.Constants;
 using ShuffleSeries.Shared.Core.Web.Extensions;
 using ShuffleSeries.ShuffleEngine.Api.Contracts.Requests.Recommendations;
+using ShuffleSeries.ShuffleEngine.Api.Contracts.Requests.Swipes;
 using ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetShuffleCards;
 using ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Queries.GetSimilarCards;
 using ShuffleSeries.ShuffleEngine.Application.Features.Recommendations.Responses;
+using ShuffleSeries.ShuffleEngine.Application.Features.Swipes.Commands.RecordSwipe;
+using ShuffleSeries.ShuffleEngine.Application.Features.Swipes.Responses;
 using ShuffleSeries.ShuffleEngine.Domain.Enums;
 using Wolverine;
 
@@ -134,6 +138,27 @@ public static class ShuffleEndpoints
             .WithName("ShuffleVipWeekend")
             .WithSummary("Draws guaranteed masterpieces for Premium members.")
             .ProducesCards();
+
+        group.MapPost("/swipe-action", async (
+                [FromBody] SwipeActionRequest request,
+                ClaimsPrincipal user,
+                IMessageBus bus,
+                CancellationToken ct) =>
+            {
+                var command = new RecordSwipeCommand(
+                    user.GetUserId(),
+                    request.IdempotencyKey,
+                    request.MediaId,
+                    request.Action,
+                    request.NewCardShown);
+                return Results.Ok(await bus.InvokeAsync<SwipeActionResponse>(command, ct));
+            })
+            .WithName("SwipeAction")
+            .WithSummary("Reports a swipe. Takes one ticket when a new card was shown. Safe to repeat with the same key.")
+            .Produces<SwipeActionResponse>(StatusCodes.Status200OK)
+            .ProducesValidationProblem()
+            .ProducesSecurityAndErrorProblems()
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
     }
 
     private static GetShuffleCardsQuery CreateQuery(

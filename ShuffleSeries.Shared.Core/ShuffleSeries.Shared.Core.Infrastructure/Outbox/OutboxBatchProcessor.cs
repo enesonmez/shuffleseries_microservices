@@ -21,6 +21,7 @@ public static class OutboxBatchProcessor
     private static long _lastPurgeTicks;
     private static readonly long _purgeIntervalTicks = TimeSpan.FromHours(1).Ticks;
 
+    /// <summary>Publishes the pending messages batch by batch until none is left, RabbitMQ is down or a message fails.</summary>
     public static async Task ProcessBatchAsync(
         DbContext dbContext,
         Assembly domainAssembly,
@@ -37,26 +38,37 @@ public static class OutboxBatchProcessor
         ArgumentNullException.ThrowIfNull(publishDelegate);
 
         var effectiveOptions = options ?? OutboxBatchOptions.Default;
-        var outboxSet = dbContext.Set<OutboxMessage>();
 
+        while (await PublishNextBatchAsync(dbContext, domainAssembly, timeProvider, logger, publishDelegate, effectiveOptions, cancellationToken))
+        {
+            dbContext.ChangeTracker.Clear();
+        }
+
+        await TryPurgeProcessedMessagesAsync(dbContext, timeProvider, effectiveOptions.RetentionDays, logger, cancellationToken);
+    }
+
+    /// <summary>
+    /// True when more messages may be waiting. False after a failed message: it keeps the pause between its retries.
+    /// </summary>
+    private static async Task<bool> PublishNextBatchAsync(
+        DbContext dbContext,
+        Assembly domainAssembly,
+        TimeProvider timeProvider,
+        ILogger logger,
+        Func<IDomainEvent, OutboxMessage, CancellationToken, Task<string>> publishDelegate,
+        OutboxBatchOptions options,
+        CancellationToken cancellationToken)
+    {
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var messages = await outboxSet
+        var messages = await dbContext.Set<OutboxMessage>()
             .FromSqlInterpolated($@"
                 SELECT * FROM ""OutboxMessages""
-                WHERE ""ProcessedOnUtc"" IS NULL AND ""RetryCount"" < {effectiveOptions.MaxRetries}
+                WHERE ""ProcessedOnUtc"" IS NULL AND ""RetryCount"" < {options.MaxRetries}
                 ORDER BY ""OccurredOnUtc""
-                LIMIT {effectiveOptions.BatchSize}
+                LIMIT {options.BatchSize}
                 FOR UPDATE SKIP LOCKED")
             .ToListAsync(cancellationToken);
-
-        if (messages.Count == 0)
-        {
-            await transaction.CommitAsync(cancellationToken);
-
-            await TryPurgeProcessedMessagesAsync(dbContext, timeProvider, effectiveOptions.RetentionDays, logger, cancellationToken);
-            return;
-        }
 
         try
         {
@@ -76,7 +88,7 @@ public static class OutboxBatchProcessor
 
         await transaction.CommitAsync(cancellationToken);
 
-        await TryPurgeProcessedMessagesAsync(dbContext, timeProvider, effectiveOptions.RetentionDays, logger, cancellationToken);
+        return messages.Count == options.BatchSize && messages.TrueForAll(m => m.ProcessedOnUtc is not null);
     }
 
     private static async Task ProcessSingleMessageAsync(

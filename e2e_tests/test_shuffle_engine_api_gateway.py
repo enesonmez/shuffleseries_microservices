@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-ShuffleSeries Shuffle Engine & API Gateway End-to-End Test Suite (Task 4.1, 4.2a)
+ShuffleSeries Shuffle Engine & API Gateway End-to-End Test Suite (Task 4.1, 4.2a, 4.2b)
 Tests Shuffle Engine infrastructure, Cold-Start Cache Warming via Catalog gRPC,
 RBAC/Security boundaries, Live Event-Driven Choreography (Catalog Outbox -> RabbitMQ -> ShuffleEngine Inbox -> Redis)
-and the card endpoints of the recommendation engine through the YARP API Gateway (http://localhost:5001).
+the card endpoints of the recommendation engine, and swipes that spend tickets (Economy) and respect the library, through the YARP API Gateway (http://localhost:5001).
 """
 
 import os
@@ -178,6 +178,60 @@ def deals(expected_ids):
     return validate
 
 
+SWIPE = "/api/shuffle/swipe-action"
+
+
+def swipe(key: str = None, media_id: str = None, action: int = None, new_card_shown: bool = True) -> dict:
+    return {"idempotencyKey": key or str(uuid.uuid4()), "mediaId": media_id, "action": action, "newCardShown": new_card_shown}
+
+
+def has_ticket(spent: bool, total: int):
+    return lambda b, _: (b["ticket"] is not None and (b["ticket"]["spent"], b["ticket"]["total"]) == (spent, total), str(b["ticket"]))
+
+
+def run_swipe_boundary_tests():
+    print(f"\n{BOLD}7. Swipe Action: Boundaries{RESET}")
+    some_id = str(uuid.uuid4())
+    test_case("SWIPE-SECURITY", "No Token -> 401", "POST", SWIPE, 401, body=swipe())
+    test_case("SWIPE-SECURITY", "Token without shuffle:basic -> 403", "POST", SWIPE, 403, token=NO_SHUFFLE_TOKEN, body=swipe())
+    test_case("SWIPE-SECURITY", "Library gRPC Is Not Reachable -> 404", "POST", "/library.v1.LibraryGrpc/GetSavedTitles", 404, token=STANDARD_TOKEN, body={})
+    for name, body in {
+        "Empty Key": swipe(key=str(uuid.UUID(int=0))),
+        "Nothing Happened": swipe(new_card_shown=False),
+        "Card without Action": swipe(media_id=some_id),
+        "Action without Card": swipe(action=1),
+        "Unknown Action": swipe(media_id=some_id, action=9),
+    }.items():
+        test_case("SWIPE-VALIDATION", f"{name} -> 400", "POST", SWIPE, 400, token=STANDARD_TOKEN, body=body)
+
+
+def run_swipe_tests(movies: str, first: str, second: str, gem: str):
+    """A real guest (3 tickets) swipes through three movies. Crosses Shuffle Engine, Economy and User Library."""
+    _, session, _ = request("POST", "/api/auth/guest")
+    guest = session["accessToken"]
+    deck, watchlist = f"{movies}&count=5", "/api/library/watchlist"
+
+    test_case("SWIPE", "Drawing Cards Is Free", "GET", deck, 200, token=guest, validate_fn=deals([first, second, gem]))
+    spin = swipe()
+    test_case("SWIPE", "First Card Takes a Ticket", "POST", SWIPE, 200, token=guest, body=spin, validate_fn=has_ticket(True, 2))
+    test_case("SWIPE", "The Same Key Takes No Second Ticket", "POST", SWIPE, 200, token=guest, body=spin, validate_fn=has_ticket(True, 2))
+    test_case("SWIPE", "Skipping to the Next Card Takes a Ticket", "POST", SWIPE, 200, token=guest, body=swipe(media_id=first, action=1), validate_fn=has_ticket(True, 1))
+    test_case("SWIPE", "The Skipped Card Stays Away", "GET", deck, 200, token=guest, validate_fn=deals([second, gem]))
+
+    # No swipe is reported here: only the library knows about the title
+    test_case("SWIPE", "Save a Title (204 NoContent)", "POST", watchlist, 204, token=guest, body={"mediaId": second})
+    test_case("SWIPE", "A Saved Title Is Not Dealt", "GET", deck, 200, token=guest, validate_fn=deals([gem]))
+    test_case("SWIPE", "Another User Still Gets It", "GET", deck, 200, token=STANDARD_TOKEN, validate_fn=deals([first, second, gem]))
+    test_case("SWIPE", "Remove the Title (204 NoContent)", "DELETE", f"{watchlist}/{second}", 204, token=guest)
+    test_case("SWIPE", "A Removed Title Is Dealt Again", "GET", deck, 200, token=guest, validate_fn=deals([second, gem]))
+
+    test_case("SWIPE", "Adding to the List Is Free", "POST", SWIPE, 200, token=guest, body=swipe(media_id=second, action=2, new_card_shown=False),
+              validate_fn=lambda b, _: (b["ticket"] is None, ""))
+    test_case("SWIPE", "The Last Ticket", "POST", SWIPE, 200, token=guest, body=swipe(), validate_fn=has_ticket(True, 0))
+    test_case("SWIPE", "No Ticket Left Is an Answer, Not an Error", "POST", SWIPE, 200, token=guest, body=swipe(media_id=gem, action=1), validate_fn=has_ticket(False, 0))
+    test_case("SWIPE", "The Wallet Agrees", "GET", "/api/tickets/balance", 200, token=guest, validate_fn=lambda b, _: (b["total"] == 0, str(b["total"])))
+
+
 def run_card_tests():
     print(f"\n{BOLD}6. Recommendation Engine: Card Endpoints{RESET}")
     cards = "/api/shuffle"
@@ -244,6 +298,7 @@ def run_card_tests():
                   validate_fn=lambda b, _: (b["cards"] == [] and b["exhausted"]["otherPlatformsCardCount"] == 0, str(b["exhausted"])))
         test_case("CARDS", "Similar Titles Exclude the Title Itself", "GET", f"{cards}/similar/{first}?count=5&country=TR", 200, token=STANDARD_TOKEN,
                   validate_fn=lambda b, _: (len(b["cards"]) >= 2 and first not in [c["id"] for c in b["cards"]], f"{len(b['cards'])} card(s)"))
+        run_swipe_tests(movies, first, second, gem)
     finally:
         for movie_id in created:
             test_case("CARDS", "Delete Movie (204 NoContent)", "DELETE", f"/api/catalog/movies/{movie_id}", 204, token=ADMIN_TOKEN)
@@ -456,6 +511,7 @@ def run_all_tests() -> int:
             )
 
     run_card_tests()
+    run_swipe_boundary_tests()
 
     passed_count = sum(1 for r in test_results if r["passed"])
     total_count = len(test_results)

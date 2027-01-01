@@ -128,13 +128,17 @@ services:
         condition: service_completed_successfully
       catalog-api:
         condition: service_started
+      userlibrary-api:
+        condition: service_started
+      economy-api:
+        condition: service_started
     networks:
       shuffle_network:
         aliases:
           - shuffleengine.api
           - shuffleengine-api
 
-  # 4. User Library Mikroservisi (Watchlist & Watched Titles)
+  # 4. User Library Mikroservisi (Watchlist & Watched Titles). gRPC (8081) yalnızca iç ağda, host'a açılmaz
   userlibrary-api:
     build:
       context: .
@@ -146,7 +150,10 @@ services:
       - "127.0.0.1:5014:8080"
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Development}
-      - ASPNETCORE_URLS=http://+:8080
+      - Kestrel__Endpoints__Http__Url=http://0.0.0.0:8080
+      - Kestrel__Endpoints__Http__Protocols=Http1
+      - Kestrel__Endpoints__Grpc__Url=http://0.0.0.0:8081
+      - Kestrel__Endpoints__Grpc__Protocols=Http2
       - Vault__Address=http://vault:8200
       - Vault__Token=${VAULT_ROOT_TOKEN:-root}
       - Vault__MountPoint=secret

@@ -39,7 +39,10 @@ public class ShuffleEngineArchitectureTests : MicroserviceArchitectureTestBase
             typeof(IShuffleCandidateIndex),
             typeof(IShuffleStoreGuard),
             typeof(ICatalogSyncGrpcClient),
-            typeof(IShuffleCacheWarmingService)
+            typeof(IShuffleCacheWarmingService),
+            typeof(ILibraryClient),
+            typeof(ITicketClient),
+            typeof(IShuffleOutbox)
         ];
 
         foreach (var contract in coreInterfaces)
