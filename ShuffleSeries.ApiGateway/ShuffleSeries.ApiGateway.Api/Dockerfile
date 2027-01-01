@@ -16,8 +16,9 @@ COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Application/ShuffleSe
 COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Domain/ShuffleSeries.Shared.Core.Domain.csproj", "ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Domain/"]
 COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Exceptions/ShuffleSeries.Shared.Core.Exceptions.csproj", "ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Exceptions/"]
 COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Web/ShuffleSeries.Shared.Core.Web.csproj", "ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Web/"]
+# NuGet's own package locks live in its scratch folder; keeping it on the shared mount makes parallel image builds wait for each other.
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
-    dotnet restore "ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/ShuffleSeries.ApiGateway.Api.csproj"
+    NUGET_SCRATCH=/root/.nuget/packages/.scratch dotnet restore "ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/ShuffleSeries.ApiGateway.Api.csproj"
 
 # Only the projects this service is built from (no test projects) -> test edits do not invalidate the layer.
 COPY ["ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/", "ShuffleSeries.ApiGateway/ShuffleSeries.ApiGateway.Api/"]

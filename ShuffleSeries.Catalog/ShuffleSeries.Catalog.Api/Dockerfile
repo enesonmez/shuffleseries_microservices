@@ -20,8 +20,9 @@ COPY ["ShuffleSeries.Catalog/ShuffleSeries.Catalog.Domain/ShuffleSeries.Catalog.
 COPY ["ShuffleSeries.Catalog/ShuffleSeries.Catalog.Infrastructure/ShuffleSeries.Catalog.Infrastructure.csproj", "ShuffleSeries.Catalog/ShuffleSeries.Catalog.Infrastructure/"]
 COPY ["ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Infrastructure/ShuffleSeries.Shared.Core.Infrastructure.csproj", "ShuffleSeries.Shared.Core/ShuffleSeries.Shared.Core.Infrastructure/"]
 # Restore under the publish configuration: WolverineFx.RuntimeCompilation (Roslyn) is a Debug-only reference.
+# NuGet's own package locks live in its scratch folder; keeping it on the shared mount makes parallel image builds wait for each other.
 RUN --mount=type=cache,id=nuget,target=/root/.nuget/packages \
-    dotnet restore "ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api/ShuffleSeries.Catalog.Api.csproj" -p:Configuration=$BUILD_CONFIGURATION
+    NUGET_SCRATCH=/root/.nuget/packages/.scratch dotnet restore "ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api/ShuffleSeries.Catalog.Api.csproj" -p:Configuration=$BUILD_CONFIGURATION
 
 # Only the projects this service is built from (no test projects) -> test edits do not invalidate the layer.
 COPY ["ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api/", "ShuffleSeries.Catalog/ShuffleSeries.Catalog.Api/"]
