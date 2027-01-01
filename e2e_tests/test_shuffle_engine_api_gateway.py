@@ -306,11 +306,14 @@ def run_card_tests():
     record_result("CARDS", "Deleted Movies Left the Pool", wait_for_movie_count(pool["moviesCount"]))
     test_case("CARDS", "Deleted Movies Are Never Dealt", "GET", f"{cards}/movies?year={year}&count=5&country=TR", 200, token=STANDARD_TOKEN, validate_fn=deals([]))
 
-    # Global limiter: 100 requests per second and user
+    # Card limiter: 30 at once, then 1 every 2 seconds. Reporting a swipe is not limited by it
     burst_token = create_jwt({"role": ["Standard"], "permission": ["shuffle:basic"]})
     with ThreadPoolExecutor(max_workers=50) as executor:
-        statuses = list(executor.map(lambda _: request("GET", f"{cards}/movies?country=TR", token=burst_token)[0], range(400)))
-    record_result("CARDS-RATELIMIT", "Burst of 400 Draws Hits the Per-User Limit (429)", set(statuses) == {200, 429}, f"{statuses.count(200)} x 200, {statuses.count(429)} x 429")
+        statuses = list(executor.map(lambda _: request("GET", f"{cards}/movies?country=TR", token=burst_token)[0], range(45)))
+    record_result("CARDS-RATELIMIT", "Burst of 45 Draws Hits the Per-User Limit (429)", set(statuses) == {200, 429} and statuses.count(200) >= 30,
+                  f"{statuses.count(200)} x 200, {statuses.count(429)} x 429")
+    time.sleep(1.1)  # the general limit of 100 per second starts over
+    test_case("CARDS-RATELIMIT", "A Swipe Still Counts After the Limit", "POST", SWIPE, 200, token=burst_token, body=swipe())
 
 
 def run_all_tests() -> int:

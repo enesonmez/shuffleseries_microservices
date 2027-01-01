@@ -112,7 +112,10 @@ python3 e2e_tests/test_shuffle_engine_api_gateway.py
 
 * **Günde 128'den fazla kart geçen kullanıcıda** en eski kartlar 24 saat dolmadan dönebilir.
 * **Değiştirilmiş bir istemci gösterdiği kartı bildirmeyebilir.** Kart çekmek bilinçli olarak ücretsizdir.
-* **Bu kaçak ölçülür, sınırlanmaz (karar, 01.01.2027).** `shuffle.cards.drawn` çekilen, `shuffle.cards.shown` bildirilen kartları sayar; ikincisinin `ticket.spent` etiketi biletin düşüp düşmediğini söyler. Dürüst istemcide de çekilen sayısı fazladır, çünkü kartlar önden çekilir. Bu yüzden oranın kendisine değil, zamanla büyümesine bakılır.
+* **Bu kaçak ölçülür, engellenmez (karar, 01.01.2027).** `shuffle.cards.drawn` çekilen, `shuffle.cards.shown` bildirilen kartları sayar; ikincisinin `ticket.spent` etiketi biletin düşüp düşmediğini söyler. Dürüst istemcide de çekilen sayısı fazladır, çünkü kartlar önden çekilir. Bu yüzden oranın kendisine değil, zamanla büyümesine bakılır.
+* **Kart çekme, kullanıcı başına dakikada 30 istekle sınırlıdır (`CardDrawLimiter`, Gateway).** Amaç bilet kaçağı değil, bir botun kataloğu kopyalamasıdır. Kova 30 istek alır, 2 saniyede 1 dolar; fazlası `429` ve `Retry-After` alır. `swipe-action` bu sınırın dışındadır: bildirim reddedilseydi bilet düşmezdi.
+* **Çekerken bakiye kontrolü yapılmaz.** Bakiye yalnızca istemci bildirince düşer; bildirmeyen istemcinin bakiyesi hiç azalmaz ve kontrolden geçer. Kontrol yalnızca dürüst kullanıcıya takılırdı.
+* **Sınırın açığı:** Çok sayıda misafir hesabı açan bot sınırı katlar. Sayaç Gateway'in belleğindedir; birden fazla Gateway kopyası çalışırsa sınır da o kadar katlanır.
 * **Sayaçlar kimin kaçırdığını göstermez.** Kullanıcı kimliği etiket yapılmadı: her kullanıcı ayrı bir zaman serisi olurdu ve kimlik kişisel veridir.
 * **Sayaçlar henüz bir yerde toplanmıyor.** OTLP ile gönderilir, ama toplayıcı ve panel Task 10.1 ile gelecek.
 * **`ShuffleSwipedEvent` bugün dinlenmiyor.** Task 9.1'e kadar yayınlanan olaylar saklanmaz.

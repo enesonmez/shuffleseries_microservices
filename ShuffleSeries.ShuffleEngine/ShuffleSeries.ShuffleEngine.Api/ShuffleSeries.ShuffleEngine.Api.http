@@ -123,7 +123,7 @@ Authorization: Bearer {{standardToken}}
 GET {{gateway}}/api/shuffle/movies?count=3&country=TR
 Authorization: Bearer {{standardToken}}
 
-### 26. Rate Limit: More Than 100 Requests per Second and User (429 RATE_LIMIT_EXCEEDED)
+### 26. Rate Limit: More Than 30 Card Requests per Minute and User (429 RATE_LIMIT_EXCEEDED, Retry-After)
 GET {{gateway}}/api/shuffle/movies?country=TR
 Authorization: Bearer {{standardToken}}
 

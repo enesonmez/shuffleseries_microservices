@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\ShuffleSeries.ApiGateway.Api\ShuffleSeries.ApiGateway.Api.csproj" />
+    <ProjectReference Include="..\..\ShuffleSeries.Shared.Core\ShuffleSeries.Shared.Core.Testing\ShuffleSeries.Shared.Core.Testing.csproj" />
   </ItemGroup>
 
 </Project>
